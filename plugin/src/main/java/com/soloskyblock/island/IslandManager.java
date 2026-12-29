@@ -186,7 +186,8 @@ public class IslandManager {
 
         // Clear core region and rebuild fresh starter island
         preloadIslandChunks(data);
-        IslandBuilder.clearArea(islandWorld, data, 28, Math.max(1, baseY - 20), Math.min(254, baseY + 30));
+        // Reset the entire configured build area, not just the starter-island footprint.
+        IslandBuilder.clearArea(islandWorld, data, islandRadius, 0, 255);
         IslandBuilder.buildStarterIsland(plugin, islandWorld, data);
 
         // Recreate Jerry, hologram, and starter Cobblestone Minion I
@@ -286,6 +287,8 @@ public class IslandManager {
         if (data == null || loc == null) {
             return;
         }
+        // Remove the tracked Jerry at his old location before changing the saved offset.
+        removeJerry(data);
         data.setJerryOffsetX(loc.getX() - data.getCenterX());
         data.setJerryOffsetY(loc.getY() - data.getBaseY());
         data.setJerryOffsetZ(loc.getZ() - data.getCenterZ());
@@ -301,17 +304,25 @@ public class IslandManager {
         if (oldId != null) {
             jerryUuids.remove(oldId);
         }
-        if (islandWorld == null) {
-            return;
-        }
-        Location loc = data.getJerryLocation(islandWorld);
-        if (loc.getChunk().isLoaded()) {
-            for (Entity entity : islandWorld.getNearbyEntities(loc, 6.0, 6.0, 6.0)) {
-                if (entity.getUniqueId().equals(oldId) || (entity instanceof Villager && JERRY_TAG.equals(entity.getCustomName()))) {
+        if (islandWorld != null) {
+            Location expectedLoc = data.getJerryLocation(islandWorld);
+            boolean expectedChunkLoaded = expectedLoc.getChunk().isLoaded();
+
+            // The villager can wander away from its saved spawn offset. Remove it by UUID
+            // anywhere in the loaded island world, then use a nearby-name fallback for
+            // legacy data that has no tracked UUID.
+            for (Entity entity : islandWorld.getEntities()) {
+                boolean trackedJerry = oldId != null && oldId.equals(entity.getUniqueId());
+                boolean nearbyNamedJerry = expectedChunkLoaded
+                        && entity instanceof Villager
+                        && JERRY_TAG.equals(entity.getCustomName())
+                        && entity.getLocation().distanceSquared(expectedLoc) <= 36.0;
+                if (trackedJerry || nearbyNamedJerry) {
                     entity.remove();
                 }
             }
         }
+        data.setJerryUuid(null);
     }
 
     public boolean isJerry(Entity entity) {
