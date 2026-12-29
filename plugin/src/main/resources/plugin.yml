@@ -1,0 +1,49 @@
+name: SoloSkyblock
+version: ${project.version}
+main: com.soloskyblock.SoloSkyblockPlugin
+author: SoloSkyblock
+description: Hypixel Skyblock-inspired Private Islands plugin for 1.8.8/1.8.9 servers.
+# Intentionally omitting api-version so this plugin loads cleanly on 1.8.8/1.8.9 Spigot/PaperSpigot/PandaSpigot forks.
+
+commands:
+  island:
+    description: Manage and teleport to your Private Island.
+    aliases: [is, privateisland]
+    usage: /<command> [home|create|reset|setspawn|biome|info|border|jerry|help]
+  sbmenu:
+    description: Open the Skyblock Menu.
+    aliases: [sb, menu]
+    usage: /<command>
+  craft:
+    description: Open a portable Crafting Table.
+    aliases: [wb, workbench]
+    usage: /<command>
+  shop:
+    description: Open the Island Merchant shop.
+    aliases: [merchant, store]
+    usage: /<command>
+  reforge:
+    description: Open the Blacksmith Reforge menu.
+    usage: /<command>
+  sbitem:
+    description: Give a custom Skyblock item (admin).
+    aliases: [giveitem]
+    usage: /<command> <item_id> [amount] [player]
+    permission: soloskyblock.admin
+  minion:
+    description: Give a working Minion item (admin).
+    aliases: [giveminion]
+    usage: /<command> <type> [tier] [player]
+    permission: soloskyblock.admin
+  coins:
+    description: View or manage Skyblock coins.
+    aliases: [purse, balance, bal]
+    usage: /<command> [balance|give|take|set] [amount] [player]
+
+permissions:
+  soloskyblock.player:
+    description: Default player access to Private Islands, menus, shop, and minions.
+    default: true
+  soloskyblock.admin:
+    description: Admin access to give custom items, minions, coins, and bypass island protection.
+    default: op
