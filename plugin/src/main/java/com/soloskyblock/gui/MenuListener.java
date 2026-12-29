@@ -60,6 +60,9 @@ public class MenuListener implements Listener {
 
     private void handleSkyblockMenu(Player player, SkyblockMenuGUI.MenuHolder holder, int slot) {
         IslandData island = holder.getIsland();
+        if (!canAccessIsland(player, island)) {
+            return;
+        }
         switch (holder.getType()) {
             case MAIN:
                 if (slot == 20) {
@@ -168,8 +171,21 @@ public class MenuListener implements Listener {
         }
     }
 
+    private boolean canAccessIsland(Player player, IslandData island) {
+        if (island != null && (island.getOwner().equals(player.getUniqueId())
+                || player.hasPermission("soloskyblock.admin"))) {
+            return true;
+        }
+        player.closeInventory();
+        player.sendMessage(ColorUtil.color("&cYou cannot access another player's Private Island!"));
+        return false;
+    }
+
     private void handleJerryMenu(Player player, JerryGUI.JerryHolder holder, int slot) {
         IslandData island = holder.getIsland();
+        if (!canAccessIsland(player, island)) {
+            return;
+        }
         if (holder.isBiomeView()) {
             if (slot == 31) {
                 JerryGUI.open(plugin, player, island);
