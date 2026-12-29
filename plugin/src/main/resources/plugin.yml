@@ -1,0 +1,10 @@
+name: SoloSkyblock
+version: 0.2.0
+main: com.djdz363.soloskyblock.SoloSkyblock
+author: djdz363
+description: A custom SkyBlock experience
+
+commands:
+  island:
+    description: Create or return to your SkyBlock island.
+    usage: /island
