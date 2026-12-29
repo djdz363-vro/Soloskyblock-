@@ -705,8 +705,14 @@ public class MinionManager {
     }
 
     public void pickUpMinion(Player player, MinionData data) {
-        // Give stored items & coins first
+        // Give stored items & coins first. collectAll retains anything that cannot fit.
         collectAll(player, data);
+        if (!data.getStorage().isEmpty()) {
+            player.sendMessage(ColorUtil.color(
+                    "&cYour inventory is full! The minion still contains items. "
+                            + "Make room and click Pickup Minion again."));
+            return;
+        }
 
         // Return installed fuel / upgrade / hopper
         giveBackIfPresent(player, data.getFuelItemId());
@@ -715,10 +721,7 @@ public class MinionManager {
 
         // Give back the Minion item preserving its tier
         ItemStack minionItem = createMinionItem(data.getType(), data.getTier());
-        Map<Integer, ItemStack> overflow = player.getInventory().addItem(minionItem);
-        if (!overflow.isEmpty()) {
-            player.getWorld().dropItemNaturally(player.getLocation(), minionItem);
-        }
+        giveOrDrop(player, minionItem);
 
         removeMinion(data);
         player.sendMessage(ColorUtil.color("&aYou picked up your &e" + data.getType().getDisplayName()
@@ -734,9 +737,16 @@ public class MinionManager {
         if (item == null) {
             return;
         }
+        giveOrDrop(player, item);
+    }
+
+    private void giveOrDrop(Player player, ItemStack item) {
+        if (item == null || item.getType() == Material.AIR) {
+            return;
+        }
         Map<Integer, ItemStack> overflow = player.getInventory().addItem(item);
-        if (!overflow.isEmpty()) {
-            player.getWorld().dropItemNaturally(player.getLocation(), item);
+        for (ItemStack leftover : overflow.values()) {
+            player.getWorld().dropItemNaturally(player.getLocation(), leftover);
         }
     }
 
