@@ -1,0 +1,26 @@
+# Minecraft server files
+/server/*.jar
+/server/logs/
+/server/crash-reports/
+/server/world/
+/server/world_nether/
+/server/world_the_end/
+/server/plugins/
+/server/cache/
+/server/libraries/
+/server/versions/
+/server/eula.txt
+
+# Local player and server data
+/server/ops.json
+/server/whitelist.json
+/server/usercache.json
+/server/banned-*.json
+
+# Backups
+/backups/*
+
+# Plugin build output
+/plugin/target/
+*.class
+*.log
