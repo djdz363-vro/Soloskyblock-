@@ -1,0 +1,41 @@
+# SoloSkyblock Configuration (1.8.8 / 1.8.9)
+
+world:
+  # Dedicated void world storing all player Private Islands
+  name: soloskyblock_islands
+  # Y-level of the main starter island grass surface
+  island-y: 100
+  # Horizontal distance between adjacent islands on the grid (blocks)
+  grid-spacing: 1024
+  # Half-width of each player's buildable island area (80 -> 161x161, matching Hypixel Skyblock)
+  island-radius: 80
+  # Y-level below which players are rescued back to island spawn
+  void-y: 0
+
+gameplay:
+  # Teleport new players to their Private Island automatically on first join
+  auto-create-on-join: true
+  # Give the locked Nether Star Skyblock Menu in hotbar slot 9
+  give-skyblock-menu-star: true
+  # Starting purse coins for a new island
+  starting-coins: 0.0
+  # Deduct 50% of purse coins on void fall (matches Hypixel Skyblock; bank coins are safe)
+  void-coin-loss: true
+  # Default island biome (1.8 biome name)
+  default-biome: PLAINS
+  # Default base minion slots before unique minion craft bonuses
+  base-minion-slots: 5
+  # Maximum minion slots achievable
+  max-minion-slots: 24
+  # Maximum offline hours calculated when a player returns for minion generation
+  max-offline-hours: 48
+  # Enable Skyblock-style Action Bar HUD (Health / Defense / Mana)
+  enable-action-bar: true
+  # Enable Skyblock-style Sidebar Scoreboard
+  enable-scoreboard: true
+  # Auto-save interval in minutes
+  auto-save-minutes: 5
+
+messages:
+  prefix: "&e&lSKYBLOCK &8» &r"
+  welcome: "&aWelcome to your Private Island! Use &e/is &aor right-click your &aSkyblock Menu&a."

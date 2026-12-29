@@ -1,0 +1,280 @@
+package com.soloskyblock.player;
+
+import com.soloskyblock.SoloSkyblockPlugin;
+import com.soloskyblock.island.IslandData;
+import com.soloskyblock.util.ColorUtil;
+import com.soloskyblock.util.NmsUtil;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.scoreboard.DisplaySlot;
+import org.bukkit.scoreboard.Objective;
+import org.bukkit.scoreboard.Scoreboard;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Manages Skyblock player HUD (Action Bar + Sidebar Scoreboard), Mana, Speed buffs, and cooldowns.
+ */
+public class PlayerManager {
+
+    private final SoloSkyblockPlugin plugin;
+    private final Map<UUID, Double> manaMap = new HashMap<UUID, Double>();
+    private final Map<UUID, List<SpeedBuff>> speedBuffs = new HashMap<UUID, List<SpeedBuff>>();
+    private final Map<UUID, Map<String, Long>> cooldowns = new HashMap<UUID, Map<String, Long>>();
+    private final Map<UUID, String> abilityOverride = new HashMap<UUID, String>();
+    private final Map<UUID, Long> abilityOverrideUntil = new HashMap<UUID, Long>();
+
+    private BukkitTask hudTask;
+    private long tickCounter = 0L;
+
+    public PlayerManager(SoloSkyblockPlugin plugin) {
+        this.plugin = plugin;
+    }
+
+    public void startTask() {
+        stopTask();
+        hudTask = Bukkit.getScheduler().runTaskTimer(plugin, new Runnable() {
+            @Override
+            public void run() {
+                tickPlayers();
+            }
+        }, 10L, 10L); // every 0.5 seconds
+    }
+
+    public void stopTask() {
+        if (hudTask != null) {
+            hudTask.cancel();
+            hudTask = null;
+        }
+    }
+
+    private void tickPlayers() {
+        tickCounter++;
+        boolean doActionBar = plugin.getConfig().getBoolean("gameplay.enable-action-bar", true);
+        boolean doScoreboard = plugin.getConfig().getBoolean("gameplay.enable-scoreboard", true);
+        long now = System.currentTimeMillis();
+
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            UUID uuid = player.getUniqueId();
+            int bonusSpeed = getActiveSpeedBonus(uuid, now);
+            PlayerStats stats = PlayerStats.compute(player, plugin.getItemRegistry(), bonusSpeed);
+
+            // Sync movement speed (base 100 -> 0.2f walk speed)
+            float targetWalk = Math.max(0.05f, Math.min(1.0f, 0.2f * (stats.speed / 100.0f)));
+            if (Math.abs(player.getWalkSpeed() - targetWalk) > 0.005f) {
+                player.setWalkSpeed(targetWalk);
+            }
+
+            // Regenerate 2% mana per second (1% per 0.5s tick)
+            int maxMana = stats.getMaxMana();
+            double mana = manaMap.containsKey(uuid) ? manaMap.get(uuid) : maxMana;
+            mana = Math.min(maxMana, mana + Math.max(1.0, maxMana * 0.01));
+            manaMap.put(uuid, mana);
+
+            if (doActionBar) {
+                int displayHp = (int) Math.round((player.getHealth() / Math.max(1.0, player.getMaxHealth())) * stats.health);
+                int displayMaxHp = stats.health;
+                String middle;
+                Long until = abilityOverrideUntil.get(uuid);
+                if (until != null && now < until && abilityOverride.containsKey(uuid)) {
+                    middle = abilityOverride.get(uuid);
+                } else {
+                    middle = "&a" + stats.defense + "\u2748 Defense";
+                }
+                String bar = ColorUtil.color("&c" + displayHp + "/" + displayMaxHp + "\u2764     "
+                        + middle + "     &b" + ((int) Math.floor(mana)) + "/" + maxMana + "\u270E Mana");
+                NmsUtil.sendActionBar(player, bar);
+            }
+
+            // Refresh scoreboard every 1 second
+            if (doScoreboard && (tickCounter % 2 == 0)) {
+                updateScoreboard(player);
+            }
+        }
+    }
+
+    public void updateScoreboard(Player player) {
+        if (player == null || !player.isOnline()) {
+            return;
+        }
+        IslandData island = plugin.getIslandManager().getIsland(player.getUniqueId());
+        if (island == null) {
+            return;
+        }
+
+        Scoreboard board = player.getScoreboard();
+        if (board == null || board.equals(Bukkit.getScoreboardManager().getMainScoreboard())) {
+            board = Bukkit.getScoreboardManager().getNewScoreboard();
+            player.setScoreboard(board);
+        }
+        Objective obj = board.getObjective("solosb");
+        if (obj == null) {
+            obj = board.registerNewObjective("solosb", "dummy");
+            obj.setDisplaySlot(DisplaySlot.SIDEBAR);
+        }
+        obj.setDisplayName(ColorUtil.color("&e&lSKYBLOCK"));
+
+        // Clear old entries
+        for (String entry : new ArrayList<String>(board.getEntries())) {
+            board.resetScores(entry);
+        }
+
+        String dateStr = getSkyblockDate(player);
+        String timeStr = getSkyblockTime(player);
+        int placed = plugin.getMinionManager().getMinionsByOwner(player.getUniqueId()).size();
+        int maxSlots = plugin.getMinionManager().getMaxMinionSlots(player.getUniqueId());
+
+        List<String> lines = new ArrayList<String>();
+        lines.add("&7" + dateStr);
+        lines.add("&7" + timeStr);
+        lines.add("&7 \u23E3 &aYour Island");
+        lines.add(" ");
+        lines.add("&fPurse: &6" + ColorUtil.formatCoins(island.getCoins()));
+        if (island.getBankCoins() > 0) {
+            lines.add("&fBank: &6" + ColorUtil.formatCompact(island.getBankCoins()));
+        }
+        lines.add("  ");
+        lines.add("&fMinions: &e" + placed + "&7/&e" + maxSlots);
+        lines.add("&fObjective");
+        lines.add("&eBuild & grow your");
+        lines.add("&ePrivate Island!");
+        lines.add("   ");
+        lines.add("&eSoloSkyblock");
+
+        int score = lines.size();
+        for (String raw : lines) {
+            String colored = ColorUtil.color(raw);
+            if (colored.length() > 40) {
+                colored = colored.substring(0, 40);
+            }
+            obj.getScore(colored).setScore(score--);
+        }
+    }
+
+    public void giveSkyblockMenuStar(Player player) {
+        if (!plugin.getConfig().getBoolean("gameplay.give-skyblock-menu-star", true)) {
+            return;
+        }
+        ItemStack star = plugin.getItemRegistry().createItem("skyblock_menu", 1);
+        if (star != null) {
+            player.getInventory().setItem(8, star);
+        }
+    }
+
+    public boolean consumeMana(Player player, int amount) {
+        UUID uuid = player.getUniqueId();
+        PlayerStats stats = getStats(player);
+        double current = manaMap.containsKey(uuid) ? manaMap.get(uuid) : stats.getMaxMana();
+        if (current < amount) {
+            return false;
+        }
+        manaMap.put(uuid, current - amount);
+        return true;
+    }
+
+    public void sendAbilityActionBar(Player player, String abilityName, int manaCost) {
+        abilityOverride.put(player.getUniqueId(), "&b-" + manaCost + " Mana (&6" + abilityName + "&b)");
+        abilityOverrideUntil.put(player.getUniqueId(), System.currentTimeMillis() + 1800L);
+    }
+
+    public PlayerStats getStats(Player player) {
+        return PlayerStats.compute(player, plugin.getItemRegistry(),
+                getActiveSpeedBonus(player.getUniqueId(), System.currentTimeMillis()));
+    }
+
+    public void addSpeedBuff(UUID uuid, int amount, long durationMs) {
+        List<SpeedBuff> list = speedBuffs.get(uuid);
+        if (list == null) {
+            list = new ArrayList<SpeedBuff>();
+            speedBuffs.put(uuid, list);
+        }
+        list.add(new SpeedBuff(amount, System.currentTimeMillis() + durationMs));
+    }
+
+    private int getActiveSpeedBonus(UUID uuid, long now) {
+        List<SpeedBuff> list = speedBuffs.get(uuid);
+        if (list == null || list.isEmpty()) {
+            return 0;
+        }
+        int total = 0;
+        Iterator<SpeedBuff> it = list.iterator();
+        while (it.hasNext()) {
+            SpeedBuff buff = it.next();
+            if (now >= buff.expiresAt) {
+                it.remove();
+            } else {
+                total += buff.amount;
+            }
+        }
+        return total;
+    }
+
+    public long getCooldown(UUID uuid, String key) {
+        Map<String, Long> map = cooldowns.get(uuid);
+        if (map == null || !map.containsKey(key)) {
+            return 0L;
+        }
+        return map.get(key);
+    }
+
+    public void setCooldown(UUID uuid, String key, long timestamp) {
+        Map<String, Long> map = cooldowns.get(uuid);
+        if (map == null) {
+            map = new HashMap<String, Long>();
+            cooldowns.put(uuid, map);
+        }
+        map.put(key, timestamp);
+    }
+
+    public void clearPlayer(UUID uuid) {
+        manaMap.remove(uuid);
+        speedBuffs.remove(uuid);
+        cooldowns.remove(uuid);
+        abilityOverride.remove(uuid);
+        abilityOverrideUntil.remove(uuid);
+    }
+
+    private String getSkyblockDate(Player player) {
+        long fullTime = player.getWorld().getFullTime();
+        long day = (fullTime / 24000L) % 31L + 1;
+        String suffix = "th";
+        if (day % 10 == 1 && day != 11) suffix = "st";
+        else if (day % 10 == 2 && day != 12) suffix = "nd";
+        else if (day % 10 == 3 && day != 13) suffix = "rd";
+        String[] seasons = {"Early Spring", "Spring", "Late Spring", "Early Summer", "Summer", "Late Summer",
+                "Early Autumn", "Autumn", "Late Autumn", "Early Winter", "Winter", "Late Winter"};
+        String season = seasons[(int) ((fullTime / (24000L * 31L)) % seasons.length)];
+        return season + " " + day + suffix;
+    }
+
+    private String getSkyblockTime(Player player) {
+        long t = player.getPlayerTime() % 24000L;
+        if (t < 0) t += 24000L;
+        int totalMinutes = (int) (((t + 6000L) % 24000L) * 1440L / 24000L);
+        int hour = totalMinutes / 60;
+        int min = (totalMinutes % 60) / 10 * 10;
+        String ampm = hour >= 12 ? "pm" : "am";
+        int h12 = hour % 12;
+        if (h12 == 0) h12 = 12;
+        boolean isDay = t < 12000L;
+        String icon = isDay ? "&e\u2600" : "&b\u263D";
+        return String.format("%d:%02d%s %s", h12, min, ampm, icon);
+    }
+
+    private static class SpeedBuff {
+        final int amount;
+        final long expiresAt;
+
+        SpeedBuff(int amount, long expiresAt) {
+            this.amount = amount;
+            this.expiresAt = expiresAt;
+        }
+    }
+}

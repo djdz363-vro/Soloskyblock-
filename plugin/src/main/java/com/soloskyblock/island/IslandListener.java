@@ -1,0 +1,281 @@
+package com.soloskyblock.island;
+
+import com.soloskyblock.SoloSkyblockPlugin;
+import com.soloskyblock.gui.JerryGUI;
+import com.soloskyblock.gui.SkyblockMenuGUI;
+import com.soloskyblock.util.ColorUtil;
+import com.soloskyblock.util.ItemTagUtil;
+import com.soloskyblock.util.NmsUtil;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.entity.Creature;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Monster;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerPortalEvent;
+import org.bukkit.inventory.ItemStack;
+
+/**
+ * Handles island protection, void rescue, Jerry NPC interaction, Hub Portal interaction,
+ * Move Jerry egg placement, mob spawning rules, and Skyblock mob health nameplates.
+ */
+public class IslandListener implements Listener {
+
+    private final SoloSkyblockPlugin plugin;
+
+    public IslandListener(SoloSkyblockPlugin plugin) {
+        this.plugin = plugin;
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBlockBreak(BlockBreakEvent event) {
+        Player player = event.getPlayer();
+        Block block = event.getBlock();
+        World islandWorld = plugin.getIslandManager().getIslandWorld();
+        if (islandWorld == null || !islandWorld.equals(block.getWorld())) {
+            return;
+        }
+        if (block.getType() == Material.BEDROCK && !player.hasPermission("soloskyblock.admin")) {
+            event.setCancelled(true);
+            player.sendMessage(ColorUtil.color("&cYou cannot break your island's bedrock anchor!"));
+            return;
+        }
+        if (!canModify(player, block.getLocation())) {
+            event.setCancelled(true);
+            player.sendMessage(ColorUtil.color("&cYou cannot break blocks outside your Private Island!"));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBlockPlace(BlockPlaceEvent event) {
+        Player player = event.getPlayer();
+        Block block = event.getBlock();
+        World islandWorld = plugin.getIslandManager().getIslandWorld();
+        if (islandWorld == null || !islandWorld.equals(block.getWorld())) {
+            return;
+        }
+
+        // Check if player is placing a "Move Jerry" egg
+        ItemStack hand = event.getItemInHand();
+        if ("move_jerry".equals(ItemTagUtil.getSkyblockId(hand))) {
+            event.setCancelled(true);
+            IslandData island = plugin.getIslandManager().getIslandAt(block.getLocation());
+            if (island == null || !island.getOwner().equals(player.getUniqueId())) {
+                player.sendMessage(ColorUtil.color("&cYou can only move Jerry on your own island!"));
+                return;
+            }
+            Location jerryLoc = block.getLocation().add(0.5, 0.0, 0.5);
+            jerryLoc.setYaw(player.getLocation().getYaw() + 180.0f);
+            plugin.getIslandManager().moveJerry(island, jerryLoc);
+            consumeOneInHand(player, hand);
+            player.sendMessage(ColorUtil.color("&aJerry moved to this spot!"));
+            NmsUtil.playSoundSafe(player, "VILLAGER_YES", 1.0f, 1.0f);
+            return;
+        }
+
+        if (!canModify(player, block.getLocation())) {
+            event.setCancelled(true);
+            player.sendMessage(ColorUtil.color("&cYou cannot place blocks outside your Private Island!"));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBucketEmpty(PlayerBucketEmptyEvent event) {
+        Player player = event.getPlayer();
+        Location loc = event.getBlockClicked().getRelative(event.getBlockFace()).getLocation();
+        World islandWorld = plugin.getIslandManager().getIslandWorld();
+        if (islandWorld == null || !islandWorld.equals(loc.getWorld())) {
+            return;
+        }
+        if (!canModify(player, loc)) {
+            event.setCancelled(true);
+            player.sendMessage(ColorUtil.color("&cYou cannot use buckets outside your Private Island!"));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onExplode(EntityExplodeEvent event) {
+        World islandWorld = plugin.getIslandManager().getIslandWorld();
+        if (islandWorld != null && islandWorld.equals(event.getLocation().getWorld())) {
+            event.blockList().clear();
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onPlayerMove(PlayerMoveEvent event) {
+        Location to = event.getTo();
+        if (to == null) {
+            return;
+        }
+        World islandWorld = plugin.getIslandManager().getIslandWorld();
+        if (islandWorld == null || !islandWorld.equals(to.getWorld())) {
+            return;
+        }
+        Player player = event.getPlayer();
+
+        // Void rescue (never die in the void on Hypixel Skyblock!)
+        if (to.getY() < plugin.getIslandManager().getVoidY()) {
+            rescueFromVoid(player);
+            return;
+        }
+
+        // Hub Portal block touch triggers Island Menu / Hub notice
+        Block atBlock = to.getBlock();
+        if (atBlock.getType() == Material.PORTAL) {
+            long lastPortal = plugin.getPlayerManager().getCooldown(player.getUniqueId(), "portal_touch");
+            if (System.currentTimeMillis() - lastPortal > 2500L) {
+                plugin.getPlayerManager().setCooldown(player.getUniqueId(), "portal_touch", System.currentTimeMillis());
+                IslandData island = plugin.getIslandManager().getOrCreateIsland(player);
+                player.setVelocity(player.getLocation().getDirection().multiply(-0.6).setY(0.2));
+                player.sendMessage(ColorUtil.color("&d&lHUB PORTAL &8» &7Opening your Island Menu (this server hosts Private Islands only)."));
+                NmsUtil.playSoundSafe(player, "PORTAL_TRAVEL", 0.35f, 1.4f);
+                SkyblockMenuGUI.open(plugin, player, island);
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPortal(PlayerPortalEvent event) {
+        World islandWorld = plugin.getIslandManager().getIslandWorld();
+        if (islandWorld != null && islandWorld.equals(event.getPlayer().getWorld())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onJerryInteract(PlayerInteractEntityEvent event) {
+        Entity entity = event.getRightClicked();
+        if (!plugin.getIslandManager().isJerry(entity)) {
+            return;
+        }
+        event.setCancelled(true);
+        Player player = event.getPlayer();
+        IslandData island = plugin.getIslandManager().getIslandAt(entity.getLocation());
+        if (island == null) {
+            player.sendMessage(ColorUtil.color("&cThis Jerry is not assigned to a Private Island."));
+            return;
+        }
+        if (!island.getOwner().equals(player.getUniqueId())
+                && !player.hasPermission("soloskyblock.admin")) {
+            player.sendMessage(ColorUtil.color("&cYou can only use Jerry on your own Private Island!"));
+            return;
+        }
+        NmsUtil.playSoundSafe(player, "VILLAGER_IDLE", 1.0f, 1.0f);
+        JerryGUI.open(plugin, player, island);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onJerryDamage(EntityDamageEvent event) {
+        if (plugin.getIslandManager().isJerry(event.getEntity())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPvpCheck(EntityDamageByEntityEvent event) {
+        if (!(event.getEntity() instanceof Player) || !(event.getDamager() instanceof Player)) {
+            return;
+        }
+        World islandWorld = plugin.getIslandManager().getIslandWorld();
+        if (islandWorld != null && islandWorld.equals(event.getEntity().getWorld())) {
+            IslandData island = plugin.getIslandManager().getIslandAt(event.getEntity().getLocation());
+            if (island == null || !island.isPvpEnabled()) {
+                event.setCancelled(true);
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onMobSpawn(CreatureSpawnEvent event) {
+        World islandWorld = plugin.getIslandManager().getIslandWorld();
+        if (islandWorld == null || !islandWorld.equals(event.getLocation().getWorld())) {
+            return;
+        }
+        if (event.getSpawnReason() == CreatureSpawnEvent.SpawnReason.CUSTOM) {
+            return;
+        }
+        IslandData island = plugin.getIslandManager().getIslandAt(event.getLocation());
+        if (island != null && !island.isMobSpawning() && event.getEntity() instanceof Monster) {
+            event.setCancelled(true);
+            return;
+        }
+        if (event.getEntity() instanceof Creature && !(plugin.getIslandManager().isJerry(event.getEntity()))) {
+            updateMobNameplate(event.getEntity());
+        }
+    }
+
+    public static void updateMobNameplate(Entity entity) {
+        if (!(entity instanceof Creature)) {
+            return;
+        }
+        Creature mob = (Creature) entity;
+        String typeName = formatEntityName(mob.getType().name());
+        int maxHp = (int) Math.ceil(mob.getMaxHealth());
+        int curHp = Math.max(0, (int) Math.ceil(mob.getHealth()));
+        int level = (mob instanceof Monster) ? 1 : 1;
+        String color = curHp > maxHp / 2 ? "&a" : (curHp > maxHp / 4 ? "&e" : "&c");
+        mob.setCustomName(ColorUtil.color("&8[&7Lv" + level + "&8] &c" + typeName + " " + color + curHp + "&f/&a" + maxHp + "&c\u2764"));
+        mob.setCustomNameVisible(true);
+    }
+
+    private static String formatEntityName(String enumName) {
+        String[] parts = enumName.toLowerCase().split("_");
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < parts.length; i++) {
+            if (parts[i].isEmpty()) continue;
+            if (i > 0) sb.append(' ');
+            sb.append(Character.toUpperCase(parts[i].charAt(0))).append(parts[i].substring(1));
+        }
+        return sb.toString();
+    }
+
+    public void rescueFromVoid(Player player) {
+        IslandData island = plugin.getIslandManager().getOrCreateIsland(player);
+        Location spawn = island.getSpawnLocation(plugin.getIslandManager().getIslandWorld());
+        player.setFallDistance(0.0f);
+        player.teleport(spawn);
+        NmsUtil.playSoundSafe(player, "ENDERMAN_TELEPORT", 0.8f, 0.7f);
+
+        boolean loseCoins = plugin.getConfig().getBoolean("gameplay.void-coin-loss", true) && !island.isVoidSave();
+        if (loseCoins && island.getCoins() >= 2.0) {
+            double loss = Math.floor(island.getCoins() * 0.5);
+            island.takeCoins(loss);
+            player.sendMessage(ColorUtil.color("&cYou fell into the void and lost &6" + ColorUtil.formatCoins(loss) + " coins&c."));
+            plugin.getIslandManager().save();
+        } else {
+            player.sendMessage(ColorUtil.color("&cYou fell into the void! &7(Returned to your island spawn)"));
+        }
+    }
+
+    private boolean canModify(Player player, Location loc) {
+        if (player.hasPermission("soloskyblock.admin")) {
+            return true;
+        }
+        IslandData island = plugin.getIslandManager().getIslandAt(loc);
+        return island != null && island.getOwner().equals(player.getUniqueId());
+    }
+
+    private void consumeOneInHand(Player player, ItemStack hand) {
+        if (hand == null) return;
+        if (hand.getAmount() <= 1) {
+            player.setItemInHand(null);
+        } else {
+            hand.setAmount(hand.getAmount() - 1);
+            player.setItemInHand(hand);
+        }
+    }
+}
