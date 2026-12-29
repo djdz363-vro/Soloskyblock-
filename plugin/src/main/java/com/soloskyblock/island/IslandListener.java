@@ -166,7 +166,13 @@ public class IslandListener implements Listener {
         Player player = event.getPlayer();
         IslandData island = plugin.getIslandManager().getIslandAt(entity.getLocation());
         if (island == null) {
-            island = plugin.getIslandManager().getOrCreateIsland(player);
+            player.sendMessage(ColorUtil.color("&cThis Jerry is not assigned to a Private Island."));
+            return;
+        }
+        if (!island.getOwner().equals(player.getUniqueId())
+                && !player.hasPermission("soloskyblock.admin")) {
+            player.sendMessage(ColorUtil.color("&cYou can only use Jerry on your own Private Island!"));
+            return;
         }
         NmsUtil.playSoundSafe(player, "VILLAGER_IDLE", 1.0f, 1.0f);
         JerryGUI.open(plugin, player, island);
