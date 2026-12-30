@@ -100,9 +100,9 @@ public final class BankMath {
 
     /**
      * Interest earned on {@code balance} over {@code periods} whole periods.
-     * The per-payout cap applies per period, so several missed seasons pay
-     * up to {@code maxCoinsPerPeriod} each. This is simple interest on the
-     * given balance: unpaid interest inside a lump does not compound.
+     * The per-payout cap applies separately to each elapsed season. Each
+     * season's credited interest becomes part of the next season's balance,
+     * so missed seasons compound sequentially.
      */
     public static double interestFor(double balance, long periods, double firstPercent, double firstLimitCoins,
                                      double secondPercent, double secondTrancheCoins,
