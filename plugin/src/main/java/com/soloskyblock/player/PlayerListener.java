@@ -36,13 +36,17 @@ public class PlayerListener implements Listener {
         final Player player = event.getPlayer();
         plugin.getPlayerManager().giveSkyblockMenuStar(player);
 
-        boolean autoCreate = plugin.getConfig().getBoolean("gameplay.auto-create-on-join", true);
-        if (autoCreate) {
-            final boolean isNew = plugin.getIslandManager().getIsland(player.getUniqueId()) == null;
-            Bukkit.getScheduler().runTaskLater(plugin, new Runnable() {
-                @Override
-                public void run() {
-                    if (!player.isOnline()) return;
+        final boolean autoCreate = plugin.getConfig().getBoolean("gameplay.auto-create-on-join", true);
+        final boolean isNew = autoCreate
+                && plugin.getIslandManager().getIsland(player.getUniqueId()) == null;
+
+        // Bank payouts and the scoreboard must still update when automatic island
+        // teleport/creation is disabled in config.
+        Bukkit.getScheduler().runTaskLater(plugin, new Runnable() {
+            @Override
+            public void run() {
+                if (!player.isOnline()) return;
+                if (autoCreate) {
                     plugin.getIslandManager().teleportHome(player);
                     if (isNew) {
                         player.sendMessage(ColorUtil.color(plugin.getConfig().getString(
@@ -50,12 +54,12 @@ public class PlayerListener implements Listener {
                                 "&aWelcome to your Private Island! Use &e/is &aor right-click your &aSkyblock Menu&a."
                         )));
                     }
-                    plugin.applyPendingBankInterest(player,
-                            plugin.getIslandManager().getIsland(player.getUniqueId()));
-                    plugin.getPlayerManager().updateScoreboard(player);
                 }
-            }, 2L);
-        }
+                plugin.applyPendingBankInterest(player,
+                        plugin.getIslandManager().getIsland(player.getUniqueId()));
+                plugin.getPlayerManager().updateScoreboard(player);
+            }
+        }, 2L);
     }
 
     @EventHandler
