@@ -19,6 +19,8 @@ import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.Map;
+
 /**
  * Centralized InventoryHolder-based GUI click router (zero fragile title string checks).
  */
@@ -270,7 +272,14 @@ public class MenuListener implements Listener {
         if (slot == 10) {
             ItemStack egg = plugin.getItemRegistry().createItem("move_jerry", 1);
             if (egg != null) {
-                player.getInventory().addItem(egg);
+                Map<Integer, ItemStack> overflow = player.getInventory().addItem(egg);
+                for (ItemStack remaining : overflow.values()) {
+                    player.getWorld().dropItemNaturally(player.getLocation(), remaining);
+                }
+                if (!overflow.isEmpty()) {
+                    player.sendMessage(ColorUtil.color(
+                            "&eYour inventory was full, so the Move Jerry egg was dropped nearby."));
+                }
                 player.sendMessage(ColorUtil.color("&aReceived a &eMove Jerry &aegg! Place it on your island to move Jerry."));
                 NmsUtil.playSoundSafe(player, "VILLAGER_YES", 0.9f, 1.0f);
             }
