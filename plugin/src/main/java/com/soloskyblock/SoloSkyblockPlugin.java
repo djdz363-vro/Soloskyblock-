@@ -1,6 +1,7 @@
 package com.soloskyblock;
 
 import com.soloskyblock.command.AdminCommand;
+import com.soloskyblock.command.BankCommand;
 import com.soloskyblock.command.IslandCommand;
 import com.soloskyblock.command.SkyblockCommand;
 import com.soloskyblock.command.TabCompleters;
@@ -83,6 +84,7 @@ public class SoloSkyblockPlugin extends JavaPlugin {
         IslandCommand islandCmd = new IslandCommand(this);
         SkyblockCommand sbCmd = new SkyblockCommand(this);
         AdminCommand adminCmd = new AdminCommand(this);
+        BankCommand bankCmd = new BankCommand(this);
 
         registerCommand("island", islandCmd, completer);
         registerCommand("sbmenu", sbCmd, null);
@@ -91,7 +93,8 @@ public class SoloSkyblockPlugin extends JavaPlugin {
         registerCommand("reforge", sbCmd, null);
         registerCommand("sbitem", adminCmd, completer);
         registerCommand("minion", adminCmd, completer);
-        registerCommand("coins", adminCmd, completer);
+        registerCommand("bank", bankCmd, completer);
+        registerCommand("sbcoins", adminCmd, completer);
 
         // Start repeating tasks
         this.minionManager.startTask();
