@@ -17,6 +17,10 @@ gameplay:
   auto-create-on-join: true
   # Give the locked Nether Star Skyblock Menu in hotbar slot 9
   give-skyblock-menu-star: true
+  # Preserve the player's entire inventory when they die
+  keep-inventory: true
+  # Automatically respawn players one tick after death (Spigot 1.8.8/1.8.9)
+  instant-respawn: true
   # Starting purse coins for a new island
   starting-coins: 0.0
   # Deduct 50% of purse coins on void fall (matches Hypixel Skyblock; bank coins are safe)
