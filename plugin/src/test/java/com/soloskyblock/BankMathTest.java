@@ -72,18 +72,30 @@ public class BankMathTest {
     }
 
     @Test
-    public void testMultiplePeriodsCapAppliesPerPeriod() {
-        assertEquals(60_000.0, interest(1_000_000.0, 3), 0.0001);
-        // 250,000 cap per season, so three missed seasons pay 750,000 in one lump.
+    public void testMultiplePeriodsCompoundSeasonBySeason() {
+        // Each season's payout is added before calculating the next season.
+        assertEquals(61_208.0, interest(1_000_000.0, 3), 0.0001);
+        assertEquals(306_040.0, interest(5_000_000.0, 3), 0.0001);
+        // The 250,000 per-season cap still applies at high balances.
         assertEquals(750_000.0, interest(20_000_000.0, 3), 0.0001);
     }
 
     @Test
+    public void testStarterBalanceCapAppliesToDepositsAndInterest() {
+        assertEquals(10_000_000.0, BankMath.remainingBankCapacity(40_000_000.0), 0.0001);
+        assertEquals(0.0, BankMath.remainingBankCapacity(50_000_000.0), 0.0001);
+        assertEquals(0.0, BankMath.remainingBankCapacity(Double.NaN), 0.0001);
+        // Only the 100,000 coins that fit under the 50M account cap are credited.
+        assertEquals(100_000.0, interest(49_900_000.0, 1), 0.0001);
+        assertEquals(0.0, interest(50_000_000.0, 1), 0.0001);
+    }
+
+    @Test
     public void testPendingInterestCombinesCapAndPeriods() {
-        // 2 seasons pending on 5,000,000 at 2% = 100,000 per season.
+        // Two missed seasons compound: 100,000 first, then 102,000.
         double pending = BankMath.pendingInterest(5_000_000.0, T0, T0 + 2 * PERIOD, PERIOD,
                 FIRST_PERCENT, FIRST_LIMIT, SECOND_PERCENT, SECOND_TRANCHE, MAX_PER_PERIOD, 0);
-        assertEquals(200_000.0, pending, 0.0001);
+        assertEquals(202_000.0, pending, 0.0001);
         // Half a season pending earns nothing yet.
         double none = BankMath.pendingInterest(5_000_000.0, T0, T0 + PERIOD / 2, PERIOD,
                 FIRST_PERCENT, FIRST_LIMIT, SECOND_PERCENT, SECOND_TRANCHE, MAX_PER_PERIOD, 0);
@@ -121,11 +133,18 @@ public class BankMathTest {
         assertEquals(1_000.0, BankMath.parseAmountToken("all", 1_000.0), 0.0001);
         assertEquals(500.0, BankMath.parseAmountToken("50%", 1_000.0), 0.0001);
         assertEquals(250.0, BankMath.parseAmountToken("250", 1_000.0), 0.0001);
+        assertEquals(1_500.0, BankMath.parseAmountToken("1.5k", 10_000.0), 0.0001);
+        assertEquals(1_000_000.0, BankMath.parseAmountToken("2m", 1_000_000.0), 0.0001);
         // Plain numbers clamp to the source balance (cannot overdraw purse/bank).
         assertEquals(1_000.0, BankMath.parseAmountToken("99999", 1_000.0), 0.0001);
         // Invalid tokens are rejected, never silently treated as 0.
         assertEquals(-1.0, BankMath.parseAmountToken("-5", 1_000.0), 0.0001);
         assertEquals(-1.0, BankMath.parseAmountToken("banana", 1_000.0), 0.0001);
+        assertEquals(-1.0, BankMath.parseAmountToken("NaN%", 1_000.0), 0.0001);
+        assertEquals(-1.0, BankMath.parseAmountToken("Infinity%", 1_000.0), 0.0001);
+        assertEquals(-1.0, BankMath.parseAmountToken("NaN", 1_000.0), 0.0001);
+        assertEquals(-1.0, BankMath.parseAmountToken("Infinity", 1_000.0), 0.0001);
+        assertEquals(-1.0, BankMath.parseAmountToken("-Infinity%", 1_000.0), 0.0001);
         assertEquals(-1.0, BankMath.parseAmountToken(null, 1_000.0), 0.0001);
         assertEquals(-1.0, BankMath.parseAmountToken("", 1_000.0), 0.0001);
     }
