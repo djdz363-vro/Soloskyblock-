@@ -312,7 +312,7 @@ public class IslandManager {
                     entity.getLocation().getBlockZ(), data.getCenterX(), data.getCenterZ(), islandRadius);
             if (inIsland && entity instanceof Villager
                     && (JERRY_TAG.equals(entity.getCustomName())
-                            || jerryUuids.contains(entity.getUniqueId()) || isMoveJerryClone(entity))) {
+                            || jerryUuids.contains(entity.getUniqueId()))) {
                 return (Villager) entity;
             }
         }
@@ -330,7 +330,8 @@ public class IslandManager {
             boolean inIsland = IslandGrid.isWithinBounds(entity.getLocation().getBlockX(),
                     entity.getLocation().getBlockZ(), data.getCenterX(), data.getCenterZ(), islandRadius);
             if (inIsland && entity instanceof Villager
-                    && (JERRY_TAG.equals(entity.getCustomName()) || jerryUuids.contains(entity.getUniqueId()))) {
+                    && (JERRY_TAG.equals(entity.getCustomName())
+                            || jerryUuids.contains(entity.getUniqueId()) || isMoveJerryClone(entity))) {
                 jerryUuids.remove(entity.getUniqueId());
                 entity.remove();
             }
