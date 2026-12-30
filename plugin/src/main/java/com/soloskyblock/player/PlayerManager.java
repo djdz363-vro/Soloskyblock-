@@ -3,6 +3,7 @@ package com.soloskyblock.player;
 import com.soloskyblock.SoloSkyblockPlugin;
 import com.soloskyblock.island.IslandData;
 import com.soloskyblock.util.ColorUtil;
+import com.soloskyblock.util.ItemTagUtil;
 import com.soloskyblock.util.NmsUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -159,12 +160,81 @@ public class PlayerManager {
     }
 
     public void giveSkyblockMenuStar(Player player) {
-        if (!plugin.getConfig().getBoolean("gameplay.give-skyblock-menu-star", true)) {
+        if (player == null || !player.isOnline()
+                || !plugin.getConfig().getBoolean("gameplay.give-skyblock-menu-star", true)) {
             return;
         }
-        ItemStack star = plugin.getItemRegistry().createItem("skyblock_menu", 1);
-        if (star != null) {
-            player.getInventory().setItem(8, star);
+
+        // Reuse an existing tagged star if one is already in the inventory.
+        // Prefer slot 9, but recover a misplaced star instead of creating duplicates.
+        ItemStack slotNine = player.getInventory().getItem(8);
+        ItemStack star = isSkyblockMenuStar(slotNine) ? slotNine : null;
+        if (star == null) {
+            for (int slot = 0; slot < 36; slot++) {
+                ItemStack candidate = player.getInventory().getItem(slot);
+                if (isSkyblockMenuStar(candidate)) {
+                    star = candidate.clone();
+                    player.getInventory().setItem(slot, null);
+                    break;
+                }
+            }
+        }
+
+        if (star == null) {
+            star = plugin.getItemRegistry().createItem("skyblock_menu", 1);
+        }
+        if (star == null) {
+            return;
+        }
+
+        // Remove extra copies of the permanent menu button.
+        for (int slot = 0; slot < 36; slot++) {
+            if (slot != 8 && isSkyblockMenuStar(player.getInventory().getItem(slot))) {
+                player.getInventory().setItem(slot, null);
+            }
+        }
+
+        // Never silently overwrite the player's existing hotbar slot 9 item.
+        if (slotNine != null && !isSkyblockMenuStar(slotNine)) {
+            storeOrDropOutsideMenuSlot(player, slotNine);
+        }
+        player.getInventory().setItem(8, star);
+    }
+
+    private boolean isSkyblockMenuStar(ItemStack item) {
+        return "skyblock_menu".equals(ItemTagUtil.getSkyblockId(item));
+    }
+
+    private void storeOrDropOutsideMenuSlot(Player player, ItemStack item) {
+        ItemStack remaining = item.clone();
+
+        // First merge into compatible stacks without using reserved slot 9.
+        for (int slot = 0; slot < 36 && remaining.getAmount() > 0; slot++) {
+            if (slot == 8) {
+                continue;
+            }
+            ItemStack existing = player.getInventory().getItem(slot);
+            if (existing != null && existing.isSimilar(remaining)) {
+                int space = existing.getMaxStackSize() - existing.getAmount();
+                if (space > 0) {
+                    int moved = Math.min(space, remaining.getAmount());
+                    existing.setAmount(existing.getAmount() + moved);
+                    remaining.setAmount(remaining.getAmount() - moved);
+                    player.getInventory().setItem(slot, existing);
+                }
+            }
+        }
+
+        // Then use the first empty storage/hotbar slot other than slot 9.
+        if (remaining.getAmount() > 0) {
+            for (int slot = 0; slot < 36; slot++) {
+                if (slot != 8 && player.getInventory().getItem(slot) == null) {
+                    player.getInventory().setItem(slot, remaining);
+                    return;
+                }
+            }
+            // The reserved menu slot must remain available even when the inventory is full.
+            player.getWorld().dropItemNaturally(player.getLocation(), remaining);
         }
     }
 
