@@ -442,7 +442,7 @@ public class ItemAbilityListener implements Listener {
             return false;
         }
         double[] horizontal = {-0.29, 0.29};
-        double[] heights = {0.10, 0.90, 1.70};
+        double[] heights = {0.0, 0.90, 1.70};
         for (double xOffset : horizontal) {
             for (double zOffset : horizontal) {
                 for (double height : heights) {
