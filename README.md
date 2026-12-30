@@ -33,6 +33,10 @@ Compiled with **Java 8 bytecode** (`--release 8`) against `org.spigotmc:spigot-a
   - Hypixel Starter interest: **2% on the first 10,000,000 bank coins plus 1% on the next 5,000,000**, capped at **250,000 coins per 31-hour season**. Missed seasons are processed sequentially with compounding; interest cannot push the balance above the Starter storage cap.
   - Interest is applied lazily on join, when opening the Bank, and before `/bank` balance or transfer operations. The default offline cap is disabled.
   - Existing `config.yml` files are migrated once to this interest model. This replica uses one Starter tier, anchors each island's timer independently, and does not implement Hypixel's bank upgrades, Museum bonuses, transaction history, or access cooldown.
+- **Death & Respawn Rules**
+  - Keep Inventory is enabled by default: players retain their items on death.
+  - Instant respawn is enabled by default using the Spigot 1.8.8/1.8.9 respawn API; island respawn location and the locked Nether Star are restored.
+  - Both behaviors can be toggled with `gameplay.keep-inventory` and `gameplay.instant-respawn` in `config.yml`.
 - **Skyblock HUD & Island Controls**
   - Action Bar HUD (`Health / Defense / Mana`) via safe 1.8.8 reflection (gracefully degrades if a fork differs).
   - Live Sidebar Scoreboard (Skyblock season/date/time, location, purse, bank, placed/max minions).
