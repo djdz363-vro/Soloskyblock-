@@ -35,10 +35,14 @@ commands:
     aliases: [giveminion]
     usage: /<command> <type> [tier] [player]
     permission: soloskyblock.admin
-  coins:
-    description: View or manage Skyblock coins.
-    aliases: [purse, balance, bal]
-    usage: /<command> [balance|deposit <amount|%|all>|withdraw <amount|%|all>|give|take|set] [amount] [player]
+  bank:
+    description: Open your Personal Bank or deposit and withdraw coins.
+    usage: /<command> [balance|deposit <amount|%|all>|withdraw <amount|%|all>|help]
+    permission: soloskyblock.player
+  sbcoins:
+    description: Modify a player's Purse balance (admin).
+    usage: /<command> <give|take|set> <amount> [player]
+    permission: soloskyblock.admin
 
 permissions:
   soloskyblock.player:
