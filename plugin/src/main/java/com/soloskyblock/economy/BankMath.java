@@ -29,6 +29,9 @@ public final class BankMath {
     /** Hypixel Starter interest period in milliseconds (31 hours). */
     public static final long PERIOD_MILLIS = PERIOD_MINUTES * 60L * 1000L;
 
+    /** Maximum balance for the Starter bank account. */
+    public static final double MAX_BANK_BALANCE_COINS = 50_000_000.0;
+
     /** First Starter tranche: this many bank coins earn the first rate. */
     public static final double FIRST_TRANCHE_LIMIT_COINS = 10_000_000.0;
 
@@ -76,14 +79,15 @@ public final class BankMath {
     public static double interestForPeriod(double balance, double firstPercent, double firstLimitCoins,
                                            double secondPercent, double secondTrancheCoins,
                                            double maxCoinsPerPeriod) {
-        if (balance <= 0 || maxCoinsPerPeriod <= 0) {
+        if (!Double.isFinite(balance) || balance <= 0.0
+                || !Double.isFinite(maxCoinsPerPeriod) || maxCoinsPerPeriod <= 0.0) {
             return 0.0;
         }
-        double first = Math.min(balance, Math.max(0.0, firstLimitCoins));
-        double second = Math.min(Math.max(0.0, balance - first), Math.max(0.0, secondTrancheCoins));
-        double raw = first * (Math.max(0.0, firstPercent) / 100.0)
-                + second * (Math.max(0.0, secondPercent) / 100.0);
-        if (!(raw > 0)) {
+        double first = Math.min(balance, nonNegativeFinite(firstLimitCoins));
+        double second = Math.min(Math.max(0.0, balance - first), nonNegativeFinite(secondTrancheCoins));
+        double raw = first * (nonNegativeFinite(firstPercent) / 100.0)
+                + second * (nonNegativeFinite(secondPercent) / 100.0);
+        if (!(raw > 0.0)) {
             return 0.0;
         }
         return Math.min(raw, maxCoinsPerPeriod);
@@ -104,11 +108,31 @@ public final class BankMath {
     public static double interestFor(double balance, long periods, double firstPercent, double firstLimitCoins,
                                      double secondPercent, double secondTrancheCoins,
                                      double maxCoinsPerPeriod) {
-        if (periods <= 0) {
+        if (periods <= 0 || !Double.isFinite(balance) || balance <= 0.0
+                || balance >= MAX_BANK_BALANCE_COINS) {
             return 0.0;
         }
-        return interestForPeriod(balance, firstPercent, firstLimitCoins,
-                secondPercent, secondTrancheCoins, maxCoinsPerPeriod) * periods;
+
+        // Pay each missed season in sequence. This compounds earlier payouts,
+        // while respecting the Starter account's 50,000,000-coin storage cap.
+        double currentBalance = balance;
+        double totalInterest = 0.0;
+        long remainingPeriods = periods;
+        while (remainingPeriods > 0 && currentBalance < MAX_BANK_BALANCE_COINS) {
+            double payout = interestForPeriod(currentBalance, firstPercent, firstLimitCoins,
+                    secondPercent, secondTrancheCoins, maxCoinsPerPeriod);
+            if (!(payout > 0.0) || !Double.isFinite(payout)) {
+                break;
+            }
+            double credited = Math.min(payout, MAX_BANK_BALANCE_COINS - currentBalance);
+            if (!(credited > 0.0) || !Double.isFinite(credited)) {
+                break;
+            }
+            currentBalance += credited;
+            totalInterest += credited;
+            remainingPeriods--;
+        }
+        return totalInterest;
     }
 
     /**
@@ -159,8 +183,24 @@ public final class BankMath {
      * Resolves a fraction (0-100 percent) of a source balance, clamped to
      * {@code [0, source]}. Non-positive sources yield 0.
      */
+    /** Returns remaining Starter-account storage capacity, never a negative or non-finite amount. */
+    public static double remainingBankCapacity(double bankBalance) {
+        if (!Double.isFinite(bankBalance)) {
+            return 0.0;
+        }
+        return Math.max(0.0, MAX_BANK_BALANCE_COINS - Math.max(0.0, bankBalance));
+    }
+
+    private static double nonNegativeFinite(double value) {
+        return Double.isFinite(value) && value > 0.0 ? value : 0.0;
+    }
+
+    /**
+     * Resolves a fraction (0-100 percent) of a source balance, clamped to
+     * {@code [0, source]}. Non-finite or non-positive inputs yield 0.
+     */
     public static double fractionAmount(double source, double percent) {
-        if (source <= 0 || percent <= 0) {
+        if (!Double.isFinite(source) || !Double.isFinite(percent) || source <= 0.0 || percent <= 0.0) {
             return 0.0;
         }
         double clamped = Math.min(100.0, percent);
@@ -174,31 +214,43 @@ public final class BankMath {
      * Returns {@code -1} when the token is not a valid non-negative amount.
      */
     public static double parseAmountToken(String token, double source) {
-        if (token == null) {
-            return -1;
+        if (token == null || !Double.isFinite(source) || source < 0.0) {
+            return -1.0;
         }
         String t = token.trim();
         if (t.isEmpty()) {
-            return -1;
+            return -1.0;
         }
         if (t.equalsIgnoreCase("all")) {
-            return Math.max(0.0, source);
+            return source;
         }
         try {
             if (t.endsWith("%")) {
-                double percent = Double.parseDouble(t.substring(0, t.length() - 1));
-                if (percent < 0) {
-                    return -1;
+                double percent = Double.parseDouble(t.substring(0, t.length() - 1).trim());
+                if (!Double.isFinite(percent) || percent < 0.0) {
+                    return -1.0;
                 }
                 return fractionAmount(source, percent);
             }
-            double amount = Double.parseDouble(t);
-            if (amount < 0 || Double.isNaN(amount) || Double.isInfinite(amount)) {
-                return -1;
+
+            double multiplier = 1.0;
+            char suffix = Character.toLowerCase(t.charAt(t.length() - 1));
+            if (suffix == 'k' || suffix == 'm') {
+                multiplier = suffix == 'k' ? 1_000.0 : 1_000_000.0;
+                t = t.substring(0, t.length() - 1).trim();
+                if (t.isEmpty()) {
+                    return -1.0;
+                }
             }
-            return Math.min(amount, Math.max(0.0, source));
+            double amount = Double.parseDouble(t) * multiplier;
+            if (!Double.isFinite(amount) || amount < 0.0) {
+                return -1.0;
+            }
+            return Math.min(amount, source);
         } catch (NumberFormatException ex) {
-            return -1;
+            return -1.0;
         }
+    }
+
     }
 }
