@@ -13,11 +13,17 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.ItemStack;
+
+import java.util.Iterator;
 
 /**
  * Handles player join/quit lifecycle, Skyblock Defense mitigation, custom weapon damage scaling,
@@ -128,14 +134,68 @@ public class PlayerListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onMenuStarClick(InventoryClickEvent event) {
-        ItemStack current = event.getCurrentItem();
-        if ("skyblock_menu".equals(ItemTagUtil.getSkyblockId(current))) {
+        if (!(event.getWhoClicked() instanceof Player)) {
+            return;
+        }
+
+        Player player = (Player) event.getWhoClicked();
+        boolean clickedStar = isMenuStar(event.getCurrentItem());
+        boolean cursorIsStar = isMenuStar(event.getCursor());
+        boolean hotbarSwapUsesStar = event.getClick() == ClickType.NUMBER_KEY
+                && event.getHotbarButton() == 8
+                && isMenuStar(player.getInventory().getItem(8));
+
+        if (!clickedStar && !cursorIsStar && !hotbarSwapUsesStar) {
+            return;
+        }
+
+        // Covers ordinary clicks, shift-clicks, cursor swaps, and number-key hotbar swaps.
+        event.setCancelled(true);
+
+        // Only a direct left/right click on the star opens the menu. Pressing Q or
+        // attempting to move/swap the item simply gets blocked.
+        if (clickedStar && (event.getClick().isLeftClick() || event.getClick().isRightClick())) {
+            IslandData island = plugin.getIslandManager().getOrCreateIsland(player);
+            com.soloskyblock.gui.SkyblockMenuGUI.open(plugin, player, island);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onMenuStarDrag(InventoryDragEvent event) {
+        if (isMenuStar(event.getOldCursor()) || isMenuStar(event.getCursor())) {
             event.setCancelled(true);
-            if (event.getWhoClicked() instanceof Player) {
-                Player player = (Player) event.getWhoClicked();
-                IslandData island = plugin.getIslandManager().getOrCreateIsland(player);
-                com.soloskyblock.gui.SkyblockMenuGUI.open(plugin, player, island);
+            return;
+        }
+
+        // Slot 8 is hotbar slot 9. Do not allow another stack to be dragged over it.
+        int topSize = event.getView().getTopInventory().getSize();
+        for (Integer rawSlot : event.getRawSlots()) {
+            if (rawSlot != null && rawSlot >= topSize && event.getView().convertSlot(rawSlot) == 8) {
+                event.setCancelled(true);
+                return;
             }
         }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onMenuStarDrop(PlayerDropItemEvent event) {
+        if (isMenuStar(event.getItemDrop().getItemStack())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onMenuStarDeath(PlayerDeathEvent event) {
+        // The star is a permanent menu button, not a death drop.
+        Iterator<ItemStack> drops = event.getDrops().iterator();
+        while (drops.hasNext()) {
+            if (isMenuStar(drops.next())) {
+                drops.remove();
+            }
+        }
+    }
+
+    private boolean isMenuStar(ItemStack item) {
+        return "skyblock_menu".equals(ItemTagUtil.getSkyblockId(item));
     }
 }
