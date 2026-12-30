@@ -104,7 +104,7 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 ### Admin testing tools
 
 - `/sbadmin` opens the admin-only test menu.
-- Damage Dummy spawns a high-health zombie; its nameplate reflects remaining HP, knockback velocity is cancelled, and it drops no items or experience.
+- Damage Dummy spawns a high-health zombie; its nameplate reflects remaining HP, knockback velocity is reset every tick, and it drops no items or experience.
 - Stat Item Studio creates tagged test equipment with a default COMMON rarity. Supported stats are Health, Defense, Strength, Damage, Crit Chance, Crit Damage, Speed, and Intelligence (maximum Mana). Left/right clicks adjust by 10; shift-click adjusts by 100.
 - All Item Browser is divided into Building Blocks, Food, Tools & Combat, Brewing, and Materials & Miscellaneous. Left-click gives one item; right-click gives 64, split into valid stack sizes. Browser items default to COMMON.
 - Give Coins offers 1K, 10K, 100K, and 1M presets, plus a custom chat amount accepting K/M/B suffixes. Coins are added to the player's Purse.
