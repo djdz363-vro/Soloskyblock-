@@ -2,16 +2,29 @@
 
 ## Personal Bank & Interest
 
-Coins in the Bank are safe from void falls and earn interest over time:
+Use `/bank` to open the Personal Bank GUI from anywhere on the island server. Quick actions are also available:
 
-- **Rate (Hypixel Starter tier):** every **31 hours** (1860 real minutes = one 3-month season of 93 Minecraft days) the bank earns **2% on the first 10,000,000 bank coins plus 1% on the next 5,000,000**; coins above 15,000,000 in the bank add nothing (`gameplay.bank-interest-period-minutes`, `gameplay.bank-starter-first-percent`, `gameplay.bank-starter-first-limit-coins`, `gameplay.bank-starter-second-percent`, `gameplay.bank-starter-second-tranche-coins` in `config.yml`).
-- **Cap:** at most **250,000 coins per payout period** (`gameplay.bank-interest-max-coins-per-period`); several missed seasons pay that cap per season in one lump.
-- **Offline:** interest keeps counting while you are away with **no offline cap by default** (`gameplay.bank-max-interest-hours: 0`). Setting it above 0 caps older elapsed time like the old model.
-- **Payout:** interest is paid (and announced) on join, when you open the Bank GUI, and on `/coins balance` / `deposit` / `withdraw`. Partial periods keep their progress; nothing is double-paid after a restart.
-- **Config migration:** servers whose `config.yml` predates this model are migrated once on startup to the values above (`bank-interest-model: starter-v2` marker, old flat-rate keys removed), because a new jar's bundled defaults never overwrite an existing config file. After that one-time migration your edits to the `bank-interest-*` keys are kept.
-- **Known differences from Hypixel:** the 31-hour clock is anchored per island (first interest stamp), not to one server-wide season end; several elapsed seasons are paid lumped on the balance at check time as simple interest, so unpaid seasons do not compound; payout is lazy (on join/Bank/`/coins`) instead of at the exact season-end instant; and there is no bank-upgrade progression — every island uses Starter rates unless an admin retunes config.
-- **Moving coins:** Bank GUI buttons (All / 50% / 25%) or `/coins deposit|withdraw <amount|50%|all>`. Amounts always clamp to what the Purse/Bank actually holds.
-- **Migration:** islands saved before this system have no interest timestamp; their first load stamps "now", so old balances earn interest only from then on — never retroactively.
+- `/bank balance` — show Purse and Bank balances.
+- `/bank deposit <amount|percent%|all>` — deposit coins.
+- `/bank withdraw <amount|percent%|all>` — withdraw coins.
+- Amounts accept `k` and `m` suffixes (for example `250k` or `1.5m`).
+- `/sbcoins <give|take|set> <amount> [player]` — admin-only Purse adjustments.
+
+### Starter account rules
+
+- **Maximum balance:** 50,000,000 coins. Deposits are restricted to both the Purse balance and remaining account capacity. The GUI and command use the same limit.
+- **Interest period:** every 31 real hours (1860 real minutes = one 3-month Hypixel season).
+- **Interest brackets:** 2% on the first 10,000,000 bank coins, then 1% on the next 5,000,000. Coins above 15,000,000 do not increase the Starter interest payout.
+- **Payout cap:** at most 250,000 coins per season.
+- **Compounding:** missed seasons are calculated in sequence. Each season's credited interest becomes part of the balance used for the following season. The 50,000,000 storage cap also limits credited interest.
+- **Offline:** interest continues while the player is away with no offline cap by default (`gameplay.bank-max-interest-hours: 0`). A positive value limits the elapsed time counted.
+- **Payout timing:** interest is applied on join, when the Bank GUI opens, and before `/bank balance`, deposit, or withdrawal actions. This is a lazy payout, not a scheduled task at the precise season boundary.
+- **Config migration:** servers whose `config.yml` predates this model are migrated once on startup using the `bank-interest-model: starter-v2` marker. After migration, owner-edited interest settings are retained.
+- **Legacy balances:** islands saved before the Bank feature had no interest timestamp. Their first load stamps the current time, so old balances do not receive retroactive interest.
+
+### Differences from Hypixel
+
+This implementation currently provides the Starter account only. It does not implement bank account upgrades, Museum interest bonuses, transaction history, co-op/personal bank separation, or Hypixel's remote-access unlock/cooldown rules. Each island has its own 31-hour timer instead of sharing one server-wide season boundary.
 
 ## Weapons & Armor
 
