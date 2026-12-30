@@ -196,7 +196,11 @@ public class PlayerManager {
 
         // Never silently overwrite the player's existing hotbar slot 9 item.
         if (slotNine != null && !isSkyblockMenuStar(slotNine)) {
-            storeOrDropOutsideMenuSlot(player, slotNine);
+            boolean dropped = storeOrDropOutsideMenuSlot(player, slotNine);
+            if (dropped) {
+                player.sendMessage(ColorUtil.color(
+                        "&eYour previous slot 9 item was dropped nearby because your inventory was full."));
+            }
         }
         player.getInventory().setItem(8, star);
     }
@@ -205,7 +209,7 @@ public class PlayerManager {
         return "skyblock_menu".equals(ItemTagUtil.getSkyblockId(item));
     }
 
-    private void storeOrDropOutsideMenuSlot(Player player, ItemStack item) {
+    private boolean storeOrDropOutsideMenuSlot(Player player, ItemStack item) {
         ItemStack remaining = item.clone();
 
         // First merge into compatible stacks without using reserved slot 9.
@@ -230,12 +234,14 @@ public class PlayerManager {
             for (int slot = 0; slot < 36; slot++) {
                 if (slot != 8 && player.getInventory().getItem(slot) == null) {
                     player.getInventory().setItem(slot, remaining);
-                    return;
+                    return false;
                 }
             }
             // The reserved menu slot must remain available even when the inventory is full.
             player.getWorld().dropItemNaturally(player.getLocation(), remaining);
+            return true;
         }
+        return false;
     }
 
     public boolean consumeMana(Player player, int amount) {
