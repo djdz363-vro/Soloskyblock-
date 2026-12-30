@@ -173,6 +173,12 @@ public class MenuListener implements Listener {
     }
 
     private void depositToBank(Player player, IslandData island, double requested) {
+        if (!Double.isFinite(island.getCoins()) || island.getCoins() < 0.0
+                || !Double.isFinite(island.getBankCoins()) || island.getBankCoins() < 0.0
+                || !Double.isFinite(requested)) {
+            player.sendMessage(ColorUtil.color("&cYour coin data is invalid. Please contact an administrator."));
+            return;
+        }
         double capacity = BankMath.remainingBankCapacity(island.getBankCoins());
         double available = Math.min(Math.max(0.0, island.getCoins()), capacity);
         double amt = Math.min(Math.max(0.0, requested), available);
@@ -194,6 +200,12 @@ public class MenuListener implements Listener {
     }
 
     private void withdrawFromBank(Player player, IslandData island, double requested) {
+        if (!Double.isFinite(island.getCoins()) || island.getCoins() < 0.0
+                || !Double.isFinite(island.getBankCoins()) || island.getBankCoins() < 0.0
+                || !Double.isFinite(requested)) {
+            player.sendMessage(ColorUtil.color("&cYour coin data is invalid. Please contact an administrator."));
+            return;
+        }
         double amt = Math.min(Math.max(0.0, requested), island.getBankCoins());
         if (amt <= 0) {
             return;
