@@ -1,5 +1,7 @@
 package com.soloskyblock.island;
 
+
+import java.util.ArrayList;
 import com.soloskyblock.SoloSkyblockPlugin;
 import com.soloskyblock.minion.MinionType;
 import com.soloskyblock.util.ColorUtil;
@@ -285,17 +287,80 @@ public class IslandManager {
         jerryUuids.add(jerry.getUniqueId());
     }
 
-    public void moveJerry(IslandData data, Location loc) {
-        if (data == null || loc == null) {
+    private Villager findJerryForIsland(IslandData data) {
+        if (data == null || islandWorld == null) {
+            return null;
+        }
+        UUID trackedId = data.getJerryUuid();
+        for (Entity entity : islandWorld.getEntities()) {
+            if (entity instanceof Villager && trackedId != null
+                    && trackedId.equals(entity.getUniqueId())) {
+                return (Villager) entity;
+            }
+        }
+        for (Entity entity : islandWorld.getEntities()) {
+            boolean inIsland = IslandGrid.isWithinBounds(entity.getLocation().getBlockX(),
+                    entity.getLocation().getBlockZ(), data.getCenterX(), data.getCenterZ(), islandRadius);
+            if (inIsland && entity instanceof Villager
+                    && (JERRY_TAG.equals(entity.getCustomName()) || jerryUuids.contains(entity.getUniqueId()))) {
+                return (Villager) entity;
+            }
+        }
+        return null;
+    }
+
+    private void removeDuplicateJerries(IslandData data, Villager keep) {
+        if (data == null || islandWorld == null) {
             return;
         }
-        // Remove the tracked Jerry at his old location before changing the saved offset.
-        removeJerry(data);
+        for (Entity entity : new ArrayList<Entity>(islandWorld.getEntities())) {
+            if (entity.getUniqueId().equals(keep.getUniqueId())) {
+                continue;
+            }
+            boolean inIsland = IslandGrid.isWithinBounds(entity.getLocation().getBlockX(),
+                    entity.getLocation().getBlockZ(), data.getCenterX(), data.getCenterZ(), islandRadius);
+            if (inIsland && entity instanceof Villager
+                    && (JERRY_TAG.equals(entity.getCustomName()) || jerryUuids.contains(entity.getUniqueId()))) {
+                jerryUuids.remove(entity.getUniqueId());
+                entity.remove();
+            }
+        }
+    }
+
+    /** Relocates the tracked Jerry instead of creating a second villager. */
+    public boolean moveJerry(IslandData data, Location loc) {
+        if (data == null || loc == null || islandWorld == null || loc.getWorld() == null
+                || !islandWorld.equals(loc.getWorld())
+                || !IslandGrid.isWithinBounds(loc.getBlockX(), loc.getBlockZ(),
+                        data.getCenterX(), data.getCenterZ(), islandRadius)) {
+            return false;
+        }
+        Villager jerry = findJerryForIsland(data);
         data.setJerryOffsetX(loc.getX() - data.getCenterX());
         data.setJerryOffsetY(loc.getY() - data.getBaseY());
         data.setJerryOffsetZ(loc.getZ() - data.getCenterZ());
-        spawnJerry(data);
+        Location destination = data.getJerryLocation(islandWorld);
+        if (!destination.getChunk().isLoaded()) {
+            destination.getChunk().load();
+        }
+        if (jerry == null) {
+            spawnJerry(data);
+        } else {
+            jerry.teleport(destination);
+            jerry.setProfession(Villager.Profession.FARMER);
+            jerry.setAdult();
+            jerry.setCustomName(JERRY_TAG);
+            jerry.setCustomNameVisible(true);
+            jerry.setRemoveWhenFarAway(false);
+            jerry.setCanPickupItems(false);
+            jerry.setVelocity(new org.bukkit.util.Vector(0.0, 0.0, 0.0));
+            jerry.setFallDistance(0.0f);
+            data.setJerryUuid(jerry.getUniqueId());
+            jerryUuids.add(jerry.getUniqueId());
+            removeDuplicateJerries(data, jerry);
+        }
         save();
+        return true;
     }
 
     public void removeJerry(IslandData data) {
@@ -303,26 +368,21 @@ public class IslandManager {
             return;
         }
         UUID oldId = data.getJerryUuid();
-        if (oldId != null) {
-            jerryUuids.remove(oldId);
-        }
         if (islandWorld != null) {
-            Location expectedLoc = data.getJerryLocation(islandWorld);
-            boolean expectedChunkLoaded = expectedLoc.getChunk().isLoaded();
-
-            // The villager can wander away from its saved spawn offset. Remove it by UUID
-            // anywhere in the loaded island world, then use a nearby-name fallback for
-            // legacy data that has no tracked UUID.
-            for (Entity entity : islandWorld.getEntities()) {
-                boolean trackedJerry = oldId != null && oldId.equals(entity.getUniqueId());
-                boolean nearbyNamedJerry = expectedChunkLoaded
-                        && entity instanceof Villager
-                        && JERRY_TAG.equals(entity.getCustomName())
-                        && entity.getLocation().distanceSquared(expectedLoc) <= 36.0;
-                if (trackedJerry || nearbyNamedJerry) {
+            for (Entity entity : new ArrayList<Entity>(islandWorld.getEntities())) {
+                boolean tracked = oldId != null && oldId.equals(entity.getUniqueId());
+                boolean inIsland = IslandGrid.isWithinBounds(entity.getLocation().getBlockX(),
+                        entity.getLocation().getBlockZ(), data.getCenterX(), data.getCenterZ(), islandRadius);
+                boolean namedJerry = inIsland && entity instanceof Villager
+                        && (JERRY_TAG.equals(entity.getCustomName()) || jerryUuids.contains(entity.getUniqueId()));
+                if (tracked || namedJerry) {
+                    jerryUuids.remove(entity.getUniqueId());
                     entity.remove();
                 }
             }
+        }
+        if (oldId != null) {
+            jerryUuids.remove(oldId);
         }
         data.setJerryUuid(null);
     }
@@ -416,17 +476,18 @@ public class IslandManager {
         if (!jerryLoc.getChunk().isLoaded()) {
             jerryLoc.getChunk().load();
         }
-        boolean foundJerry = false;
-        for (Entity e : islandWorld.getNearbyEntities(jerryLoc, 4.0, 4.0, 4.0)) {
-            if (isJerry(e)) {
-                foundJerry = true;
-                data.setJerryUuid(e.getUniqueId());
-                jerryUuids.add(e.getUniqueId());
-                break;
-            }
-        }
-        if (!foundJerry) {
+        Villager jerry = findJerryForIsland(data);
+        if (jerry == null) {
             spawnJerry(data);
+        } else {
+            data.setJerryUuid(jerry.getUniqueId());
+            jerryUuids.add(jerry.getUniqueId());
+            if (jerry.getLocation().distanceSquared(jerryLoc) > 0.0025) {
+                jerry.teleport(jerryLoc);
+            }
+            jerry.setVelocity(new org.bukkit.util.Vector(0.0, 0.0, 0.0));
+            jerry.setFallDistance(0.0f);
+            removeDuplicateJerries(data, jerry);
         }
 
         // Keep portal hologram intact

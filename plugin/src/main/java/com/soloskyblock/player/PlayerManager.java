@@ -1,5 +1,7 @@
 package com.soloskyblock.player;
 
+
+import org.bukkit.scoreboard.Team;
 import com.soloskyblock.SoloSkyblockPlugin;
 import com.soloskyblock.island.IslandData;
 import com.soloskyblock.util.ColorUtil;
@@ -94,9 +96,10 @@ public class PlayerManager {
                 NmsUtil.sendActionBar(player, bar);
             }
 
-            // Refresh scoreboard every 1 second
-            if (doScoreboard && (tickCounter % 2 == 0)) {
-                updateScoreboard(player);
+            // Refresh Tab stats and the sidebar every second.
+            if (tickCounter % 2 == 0) {
+                if (doScoreboard) updateScoreboard(player);
+                else updateTabListFor(player);
             }
         }
     }
@@ -105,24 +108,19 @@ public class PlayerManager {
         if (player == null || !player.isOnline()) {
             return;
         }
+        Scoreboard board = getOrCreateScoreboard(player);
+        updateTabList(board);
         IslandData island = plugin.getIslandManager().getIsland(player.getUniqueId());
         if (island == null) {
             return;
         }
 
-        Scoreboard board = player.getScoreboard();
-        if (board == null || board.equals(Bukkit.getScoreboardManager().getMainScoreboard())) {
-            board = Bukkit.getScoreboardManager().getNewScoreboard();
-            player.setScoreboard(board);
-        }
         Objective obj = board.getObjective("solosb");
         if (obj == null) {
             obj = board.registerNewObjective("solosb", "dummy");
             obj.setDisplaySlot(DisplaySlot.SIDEBAR);
         }
         obj.setDisplayName(ColorUtil.color("&e&lSKYBLOCK"));
-
-        // Clear old entries
         for (String entry : new ArrayList<String>(board.getEntries())) {
             board.resetScores(entry);
         }
@@ -138,9 +136,7 @@ public class PlayerManager {
         lines.add("&7 \u23E3 &aYour Island");
         lines.add(" ");
         lines.add("&fPurse: &6" + ColorUtil.formatCoins(island.getCoins()));
-        if (island.getBankCoins() > 0) {
-            lines.add("&fBank: &6" + ColorUtil.formatCompact(island.getBankCoins()));
-        }
+        if (island.getBankCoins() > 0) lines.add("&fBank: &6" + ColorUtil.formatCompact(island.getBankCoins()));
         lines.add("  ");
         lines.add("&fMinions: &e" + placed + "&7/&e" + maxSlots);
         lines.add("&fObjective");
@@ -152,11 +148,53 @@ public class PlayerManager {
         int score = lines.size();
         for (String raw : lines) {
             String colored = ColorUtil.color(raw);
-            if (colored.length() > 40) {
-                colored = colored.substring(0, 40);
-            }
+            if (colored.length() > 40) colored = colored.substring(0, 40);
             obj.getScore(colored).setScore(score--);
         }
+    }
+
+    private Scoreboard getOrCreateScoreboard(Player player) {
+        Scoreboard board = player.getScoreboard();
+        if (board == null || board.equals(Bukkit.getScoreboardManager().getMainScoreboard())) {
+            board = Bukkit.getScoreboardManager().getNewScoreboard();
+            player.setScoreboard(board);
+        }
+        return board;
+    }
+
+    private void updateTabListFor(Player viewer) {
+        if (viewer != null && viewer.isOnline()) updateTabList(getOrCreateScoreboard(viewer));
+    }
+
+    private void updateTabList(Scoreboard board) {
+        for (Player listed : Bukkit.getOnlinePlayers()) {
+            PlayerStats stats = getStats(listed);
+            int maxHealth = Math.max(1, stats.health);
+            int currentHealth = (int)Math.round((listed.getHealth()
+                    / Math.max(1.0, listed.getMaxHealth())) * maxHealth);
+            int currentMana = getCurrentMana(listed);
+            String id = listed.getUniqueId().toString().replace("-", "");
+            String teamName = "ss" + id.substring(0,14);
+            Team team = board.getTeam(teamName);
+            if (team == null) team = board.registerNewTeam(teamName);
+            team.setPrefix(limitTeamText(ColorUtil.color("&c"+formatTabStat(currentHealth)
+                    + "\u2764 &a"+formatTabStat(stats.defense)+"\u2748")));
+            team.setSuffix(limitTeamText(ColorUtil.color("&b"+formatTabStat(currentMana)
+                    + "\u270E &e"+formatTabStat(stats.strength)+"\u2742")));
+            if (!team.hasPlayer(listed)) team.addPlayer(listed);
+        }
+    }
+
+    private String formatTabStat(int value) {
+        if (value >= 10000 || value <= -10000) return (value / 1000) + "k";
+        return String.valueOf(value);
+    }
+
+    private String limitTeamText(String value) {
+        if (value.length() <= 16) return value;
+        int end = 16;
+        if (value.charAt(end - 1) == '\u00A7') end--;
+        return value.substring(0,end);
     }
 
     public void giveSkyblockMenuStar(Player player) {
@@ -257,6 +295,14 @@ public class PlayerManager {
 
     public void refillMana(Player player) {
         if (player != null) manaMap.put(player.getUniqueId(), (double) getStats(player).getMaxMana());
+    }
+
+    public int getCurrentMana(Player player) {
+        if (player == null) return 0;
+        int max = getStats(player).getMaxMana();
+        double current = manaMap.containsKey(player.getUniqueId())
+                ? manaMap.get(player.getUniqueId()) : max;
+        return Math.max(0,Math.min(max,(int)Math.floor(current)));
     }
 
     public void sendAbilityActionBar(Player player, String abilityName, int manaCost) {

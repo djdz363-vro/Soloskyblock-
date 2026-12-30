@@ -1,5 +1,9 @@
 package com.soloskyblock.island;
 
+
+import org.bukkit.block.BlockFace;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.Bukkit;
 import com.soloskyblock.SoloSkyblockPlugin;
 import com.soloskyblock.gui.JerryGUI;
@@ -67,6 +71,53 @@ public class IslandListener implements Listener {
         }
     }
 
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onMoveJerryEgg(PlayerInteractEvent event) {
+        Player player = event.getPlayer();
+        ItemStack hand = player.getItemInHand();
+        if (!"move_jerry".equals(ItemTagUtil.getSkyblockId(hand))) {
+            return;
+        }
+        Action action = event.getAction();
+        if (action != Action.RIGHT_CLICK_BLOCK && action != Action.RIGHT_CLICK_AIR) {
+            return;
+        }
+        // Spawn eggs are activated by PlayerInteractEvent. Cancel vanilla so
+        // it cannot spawn a second, ordinary tradeable villager.
+        event.setCancelled(true);
+        if (action != Action.RIGHT_CLICK_BLOCK || event.getClickedBlock() == null
+                || event.getBlockFace() != BlockFace.UP) {
+            player.sendMessage(ColorUtil.color("&cUse the Move Jerry egg on the top of a block."));
+            return;
+        }
+        Block clicked = event.getClickedBlock();
+        World islandWorld = plugin.getIslandManager().getIslandWorld();
+        if (islandWorld == null || !islandWorld.equals(clicked.getWorld())) {
+            player.sendMessage(ColorUtil.color("&cYou can only move Jerry on your Private Island."));
+            return;
+        }
+        Block target = clicked.getRelative(BlockFace.UP);
+        if (target.getType().isSolid() || target.getRelative(BlockFace.UP).getType().isSolid()) {
+            player.sendMessage(ColorUtil.color("&cThere is not enough clear space for Jerry here."));
+            return;
+        }
+        IslandData island = plugin.getIslandManager().getIslandAt(target.getLocation());
+        if (island == null || (!island.getOwner().equals(player.getUniqueId())
+                && !player.hasPermission("soloskyblock.admin"))) {
+            player.sendMessage(ColorUtil.color("&cYou can only move Jerry on your own Private Island!"));
+            return;
+        }
+        Location destination = target.getLocation().add(0.5, 0.0, 0.5);
+        destination.setYaw(player.getLocation().getYaw() + 180.0f);
+        if (!plugin.getIslandManager().moveJerry(island, destination)) {
+            player.sendMessage(ColorUtil.color("&cJerry could not be moved to that location."));
+            return;
+        }
+        consumeOneInHand(player, hand);
+        player.sendMessage(ColorUtil.color("&aJerry moved to this spot!"));
+        NmsUtil.playSoundSafe(player, "VILLAGER_YES", 1.0f, 1.0f);
+    }
+
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBlockPlace(BlockPlaceEvent event) {
         Player player = event.getPlayer();
@@ -75,25 +126,6 @@ public class IslandListener implements Listener {
         if (islandWorld == null || !islandWorld.equals(block.getWorld())) {
             return;
         }
-
-        // Check if player is placing a "Move Jerry" egg
-        ItemStack hand = event.getItemInHand();
-        if ("move_jerry".equals(ItemTagUtil.getSkyblockId(hand))) {
-            event.setCancelled(true);
-            IslandData island = plugin.getIslandManager().getIslandAt(block.getLocation());
-            if (island == null || !island.getOwner().equals(player.getUniqueId())) {
-                player.sendMessage(ColorUtil.color("&cYou can only move Jerry on your own island!"));
-                return;
-            }
-            Location jerryLoc = block.getLocation().add(0.5, 0.0, 0.5);
-            jerryLoc.setYaw(player.getLocation().getYaw() + 180.0f);
-            plugin.getIslandManager().moveJerry(island, jerryLoc);
-            consumeOneInHand(player, hand);
-            player.sendMessage(ColorUtil.color("&aJerry moved to this spot!"));
-            NmsUtil.playSoundSafe(player, "VILLAGER_YES", 1.0f, 1.0f);
-            return;
-        }
-
         if (!canModify(player, block.getLocation())) {
             event.setCancelled(true);
             player.sendMessage(ColorUtil.color("&cYou cannot place blocks outside your Private Island!"));

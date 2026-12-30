@@ -26,7 +26,7 @@ This is a navigation index, not a replacement for source code. If a detail here 
 | Jerry NPC, menu, move egg and protection | `island/IslandManager.java`, `island/IslandListener.java`, `gui/JerryGUI.java`, `gui/MenuListener.java` | Right-click Jerry; Jerry options from the GUI | Jerry-related gameplay defaults and island settings |
 | Minion placement, tiers, production and offline progress | `minion/MinionManager.java`, `minion/MinionData.java`, `minion/MinionListener.java` | Place a minion; `/minion <type> [tier] [player]` for admin give | `gameplay.base-minion-slots`, `gameplay.max-minion-slots`, `gameplay.max-offline-hours` |
 | Minion GUI, fuel, upgrades, shipping and collection | `minion/MinionGUI.java`, `minion/MinionListener.java`, `gui/MenuListener.java` | Interact with a placed minion | Item and minion settings |
-| Admin testing tools and custom stat equipment | `gui/AdminGUI.java`, `player/PlayerStats.java`, `player/PlayerManager.java`, `command/AdminCommand.java` | `/sbadmin`: damage dummy, stat-item editor, flight, health/mana refill | `soloskyblock.admin` permission |
+| Admin testing tools, item browser, coins and stat equipment | `gui/AdminGUI.java`, `player/PlayerStats.java`, `player/PlayerManager.java`, `command/AdminCommand.java`, `item/Rarity.java` | `/sbadmin`: knockback-immune damage dummy, stat-item editor, categorized all-item browser, coin presets/custom amount, flight, health/mana refill | `soloskyblock.admin` permission |
 | Custom items and item metadata | `item/ItemRegistry.java`, `util/ItemTagUtil.java`, item ability/listener classes | Craft, obtain from menus, or `/sbitem <id> [amount] [player]` | Item definitions are in the item registry |
 | Crafting recipes and categorized Recipe Book | `item/RecipeManager.java`, `gui/RecipeViewerGUI.java`, `gui/MenuListener.java`, `item/SkyblockItemRegistry.java` | Browse categories; items without recipes appear as locked display entries | Recipe definitions in code |
 | Merchant shop and selling | `gui/ShopGUI.java`, `gui/MenuListener.java` | `/shop` or menu shortcut | Shop item/pricing definitions in code |
@@ -36,7 +36,8 @@ This is a navigation index, not a replacement for source code. If a detail here 
 | Nether Star movement/drop protection | `player/PlayerListener.java`, `player/PlayerManager.java` | Automatic | No separate setting |
 | Keep Inventory and instant respawn | `player/PlayerListener.java` | Automatic on death | `gameplay.keep-inventory`, `gameplay.instant-respawn` |
 | Void rescue and void purse penalty | `island/IslandListener.java`, `player/PlayerListener.java` | Automatic when falling below the void threshold | `world.void-y`, `gameplay.void-coin-loss` |
-| Action bar, scoreboard and player stats | `player/PlayerManager.java`, `player/PlayerStats.java`, `player/PlayerListener.java` | Automatic | `gameplay.enable-action-bar`, `gameplay.enable-scoreboard` |
+| Action bar, sidebar scoreboard and Tab player stats | `player/PlayerManager.java`, `player/PlayerStats.java`, `player/PlayerListener.java` | Automatic; Tab lists online players with health, defense, mana and strength | `gameplay.enable-action-bar`, `gameplay.enable-scoreboard` (sidebar only) |
+| Floating damage indicators and default rarity | `player/PlayerListener.java`, `item/Rarity.java` | Floating damage text appears above mobs hit by players; generic vanilla drops default to COMMON | No separate setting |
 | Island persistence and scheduled saving | `island/IslandManager.java`, `minion/MinionManager.java`, `SoloSkyblockPlugin.java` | Automatic | `gameplay.auto-save-minutes` |
 
 Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless otherwise stated.
@@ -76,6 +77,22 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 - The normal respawn listener sets the player's island spawn and restores the menu star.
 - These behaviors have been added to the branch but still require an in-game test on the target server.
 
+### AOTE and Hyperion teleportation
+
+- Both abilities trace the teleport path in small increments and check the player's width and height at each step. Teleport stops before the first solid obstruction; a blocked path does not consume mana or start Hyperion's cooldown.
+
+### Move Jerry
+
+- The Move Jerry spawn egg is intercepted in `PlayerInteractEvent` before vanilla spawn egg activation.
+- The existing tracked Jerry villager is teleported to the target location, retaining the NPC identity; extra tagged Jerries in the same island are removed.
+- The egg must be used on the top face of a block with two clear blocks above it.
+
+### Tab list and damage feedback
+
+- The Tab list retains all online players and adds current health, defense, mana, and strength around each player name.
+- A short-lived invisible marker ArmorStand displays the final damage above a mob hit by a player.
+- Dropped generic vanilla items default to COMMON; registered SkyBlock items retain their configured rarity.
+
 ### Skyblock Menu star
 
 - Slot 9 is hotbar index 8.
@@ -87,8 +104,10 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 ### Admin testing tools
 
 - `/sbadmin` opens the admin-only test menu.
-- Damage Dummy spawns a high-health stationary zombie; its nameplate reflects remaining HP, and it drops no items or experience.
-- Stat Item Studio creates tagged test equipment. Supported stats are Health, Defense, Strength, Damage, Crit Chance, Crit Damage, Speed, and Intelligence (maximum Mana). Left/right clicks adjust by 10; shift-click adjusts by 100.
+- Damage Dummy spawns a high-health zombie; its nameplate reflects remaining HP, knockback velocity is cancelled, and it drops no items or experience.
+- Stat Item Studio creates tagged test equipment with a default COMMON rarity. Supported stats are Health, Defense, Strength, Damage, Crit Chance, Crit Damage, Speed, and Intelligence (maximum Mana). Left/right clicks adjust by 10; shift-click adjusts by 100.
+- All Item Browser is divided into Building Blocks, Food, Tools & Combat, Brewing, and Materials & Miscellaneous. Left-click gives one item; right-click gives 64, split into valid stack sizes. Browser items default to COMMON.
+- Give Coins offers 1K, 10K, 100K, and 1M presets, plus a custom chat amount accepting K/M/B suffixes. Coins are added to the player's Purse.
 - Admin Flight toggles flight in Survival or Creative. Refill Health & Mana restores health and current maximum mana.
 - Damage dummies are runtime-only entities and can be removed from the admin menu.
 
@@ -106,8 +125,10 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 - The Bank is a simplified Starter-tier implementation, not a complete reproduction of every Hypixel Bank feature.
 - The portal frame currently provides a local interaction/notice rather than a real Hub server transfer.
 - Nether portal travel for hostile mobs into/out of the private-island world and Nether-portal mob spawns there are cancelled.
-- Jerry is pinned to the saved Move-Jerry location by a one-tick safety task; verify Move Jerry after this change.
-- AOTE/Hyperion phase through intermediate blocks but still choose a clear two-block landing space; test ceilings, walls, and narrow corridors.
+- Jerry is pinned to the saved Move-Jerry location by a one-tick safety task; test moving him repeatedly and verify exactly one Jerry remains.
+- AOTE/Hyperion path checks need in-game testing against walls, ceilings, diagonal corners, and different viewing angles.
+- Verify Tab prefix/suffix rendering with multiple players on PaperSpigot 1.8.8; the legacy 1.8 scoreboard limit is 16 characters for each prefix and suffix.
+- Floating damage indicators and COMMON rarity on generic drops require in-game verification.
 - Bank transfers are persisted and shown read-only in the Bank history item lore.
 - The categorized Recipe Book lists registered custom items without crafting recipes as locked display entries; those entries are not craftable.
 - Admin tools and new GUI changes require a fresh build and in-game test on PaperSpigot 1.8.8.

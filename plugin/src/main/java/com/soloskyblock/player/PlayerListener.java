@@ -1,5 +1,12 @@
 package com.soloskyblock.player;
 
+
+import com.soloskyblock.item.Rarity;
+import org.bukkit.Location;
+import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.EntityType;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.event.entity.ItemSpawnEvent;
 import com.soloskyblock.SoloSkyblockPlugin;
 import com.soloskyblock.island.IslandData;
 import com.soloskyblock.island.IslandListener;
@@ -220,4 +227,46 @@ public class PlayerListener implements Listener {
     private boolean isMenuStar(ItemStack item) {
         return "skyblock_menu".equals(ItemTagUtil.getSkyblockId(item));
     }
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onVanillaItemSpawn(ItemSpawnEvent event) {
+        event.getEntity().setItemStack(
+                Rarity.applyDefaultCommon(event.getEntity().getItemStack()));
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPlayerMobDamage(EntityDamageByEntityEvent event) {
+        if (!(event.getDamager() instanceof Player)) return;
+        if (!(event.getEntity() instanceof LivingEntity)
+                || event.getEntity() instanceof Player
+                || event.getEntity() instanceof ArmorStand) return;
+        final double damage = event.getFinalDamage();
+        if (damage <= 0.0) return;
+        final Location displayLocation = event.getEntity().getLocation().clone().add(0.0,1.15,0.0);
+        final String amount;
+        double rounded = Math.round(damage * 10.0) / 10.0;
+        if (Math.abs(rounded - Math.rint(rounded)) < 0.001) amount = String.valueOf((long)Math.rint(rounded));
+        else amount = String.format(java.util.Locale.US,"%.1f",rounded);
+
+        Bukkit.getScheduler().runTask(plugin,new Runnable(){
+            @Override public void run(){
+                ArmorStand indicator = (ArmorStand)displayLocation.getWorld()
+                        .spawnEntity(displayLocation,EntityType.ARMOR_STAND);
+                indicator.setVisible(false);
+                indicator.setGravity(false);
+                indicator.setSmall(true);
+                indicator.setMarker(true);
+                indicator.setBasePlate(false);
+                indicator.setCustomName(ColorUtil.color("&c-"+amount));
+                indicator.setCustomNameVisible(true);
+                indicator.setRemoveWhenFarAway(false);
+                Bukkit.getScheduler().runTaskLater(plugin,new Runnable(){
+                    @Override public void run(){
+                        if(indicator.isValid())indicator.remove();
+                    }
+                },20L);
+            }
+        });
+    }
+
 }

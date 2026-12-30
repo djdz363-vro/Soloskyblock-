@@ -1,5 +1,16 @@
 package com.soloskyblock.gui;
 
+
+import com.soloskyblock.item.Rarity;
+import org.bukkit.event.entity.EntityVelocityEvent;
+import org.bukkit.event.player.AsyncPlayerChatEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import com.soloskyblock.SoloSkyblockPlugin;
 import com.soloskyblock.item.StatType;
 import com.soloskyblock.util.ColorUtil;
@@ -38,6 +49,8 @@ public class AdminGUI implements Listener {
     private static final int[] STAT_SLOTS={10,11,12,13,14,15,16,19};
     private static final Material[] ITEM_TYPES={Material.DIAMOND_HELMET,Material.DIAMOND_CHESTPLATE,Material.DIAMOND_LEGGINGS,Material.DIAMOND_BOOTS,Material.DIAMOND_SWORD};
     private final SoloSkyblockPlugin plugin;
+    private final Set<UUID> awaitingCustomCoinAmount =
+            Collections.newSetFromMap(new ConcurrentHashMap<UUID, Boolean>());
     public AdminGUI(SoloSkyblockPlugin plugin){this.plugin=plugin;}
     public static void open(Player player){openMain(player);}
 
@@ -55,6 +68,10 @@ public class AdminGUI implements Listener {
                 .lore("&7Toggle flight in Survival or Creative.","","&eClick to toggle.").build());
         inv.setItem(16,new ItemBuilder(Material.GOLDEN_APPLE,1).name("&aRefill Health & Mana")
                 .lore("&7Restore health and refill mana","&7to your current maximum.","","&eClick to refill.").build());
+        inv.setItem(18,new ItemBuilder(Material.CHEST,1).name("&bAll Item Browser")
+                .lore("&7Browse every available item","&7in organized categories.","","&eClick to browse.").build());
+        inv.setItem(20,new ItemBuilder(Material.GOLD_INGOT,1).name("&6Give Coins")
+                .lore("&7Add coins to your Purse for testing","&7shops, selling, and the Bank.","","&eClick to open.").build());
         inv.setItem(22,new ItemBuilder(Material.BARRIER,1).name("&cRemove All Damage Dummies")
                 .lore("&7Remove every dummy spawned by","&7this testing menu.","","&eClick to clean up.").build());
         inv.setItem(26,new ItemBuilder(Material.REDSTONE,1).name("&cClose").build());
@@ -85,9 +102,228 @@ public class AdminGUI implements Listener {
             if(player.isFlying()){player.setFlying(false);if(player.getGameMode()!=GameMode.CREATIVE&&player.getGameMode()!=GameMode.SPECTATOR)player.setAllowFlight(false);player.sendMessage(ColorUtil.color("&eAdmin flight disabled."));}
             else{player.setAllowFlight(true);player.setFlying(true);player.sendMessage(ColorUtil.color("&aAdmin flight enabled."));}openMain(player);
         }else if(slot==16){player.setHealth(player.getMaxHealth());plugin.getPlayerManager().refillMana(player);player.sendMessage(ColorUtil.color("&aHealth and mana restored."));openMain(player);}
+        else if(slot==18)openItemBrowserCategories(player);
+        else if(slot==20)openCoinMenu(player);
         else if(slot==22){player.sendMessage(ColorUtil.color("&aRemoved &e"+removeDummies()+" &adummy/dummies."));openMain(player);}
         else if(slot==26)player.closeInventory();
     }
+
+    private void openItemBrowserCategories(Player player){
+        BrowserHolder holder=new BrowserHolder(true,null,0);
+        Inventory inv=Bukkit.createInventory(holder,27,ColorUtil.color("&8Admin Item Browser"));
+        holder.setInventory(inv);
+        ItemStack bg=ItemBuilder.glassPane(15);
+        for(int i=0;i<27;i++)inv.setItem(i,bg);
+        inv.setItem(10,new ItemBuilder(Material.GRASS,1).name("&aBuilding Blocks").lore("&7All placeable block materials.","","&eClick to browse.").build());
+        inv.setItem(12,new ItemBuilder(Material.APPLE,1).name("&cFood").lore("&7Food and edible items.","","&eClick to browse.").build());
+        inv.setItem(14,new ItemBuilder(Material.DIAMOND_SWORD,1).name("&cTools & Combat").lore("&7Weapons, tools, and equipment.","","&eClick to browse.").build());
+        inv.setItem(16,new ItemBuilder(Material.BREWING_STAND_ITEM,1).name("&5Brewing").lore("&7Potions and brewing ingredients.","","&eClick to browse.").build());
+        inv.setItem(22,new ItemBuilder(Material.IRON_INGOT,1).name("&eMaterials & Miscellaneous").lore("&7Other materials and utility items.","","&eClick to browse.").build());
+        inv.setItem(26,new ItemBuilder(Material.ARROW,1).name("&aBack to Admin Menu").build());
+        player.openInventory(inv);
+    }
+
+    private void openItemBrowserPage(Player player,String category,int page){
+        List<Material> materials=getMaterialsForCategory(category);
+        int pageCount=Math.max(1,(materials.size()+44)/45);
+        int actualPage=Math.max(0,Math.min(page,pageCount-1));
+        BrowserHolder holder=new BrowserHolder(false,category,actualPage);
+        Inventory inv=Bukkit.createInventory(holder,54,ColorUtil.color("&8Items: "+categoryLabel(category)));
+        holder.setInventory(inv);
+        ItemStack bg=ItemBuilder.glassPane(7);
+        for(int i=0;i<54;i++)inv.setItem(i,bg);
+        int first=actualPage*45;
+        int last=Math.min(materials.size(),first+45);
+        for(int index=first;index<last;index++){
+            int slot=index-first;
+            Material material=materials.get(index);
+            inv.setItem(slot,new ItemBuilder(material,1).name("&f"+formatMaterialName(material))
+                    .lore("&7Rarity: &fCOMMON","","&eLeft-click: &fGet 1","&eRight-click: &fGet 64").build());
+            holder.getMaterialSlots().put(slot,material);
+        }
+        inv.setItem(45,new ItemBuilder(Material.BOOK,1).name("&aCategories").lore("&7Return to item categories.").build());
+        inv.setItem(48,new ItemBuilder(Material.ARROW,1).name("&ePrevious Page").build());
+        inv.setItem(50,new ItemBuilder(Material.PAPER,1).name("&ePage "+(actualPage+1)+" / "+pageCount).lore("&7"+materials.size()+" item types in this category.").build());
+        inv.setItem(52,new ItemBuilder(Material.ARROW,1).name("&eNext Page").build());
+        inv.setItem(53,new ItemBuilder(Material.BARRIER,1).name("&cClose").build());
+        player.openInventory(inv);
+    }
+
+    private void handleBrowser(Player player,BrowserHolder holder,int slot,boolean rightClick){
+        if(holder.isCategories()){
+            if(slot==26){openMain(player);return;}
+            if(slot==10)openItemBrowserPage(player,"BLOCKS",0);
+            else if(slot==12)openItemBrowserPage(player,"FOOD",0);
+            else if(slot==14)openItemBrowserPage(player,"TOOLS",0);
+            else if(slot==16)openItemBrowserPage(player,"BREWING",0);
+            else if(slot==22)openItemBrowserPage(player,"MATERIALS",0);
+            return;
+        }
+        if(slot==45){openItemBrowserCategories(player);return;}
+        if(slot==48){openItemBrowserPage(player,holder.getCategory(),holder.getPage()-1);return;}
+        if(slot==52){openItemBrowserPage(player,holder.getCategory(),holder.getPage()+1);return;}
+        if(slot==53){player.closeInventory();return;}
+        Material material=holder.getMaterialSlots().get(slot);
+        if(material!=null){
+            int amount=rightClick?64:1;
+            giveVanillaItem(player,material,amount);
+            player.sendMessage(ColorUtil.color("&aGave &e"+amount+"x &f"+formatMaterialName(material)+"&a. Rarity: &fCOMMON"));
+            openItemBrowserPage(player,holder.getCategory(),holder.getPage());
+        }
+    }
+
+    private List<Material> getMaterialsForCategory(String category){
+        List<Material> result=new ArrayList<Material>();
+        for(Material material:Material.values()){
+            if(!isSelectableMaterial(material))continue;
+            if(category.equals(categoryFor(material)))result.add(material);
+        }
+        return result;
+    }
+
+    private boolean isSelectableMaterial(Material material){
+        if(material==Material.AIR||material.getMaxStackSize()<=0)return false;
+        String name=material.name();
+        return !name.equals("WATER")&&!name.equals("STATIONARY_WATER")
+                &&!name.equals("LAVA")&&!name.equals("STATIONARY_LAVA")
+                &&!name.equals("FIRE")&&!name.equals("PORTAL")
+                &&!name.equals("ENDER_PORTAL")&&!name.equals("ENDER_PORTAL_FRAME")
+                &&!name.equals("PISTON_EXTENSION")&&!name.equals("PISTON_MOVING_PIECE")
+                &&!name.equals("REDSTONE_WIRE")&&!name.equals("CROPS")
+                &&!name.equals("SUGAR_CANE_BLOCK")&&!name.equals("CARROT")
+                &&!name.equals("POTATO");
+    }
+
+    private String categoryFor(Material material){
+        String name=material.name();
+        if(name.contains("POTION")||name.contains("BOTTLE")||name.contains("BREWING")
+                ||name.equals("BLAZE_POWDER")||name.equals("BLAZE_ROD")
+                ||name.equals("GHAST_TEAR")||name.equals("SPIDER_EYE")
+                ||name.equals("FERMENTED_SPIDER_EYE")||name.equals("SUGAR")
+                ||name.equals("GLOWSTONE_DUST")||name.equals("GUNPOWDER")
+                ||name.equals("REDSTONE")||name.equals("NETHER_STALK"))return "BREWING";
+        if(material.isEdible())return "FOOD";
+        if(material.isBlock())return "BLOCKS";
+        if(name.endsWith("SWORD")||name.endsWith("PICKAXE")||name.endsWith("AXE")
+                ||name.endsWith("HOE")||name.endsWith("SPADE")||name.endsWith("BOW")
+                ||name.endsWith("ARROW")||name.equals("FISHING_ROD")||name.equals("SHEARS")
+                ||name.equals("FLINT_AND_STEEL")||name.equals("CARROT_STICK")
+                ||name.equals("SADDLE")||name.equals("LEASH")||name.equals("NAME_TAG")
+                ||name.equals("SHIELD"))return "TOOLS";
+        return "MATERIALS";
+    }
+
+    private String categoryLabel(String category){
+        if("BLOCKS".equals(category))return "Building Blocks";
+        if("FOOD".equals(category))return "Food";
+        if("TOOLS".equals(category))return "Tools & Combat";
+        if("BREWING".equals(category))return "Brewing";
+        return "Materials";
+    }
+
+    private String formatMaterialName(Material material){
+        String[] parts=material.name().toLowerCase(Locale.US).split("_");
+        StringBuilder name=new StringBuilder();
+        for(String part:parts){
+            if(name.length()>0)name.append(' ');
+            if(part.length()>0)name.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
+        }
+        return name.toString();
+    }
+
+    private void giveVanillaItem(Player player,Material material,int amount){
+        int remaining=amount;
+        int maxStack=Math.max(1,material.getMaxStackSize());
+        try{
+            while(remaining>0){
+                int count=Math.min(remaining,maxStack);
+                ItemStack stack=Rarity.applyDefaultCommon(new ItemStack(material,count));
+                Map<Integer,ItemStack> overflow=player.getInventory().addItem(stack);
+                for(ItemStack extra:overflow.values())player.getWorld().dropItemNaturally(player.getLocation(),extra);
+                remaining-=count;
+            }
+        }catch(IllegalArgumentException ex){
+            player.sendMessage(ColorUtil.color("&cThat material cannot be obtained as an item."));
+        }
+    }
+
+    private void openCoinMenu(Player player){
+        CoinHolder holder=new CoinHolder();
+        Inventory inv=Bukkit.createInventory(holder,27,ColorUtil.color("&8Admin Coin Tools"));
+        holder.setInventory(inv);
+        ItemStack bg=ItemBuilder.glassPane(15);
+        for(int i=0;i<27;i++)inv.setItem(i,bg);
+        inv.setItem(10,new ItemBuilder(Material.GOLD_NUGGET,1).name("&e+1,000 Coins").lore("&7Add 1,000 coins to your Purse.","","&eClick to give.").build());
+        inv.setItem(12,new ItemBuilder(Material.GOLD_INGOT,1).name("&6+10,000 Coins").lore("&7Add 10,000 coins to your Purse.","","&eClick to give.").build());
+        inv.setItem(14,new ItemBuilder(Material.GOLD_BLOCK,1).name("&6+100,000 Coins").lore("&7Add 100,000 coins to your Purse.","","&eClick to give.").build());
+        inv.setItem(16,new ItemBuilder(Material.EMERALD,1).name("&a+1,000,000 Coins").lore("&7Add 1,000,000 coins to your Purse.","","&eClick to give.").build());
+        inv.setItem(22,new ItemBuilder(Material.PAPER,1).name("&bCustom Amount").lore("&7Enter any positive amount in chat.","&7Suffixes K, M, and B are supported.","","&eClick, then type the amount.").build());
+        inv.setItem(26,new ItemBuilder(Material.ARROW,1).name("&aBack to Admin Menu").build());
+        player.openInventory(inv);
+    }
+
+    private void handleCoinMenu(Player player,int slot){
+        if(slot==10){giveCoins(player,1000.0);openCoinMenu(player);}
+        else if(slot==12){giveCoins(player,10000.0);openCoinMenu(player);}
+        else if(slot==14){giveCoins(player,100000.0);openCoinMenu(player);}
+        else if(slot==16){giveCoins(player,1000000.0);openCoinMenu(player);}
+        else if(slot==22){
+            awaitingCustomCoinAmount.add(player.getUniqueId());
+            player.closeInventory();
+            player.sendMessage(ColorUtil.color("&eEnter amount (&7examples: 2500, 10k, 2.5m&e). Type &ccancel &eto stop."));
+        }else if(slot==26)openMain(player);
+    }
+
+    private void giveCoins(Player player,double amount){
+        if(!Double.isFinite(amount)||amount<=0.0)return;
+        IslandData island=plugin.getIslandManager().getOrCreateIsland(player);
+        double current=island.getCoins();
+        if(!Double.isFinite(current)||current<0.0||!Double.isFinite(current+amount)){
+            player.sendMessage(ColorUtil.color("&cThat amount cannot be added safely to your Purse."));
+            return;
+        }
+        island.setCoins(current+amount);
+        plugin.getIslandManager().save();
+        player.sendMessage(ColorUtil.color("&aAdded &6"+ColorUtil.formatCoins(amount)+" coins &ato your Purse."));
+    }
+
+    private double parseCoinAmount(String raw){
+        if(raw==null)return Double.NaN;
+        String value=raw.trim().toLowerCase(Locale.US).replace(",","");
+        if(value.isEmpty())return Double.NaN;
+        double multiplier=1.0;
+        char last=value.charAt(value.length()-1);
+        if(last=='k'||last=='m'||last=='b'){
+            multiplier=last=='k'?1000.0:(last=='m'?1000000.0:1000000000.0);
+            value=value.substring(0,value.length()-1);
+        }
+        try{return Double.parseDouble(value)*multiplier;}
+        catch(NumberFormatException ignored){return Double.NaN;}
+    }
+
+    @EventHandler(priority=EventPriority.HIGHEST)
+    public void onCustomCoinChat(final AsyncPlayerChatEvent event){
+        final Player player=event.getPlayer();
+        if(!awaitingCustomCoinAmount.remove(player.getUniqueId()))return;
+        event.setCancelled(true);
+        final String raw=event.getMessage();
+        Bukkit.getScheduler().runTask(plugin,new Runnable(){@Override public void run(){
+            if(!player.isOnline())return;
+            if("cancel".equalsIgnoreCase(raw.trim())){
+                player.sendMessage(ColorUtil.color("&eCustom coin entry cancelled."));
+                return;
+            }
+            double amount=parseCoinAmount(raw);
+            if(!Double.isFinite(amount)||amount<=0.0){
+                player.sendMessage(ColorUtil.color("&cInvalid amount. Reopen Admin > Give Coins and try again."));
+                return;
+            }
+            giveCoins(player,amount);
+        }});
+    }
+
+    @EventHandler
+    public void onAdminQuit(PlayerQuitEvent event){awaitingCustomCoinAmount.remove(event.getPlayer().getUniqueId());}
 
     private void handleStats(Player player,StatEditorHolder holder,int slot,boolean right,boolean shift){
         for(int i=0;i<STAT_SLOTS.length;i++)if(STAT_SLOTS[i]==slot){
@@ -105,7 +341,7 @@ public class AdminGUI implements Listener {
             builder.lore("&7"+type.getDisplayName()+": &a"+holder.getStat(type));
             builder.tag("admin_stat_"+type.name().toLowerCase(Locale.US),String.valueOf(holder.getStat(type)));
         }
-        ItemStack item=builder.glow(true).unbreakable(true).build();
+        ItemStack item=Rarity.applyDefaultCommon(builder.glow(true).unbreakable(true).build());
         Map<Integer,ItemStack> overflow=player.getInventory().addItem(item);
         for(ItemStack extra:overflow.values())player.getWorld().dropItemNaturally(player.getLocation(),extra);
     }
@@ -139,27 +375,43 @@ public class AdminGUI implements Listener {
     @EventHandler(priority=EventPriority.HIGH)
     public void onGuiClick(InventoryClickEvent event){
         InventoryHolder holder=event.getInventory().getHolder();
-        if(!(holder instanceof AdminHolder)&&!(holder instanceof StatEditorHolder))return;
+        if(!(holder instanceof AdminHolder)&&!(holder instanceof StatEditorHolder)
+                &&!(holder instanceof BrowserHolder)&&!(holder instanceof CoinHolder))return;
         event.setCancelled(true);if(!(event.getWhoClicked() instanceof Player))return;
         Player player=(Player)event.getWhoClicked();
         if(!player.hasPermission("soloskyblock.admin")){player.closeInventory();player.sendMessage(ColorUtil.color("&cAdmin permission required."));return;}
         int slot=event.getRawSlot();if(slot<0||slot>=event.getInventory().getSize())return;
         if(holder instanceof AdminHolder)handleMain(player,slot);
-        else handleStats(player,(StatEditorHolder)holder,slot,event.getClick()==org.bukkit.event.inventory.ClickType.RIGHT,event.isShiftClick());
+        else if(holder instanceof StatEditorHolder)handleStats(player,(StatEditorHolder)holder,slot,event.getClick()==org.bukkit.event.inventory.ClickType.RIGHT,event.isShiftClick());
+        else if(holder instanceof BrowserHolder)handleBrowser(player,(BrowserHolder)holder,slot,
+                event.getClick()==org.bukkit.event.inventory.ClickType.RIGHT||event.getClick()==org.bukkit.event.inventory.ClickType.SHIFT_RIGHT);
+        else if(holder instanceof CoinHolder)handleCoinMenu(player,slot);
     }
 
     @EventHandler(priority=EventPriority.HIGH,ignoreCancelled=true)
     public void onGuiDrag(InventoryDragEvent event){
         InventoryHolder holder=event.getInventory().getHolder();
-        if(holder instanceof AdminHolder||holder instanceof StatEditorHolder)event.setCancelled(true);
+        if(holder instanceof AdminHolder||holder instanceof StatEditorHolder
+                ||holder instanceof BrowserHolder||holder instanceof CoinHolder)event.setCancelled(true);
     }
 
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void onDummyDamage(EntityDamageEvent event){
         final Entity entity=event.getEntity();if(!entity.hasMetadata(DUMMY_META))return;
         Bukkit.getScheduler().runTaskLater(plugin,new Runnable(){@Override public void run(){
-            if(entity.isValid()&&!entity.isDead()&&entity instanceof Zombie)entity.setCustomName(dummyName(((Zombie)entity).getHealth()));
+            if(entity.isValid()&&!entity.isDead()){
+                entity.setVelocity(new Vector(0.0,0.0,0.0));
+                entity.setFallDistance(0.0f);
+                if(entity instanceof Zombie)entity.setCustomName(dummyName(((Zombie)entity).getHealth()));
+            }
         }},1L);
+    }
+
+    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
+    public void onDummyVelocity(EntityVelocityEvent event){
+        if(event.getEntity().hasMetadata(DUMMY_META)&&event.getVelocity().lengthSquared()>0.000001){
+            event.setCancelled(true);
+        }
     }
 
     @EventHandler(priority=EventPriority.HIGHEST)
@@ -174,6 +426,25 @@ public class AdminGUI implements Listener {
 
     private static class AdminHolder implements InventoryHolder{
         private Inventory inventory;public void setInventory(Inventory inventory){this.inventory=inventory;}
+        @Override public Inventory getInventory(){return inventory;}
+    }
+    private static class BrowserHolder implements InventoryHolder{
+        private final boolean categories;
+        private final String category;
+        private final int page;
+        private final Map<Integer,Material> materialSlots=new HashMap<Integer,Material>();
+        private Inventory inventory;
+        private BrowserHolder(boolean categories,String category,int page){this.categories=categories;this.category=category;this.page=page;}
+        private boolean isCategories(){return categories;}
+        private String getCategory(){return category;}
+        private int getPage(){return page;}
+        private Map<Integer,Material> getMaterialSlots(){return materialSlots;}
+        public void setInventory(Inventory inventory){this.inventory=inventory;}
+        @Override public Inventory getInventory(){return inventory;}
+    }
+    private static class CoinHolder implements InventoryHolder{
+        private Inventory inventory;
+        public void setInventory(Inventory inventory){this.inventory=inventory;}
         @Override public Inventory getInventory(){return inventory;}
     }
     private static class StatEditorHolder implements InventoryHolder{

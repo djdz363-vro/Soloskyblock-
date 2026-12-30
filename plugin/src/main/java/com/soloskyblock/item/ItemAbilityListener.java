@@ -213,11 +213,15 @@ public class ItemAbilityListener implements Listener {
     }
 
     private void useAote(Player player) {
+        Location target = findSafeTeleport(player, 8);
+        if (target == null) {
+            player.sendMessage(ColorUtil.color("&cThere is no clear path ahead to teleport."));
+            return;
+        }
         if (!plugin.getPlayerManager().consumeMana(player, 50)) {
             player.sendMessage(ColorUtil.color("&cNot enough mana! &7(Need &b50 Mana&7)"));
             return;
         }
-        Location target = findSafeTeleport(player, 8);
         player.teleport(target);
         player.setFallDistance(0.0f);
         plugin.getPlayerManager().addSpeedBuff(player.getUniqueId(), 50, 3000L);
@@ -227,6 +231,11 @@ public class ItemAbilityListener implements Listener {
     }
 
     private void useHyperion(Player player) {
+        Location target = findSafeTeleport(player, 10);
+        if (target == null) {
+            player.sendMessage(ColorUtil.color("&cThere is no clear path ahead to teleport."));
+            return;
+        }
         if (!checkAndSetCooldown(player, "hyperion", 500L, false)) {
             return;
         }
@@ -234,7 +243,6 @@ public class ItemAbilityListener implements Listener {
             player.sendMessage(ColorUtil.color("&cNot enough mana! &7(Need &b150 Mana&7)"));
             return;
         }
-        Location target = findSafeTeleport(player, 10);
         player.teleport(target);
         player.setFallDistance(0.0f);
 
@@ -406,21 +414,48 @@ public class ItemAbilityListener implements Listener {
     }
 
     private Location findSafeTeleport(Player player, int maxBlocks) {
-        Location start = player.getLocation();
+        Location start = player.getLocation().clone();
         Vector direction = start.getDirection().normalize();
-        Location destination = start.clone();
-        for (int distance = maxBlocks; distance >= 1; distance--) {
+        if (direction.lengthSquared() < 0.0001) {
+            return null;
+        }
+
+        Location lastSafe = null;
+        for (double distance = 0.10; distance <= maxBlocks; distance += 0.10) {
             Location candidate = start.clone().add(direction.clone().multiply(distance));
-            Block feet = candidate.getBlock();
-            Block head = feet.getRelative(BlockFace.UP);
-            if (!feet.getType().isSolid() && !head.getType().isSolid()) {
-                destination = candidate;
+            if (!hasClearPlayerSpace(candidate)) {
                 break;
             }
+            lastSafe = candidate;
         }
-        destination.setYaw(start.getYaw());
-        destination.setPitch(start.getPitch());
-        return destination;
+        if (lastSafe == null || lastSafe.distanceSquared(start) < 0.09) {
+            return null;
+        }
+        lastSafe.setYaw(start.getYaw());
+        lastSafe.setPitch(start.getPitch());
+        return lastSafe;
+    }
+
+    private boolean hasClearPlayerSpace(Location feetLocation) {
+        World world = feetLocation.getWorld();
+        if (world == null) {
+            return false;
+        }
+        double[] horizontal = {-0.29, 0.29};
+        double[] heights = {0.10, 0.90, 1.70};
+        for (double xOffset : horizontal) {
+            for (double zOffset : horizontal) {
+                for (double height : heights) {
+                    int x = (int) Math.floor(feetLocation.getX() + xOffset);
+                    int y = (int) Math.floor(feetLocation.getY() + height);
+                    int z = (int) Math.floor(feetLocation.getZ() + zOffset);
+                    if (world.getBlockAt(x, y, z).getType().isSolid()) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
     }
 
     private boolean checkAndSetCooldown(Player player, String key, long cooldownMs, boolean notify) {
