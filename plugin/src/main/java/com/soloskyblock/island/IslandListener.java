@@ -11,6 +11,8 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Creature;
+import org.bukkit.entity.Creeper;
+import org.bukkit.entity.Enderman;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Monster;
 import org.bukkit.entity.Player;
@@ -23,6 +25,9 @@ import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.entity.EntityTargetEvent;
+import org.bukkit.event.entity.EntityChangeBlockEvent;
+import org.bukkit.event.entity.ExplosionPrimeEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
@@ -107,11 +112,51 @@ public class IslandListener implements Listener {
         }
     }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onExplode(EntityExplodeEvent event) {
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onExplode(final EntityExplodeEvent event) {
+        final World islandWorld = plugin.getIslandManager().getIslandWorld();
+        if (islandWorld == null || !islandWorld.equals(event.getLocation().getWorld())) {
+            return;
+        }
+
+        // Protect every island-world block, including portal frames/blocks,
+        // minion pads, player builds, and starter-island terrain.
+        event.blockList().clear();
+
+        // Other explosive entities may still produce knockback even though
+        // Jerry cannot take damage. Clear any residual velocity next tick.
+        for (final Entity nearby : islandWorld.getNearbyEntities(event.getLocation(), 8.0, 8.0, 8.0)) {
+            if (plugin.getIslandManager().isJerry(nearby)) {
+                Bukkit.getScheduler().runTask(plugin, new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!nearby.isDead()) {
+                            nearby.setVelocity(new org.bukkit.util.Vector(0.0, 0.0, 0.0));
+                            nearby.setFallDistance(0.0f);
+                        }
+                    }
+                });
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onCreeperExplosionPrime(ExplosionPrimeEvent event) {
         World islandWorld = plugin.getIslandManager().getIslandWorld();
-        if (islandWorld != null && islandWorld.equals(event.getLocation().getWorld())) {
-            event.blockList().clear();
+        if (event.getEntity() instanceof Creeper && islandWorld != null
+                && islandWorld.equals(event.getEntity().getWorld())) {
+            // Cancel the detonation itself, not just block damage: this also
+            // prevents blast damage and knockback to Jerry, minions, and players.
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onEndermanChangeBlock(EntityChangeBlockEvent event) {
+        World islandWorld = plugin.getIslandManager().getIslandWorld();
+        if (event.getEntity() instanceof Enderman && islandWorld != null
+                && islandWorld.equals(event.getBlock().getWorld())) {
+            event.setCancelled(true);
         }
     }
 
@@ -184,6 +229,14 @@ public class IslandListener implements Listener {
             event.setCancelled(true);
         }
     }
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onJerryTarget(EntityTargetEvent event) {
+        if (plugin.getIslandManager().isJerry(event.getTarget())) {
+            // Prevent hostile and neutral mobs from acquiring Jerry as a target.
+            event.setCancelled(true);
+        }
+    }
+
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPvpCheck(EntityDamageByEntityEvent event) {
