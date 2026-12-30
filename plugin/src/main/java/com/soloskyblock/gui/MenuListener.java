@@ -1,6 +1,7 @@
 package com.soloskyblock.gui;
 
 import com.soloskyblock.SoloSkyblockPlugin;
+import com.soloskyblock.economy.BankMath;
 import com.soloskyblock.island.IslandData;
 import com.soloskyblock.item.ReforgeGUI;
 import com.soloskyblock.minion.MinionData;
@@ -125,24 +126,22 @@ public class MenuListener implements Listener {
 
             case BANK:
                 if (slot == 11) {
-                    double amt = island.getCoins();
-                    if (amt > 0) {
-                        island.setBankCoins(island.getBankCoins() + amt);
-                        island.setCoins(0.0);
-                        plugin.getIslandManager().save();
-                        player.sendMessage(ColorUtil.color("&aDeposited &6" + ColorUtil.formatCoins(amt) + " coins &ainto your Bank!"));
-                        NmsUtil.playSoundSafe(player, "ORB_PICKUP", 0.8f, 1.3f);
-                    }
+                    depositToBank(player, island, island.getCoins());
+                    SkyblockMenuGUI.openBank(plugin, player, island);
+                } else if (slot == 20) {
+                    depositToBank(player, island, BankMath.fractionAmount(island.getCoins(), 25.0));
+                    SkyblockMenuGUI.openBank(plugin, player, island);
+                } else if (slot == 21) {
+                    depositToBank(player, island, BankMath.fractionAmount(island.getCoins(), 50.0));
                     SkyblockMenuGUI.openBank(plugin, player, island);
                 } else if (slot == 15) {
-                    double amt = island.getBankCoins();
-                    if (amt > 0) {
-                        island.addCoins(amt);
-                        island.setBankCoins(0.0);
-                        plugin.getIslandManager().save();
-                        player.sendMessage(ColorUtil.color("&aWithdrew &6" + ColorUtil.formatCoins(amt) + " coins &afrom your Bank!"));
-                        NmsUtil.playSoundSafe(player, "ORB_PICKUP", 0.8f, 1.3f);
-                    }
+                    withdrawFromBank(player, island, island.getBankCoins());
+                    SkyblockMenuGUI.openBank(plugin, player, island);
+                } else if (slot == 24) {
+                    withdrawFromBank(player, island, BankMath.fractionAmount(island.getBankCoins(), 50.0));
+                    SkyblockMenuGUI.openBank(plugin, player, island);
+                } else if (slot == 25) {
+                    withdrawFromBank(player, island, BankMath.fractionAmount(island.getBankCoins(), 25.0));
                     SkyblockMenuGUI.openBank(plugin, player, island);
                 } else if (slot == 31) {
                     SkyblockMenuGUI.open(plugin, player, island);
@@ -169,6 +168,30 @@ public class MenuListener implements Listener {
                 }
                 break;
         }
+    }
+
+    private void depositToBank(Player player, IslandData island, double requested) {
+        double amt = Math.min(Math.max(0.0, requested), island.getCoins());
+        if (amt <= 0) {
+            return;
+        }
+        island.setBankCoins(island.getBankCoins() + amt);
+        island.setCoins(island.getCoins() - amt);
+        plugin.getIslandManager().save();
+        player.sendMessage(ColorUtil.color("&aDeposited &6" + ColorUtil.formatCoins(amt) + " coins &ainto your Bank!"));
+        NmsUtil.playSoundSafe(player, "ORB_PICKUP", 0.8f, 1.3f);
+    }
+
+    private void withdrawFromBank(Player player, IslandData island, double requested) {
+        double amt = Math.min(Math.max(0.0, requested), island.getBankCoins());
+        if (amt <= 0) {
+            return;
+        }
+        island.addCoins(amt);
+        island.setBankCoins(island.getBankCoins() - amt);
+        plugin.getIslandManager().save();
+        player.sendMessage(ColorUtil.color("&aWithdrew &6" + ColorUtil.formatCoins(amt) + " coins &afrom your Bank!"));
+        NmsUtil.playSoundSafe(player, "ORB_PICKUP", 0.8f, 1.3f);
     }
 
     private boolean canAccessIsland(Player player, IslandData island) {

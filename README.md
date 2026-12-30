@@ -26,6 +26,9 @@ Compiled with **Java 8 bytecode** (`--release 8`) against `org.spigotmc:spigot-a
   - Iconic items: **Aspect of the End (AOTE)**, **Hyperion**, **Rogue Sword**, **Aspect of the Jerry**, **Grappling Hook**, **Jungle Axe**, **Treecapitator**, **Rookie Pickaxe**, **Stonk**, **Magical Water Bucket**, **Plumber's Sponge**, **Builder's Wand**, **Day/Night Savers**, **Move Jerry**, **Compactor**, **Super Compactor 3000**, **Budget Hopper**, **Enchanted Lava Bucket**, **Enchanted Materials**, **Farm Suit**, and **Lapis Armor**.
   - Classic Hypixel stacked crafting recipes (160× Enchanted cross pattern, 80× Minion I crafts, AOTE, upgrades) plus an in-game 3×3 **Recipe Viewer**.
   - Blacksmith **Reforge** GUI (`/reforge`) for custom swords and armor.
+- **Personal Bank with Interest**
+  - Deposit/withdraw all, 50%, or 25% from the Bank GUI (`/sbmenu` -> Personal Bank) or with `/coins deposit|withdraw <amount|%|all>`.
+  - Bank coins are safe from void falls and earn **+1% per 20 minutes** (configurable), counted online and offline up to a 48-hour cap, max 25,000 coins per payout. Interest is paid on join and whenever you open the Bank or check your balance.
 - **Skyblock HUD & Island Controls**
   - Action Bar HUD (`Health / Defense / Mana`) via safe 1.8.8 reflection (gracefully degrades if a fork differs).
   - Live Sidebar Scoreboard (Skyblock season/date/time, location, purse, bank, placed/max minions).
@@ -59,7 +62,10 @@ Drop the JAR into your 1.8.8/1.8.9 server's `plugins/` folder and start the serv
 | `/craft` | Open a portable 3×3 crafting table |
 | `/shop` | Open the Island Merchant (buy supplies/items & sell resources) |
 | `/reforge` | Open the Blacksmith Reforge GUI |
-| `/coins [balance\|give\|take\|set]` | View or manage purse/bank coins |
+| `/coins [balance]` | View purse and bank coins (pays pending bank interest first) |
+| `/coins deposit <amount\|50%\|all>` | Move purse coins into your Bank |
+| `/coins withdraw <amount\|50%\|all>` | Move bank coins back into your Purse |
+| `/coins [give\|take\|set] <amount> [player]` | Manage purse coins *(admin)* |
 | `/sbitem <id> [amount] [player]` | Give a custom Skyblock item *(admin)* |
 | `/minion <type> [tier] [player]` | Give a working Minion item *(admin)* |
 

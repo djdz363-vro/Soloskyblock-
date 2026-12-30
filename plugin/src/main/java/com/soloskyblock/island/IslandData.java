@@ -37,6 +37,8 @@ public class IslandData {
     private Biome biome = Biome.PLAINS;
     private double coins = 0.0;
     private double bankCoins = 0.0;
+    // Epoch millis of the last bank interest payout (0 = not stamped yet)
+    private long bankLastInterestMillis = 0L;
 
     // Island settings
     private String timeMode = "CYCLE"; // CYCLE, DAY, NIGHT
@@ -199,6 +201,14 @@ public class IslandData {
 
     public void setBankCoins(double bankCoins) {
         this.bankCoins = Math.max(0.0, bankCoins);
+    }
+
+    public long getBankLastInterestMillis() {
+        return bankLastInterestMillis;
+    }
+
+    public void setBankLastInterestMillis(long bankLastInterestMillis) {
+        this.bankLastInterestMillis = Math.max(0L, bankLastInterestMillis);
     }
 
     public String getTimeMode() {

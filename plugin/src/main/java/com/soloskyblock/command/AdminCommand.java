@@ -1,6 +1,7 @@
 package com.soloskyblock.command;
 
 import com.soloskyblock.SoloSkyblockPlugin;
+import com.soloskyblock.economy.BankMath;
 import com.soloskyblock.island.IslandData;
 import com.soloskyblock.minion.MinionMath;
 import com.soloskyblock.minion.MinionType;
@@ -115,14 +116,19 @@ public class AdminCommand implements CommandExecutor {
     private boolean handleCoins(CommandSender sender, String[] args) {
         if (args.length == 0 || args[0].equalsIgnoreCase("balance") || args[0].equalsIgnoreCase("bal")) {
             if (!(sender instanceof Player)) {
-                sender.sendMessage("Usage: /coins <give|take|set> <amount> <player>");
+                sender.sendMessage("Usage: /coins <balance|deposit|withdraw> [amount] | /coins <give|take|set> <amount> <player>");
                 return true;
             }
             Player p = (Player) sender;
             IslandData data = plugin.getIslandManager().getOrCreateIsland(p);
+            plugin.applyPendingBankInterest(p, data);
             p.sendMessage(ColorUtil.color("&6Purse: &e" + ColorUtil.formatCoins(data.getCoins())
                     + " coins &7| &6Bank: &e" + ColorUtil.formatCoins(data.getBankCoins()) + " coins"));
             return true;
+        }
+        String lowerAction = args[0].toLowerCase();
+        if (lowerAction.equals("deposit") || lowerAction.equals("withdraw")) {
+            return handleBankMove(sender, args, lowerAction.equals("deposit"));
         }
         if (!sender.hasPermission("soloskyblock.admin")) {
             sender.sendMessage(ColorUtil.color("&cYou do not have permission to modify coins."));
@@ -156,8 +162,48 @@ public class AdminCommand implements CommandExecutor {
             data.setCoins(amount);
             sender.sendMessage(ColorUtil.color("&aSet &f" + target.getName() + "&a's purse to &6" + ColorUtil.formatCoins(amount) + " coins&a."));
         } else {
-            sender.sendMessage(ColorUtil.color("&eUsage: /coins <balance|give|take|set> [amount] [player]"));
+            sender.sendMessage(ColorUtil.color("&eUsage: /coins <balance|deposit|withdraw|give|take|set> [amount] [player]"));
             return true;
+        }
+        plugin.getIslandManager().save();
+        return true;
+    }
+
+    private boolean handleBankMove(CommandSender sender, String[] args, boolean deposit) {
+        if (!(sender instanceof Player)) {
+            sender.sendMessage("Usage: /coins <deposit|withdraw> <amount|percent%|all>");
+            return true;
+        }
+        if (args.length < 2) {
+            sender.sendMessage(ColorUtil.color("&eUsage: /coins <" + (deposit ? "deposit" : "withdraw")
+                    + "> <amount|25%|50%|all>"));
+            return true;
+        }
+        Player p = (Player) sender;
+        IslandData data = plugin.getIslandManager().getOrCreateIsland(p);
+        plugin.applyPendingBankInterest(p, data);
+        double source = deposit ? data.getCoins() : data.getBankCoins();
+        double amount = BankMath.parseAmountToken(args[1], source);
+        if (amount < 0) {
+            sender.sendMessage(ColorUtil.color("&cInvalid amount. Use a number, a percent like &e50%&c, or &eall&c."));
+            return true;
+        }
+        if (amount <= 0) {
+            sender.sendMessage(ColorUtil.color(deposit
+                    ? "&cYour Purse is empty - nothing to deposit."
+                    : "&cYour Bank is empty - nothing to withdraw."));
+            return true;
+        }
+        if (deposit) {
+            data.setBankCoins(data.getBankCoins() + amount);
+            data.setCoins(data.getCoins() - amount);
+            sender.sendMessage(ColorUtil.color("&aDeposited &6" + ColorUtil.formatCoins(amount)
+                    + " coins &ainto your Bank! &7Bank: &6" + ColorUtil.formatCoins(data.getBankCoins())));
+        } else {
+            data.addCoins(amount);
+            data.setBankCoins(data.getBankCoins() - amount);
+            sender.sendMessage(ColorUtil.color("&aWithdrew &6" + ColorUtil.formatCoins(amount)
+                    + " coins &afrom your Bank! &7Bank: &6" + ColorUtil.formatCoins(data.getBankCoins())));
         }
         plugin.getIslandManager().save();
         return true;

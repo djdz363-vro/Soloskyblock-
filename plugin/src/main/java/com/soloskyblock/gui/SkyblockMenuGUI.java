@@ -89,6 +89,7 @@ public final class SkyblockMenuGUI {
                 .name("&6Personal Bank")
                 .lore(
                         "&7Coins stored in the Bank are safe",
+                        "&7and earn interest over time!",
                         "&7when you fall into the void!",
                         "",
                         "&7Purse: &6" + ColorUtil.formatCoins(island.getCoins()),
@@ -201,6 +202,7 @@ public final class SkyblockMenuGUI {
     }
 
     public static void openBank(SoloSkyblockPlugin plugin, Player player, IslandData island) {
+        plugin.applyPendingBankInterest(player, island);
         MenuHolder holder = new MenuHolder(MenuType.BANK, island);
         Inventory inv = Bukkit.createInventory(holder, 36, ColorUtil.color("&8Personal Bank"));
         holder.setInventory(inv);
@@ -214,10 +216,29 @@ public final class SkyblockMenuGUI {
                 .name("&aDeposit All")
                 .lore("&7Move all purse coins into your Bank.", "", "&7Purse: &6" + ColorUtil.formatCoins(island.getCoins()), "", "&eClick to deposit!")
                 .build());
+        inv.setItem(20, new ItemBuilder(Material.CHEST, 1, 0)
+                .name("&aDeposit 25%")
+                .lore("&7Move &e25% &7of your Purse into your Bank.", "", "&7Amount: &6" + ColorUtil.formatCoins(island.getCoins() * 0.25), "", "&eClick to deposit!")
+                .build());
+        inv.setItem(21, new ItemBuilder(Material.CHEST, 1, 0)
+                .name("&aDeposit 50%")
+                .lore("&7Move &e50% &7of your Purse into your Bank.", "", "&7Amount: &6" + ColorUtil.formatCoins(island.getCoins() * 0.5), "", "&eClick to deposit!")
+                .build());
         inv.setItem(13, new ItemBuilder(Material.GOLD_BLOCK, 1)
                 .name("&6Bank Balance")
-                .lore("&7Bank: &6" + ColorUtil.formatCoins(island.getBankCoins()), "&7Purse: &6" + ColorUtil.formatCoins(island.getCoins()))
+                .lore("&7Bank: &6" + ColorUtil.formatCoins(island.getBankCoins()), "&7Purse: &6" + ColorUtil.formatCoins(island.getCoins()), "",
+                        "&7Interest: &a+" + plugin.getConfig().getDouble("gameplay.bank-interest-percent", 1.0)
+                                + "% &7per " + plugin.getConfig().getLong("gameplay.bank-interest-period-minutes", 20L) + " min",
+                        "&7Counts online & offline (max " + plugin.getConfig().getInt("gameplay.bank-max-interest-hours", 48) + "h).")
                 .glow(true)
+                .build());
+        inv.setItem(24, new ItemBuilder(Material.DROPPER, 1)
+                .name("&eWithdraw 50%")
+                .lore("&7Move &e50% &7of your Bank into your Purse.", "", "&7Amount: &6" + ColorUtil.formatCoins(island.getBankCoins() * 0.5), "", "&eClick to withdraw!")
+                .build());
+        inv.setItem(25, new ItemBuilder(Material.DROPPER, 1)
+                .name("&eWithdraw 25%")
+                .lore("&7Move &e25% &7of your Bank into your Purse.", "", "&7Amount: &6" + ColorUtil.formatCoins(island.getBankCoins() * 0.25), "", "&eClick to withdraw!")
                 .build());
         inv.setItem(15, new ItemBuilder(Material.DROPPER, 1)
                 .name("&eWithdraw All")

@@ -29,6 +29,14 @@ gameplay:
   max-minion-slots: 24
   # Maximum offline hours calculated when a player returns for minion generation
   max-offline-hours: 48
+  # Personal Bank interest: percent of the bank balance earned per period
+  bank-interest-percent: 1.0
+  # Length of one bank interest period in real minutes
+  bank-interest-period-minutes: 20
+  # Maximum coins a single bank interest payout can pay
+  bank-interest-max-coins: 25000.0
+  # Offline time cap for bank interest (mirrors the minion offline cap)
+  bank-max-interest-hours: 48
   # Enable Skyblock-style Action Bar HUD (Health / Defense / Mana)
   enable-action-bar: true
   # Enable Skyblock-style Sidebar Scoreboard

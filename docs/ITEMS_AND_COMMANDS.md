@@ -1,5 +1,16 @@
 # Custom Items & Minions Reference
 
+## Personal Bank & Interest
+
+Coins in the Bank are safe from void falls and earn interest over time:
+
+- **Rate:** +1% of the bank balance per 20 real minutes (`gameplay.bank-interest-percent`, `gameplay.bank-interest-period-minutes` in `config.yml`).
+- **Cap:** at most 25,000 coins per payout (`gameplay.bank-interest-max-coins`).
+- **Offline:** interest keeps counting while you are away, up to 48 hours (`gameplay.bank-max-interest-hours`) — the same offline cap pattern as minions. Time beyond the cap earns nothing.
+- **Payout:** interest is paid (and announced) on join, when you open the Bank GUI, and on `/coins balance` / `deposit` / `withdraw`. Partial periods keep their progress; nothing is double-paid after a restart.
+- **Moving coins:** Bank GUI buttons (All / 50% / 25%) or `/coins deposit|withdraw <amount|50%|all>`. Amounts always clamp to what the Purse/Bank actually holds.
+- **Migration:** islands saved before this system have no interest timestamp; their first load stamps "now", so old balances earn interest only from then on — never retroactively.
+
 ## Weapons & Armor
 
 | Item ID | Name | Rarity | Ability / Stats |

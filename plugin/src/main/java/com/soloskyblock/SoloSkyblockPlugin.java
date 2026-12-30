@@ -12,11 +12,15 @@ import com.soloskyblock.item.ItemAbilityListener;
 import com.soloskyblock.item.RecipeManager;
 import com.soloskyblock.item.SkyblockItemRegistry;
 import com.soloskyblock.minion.MinionListener;
+import com.soloskyblock.economy.BankMath;
+import com.soloskyblock.island.IslandData;
 import com.soloskyblock.minion.MinionManager;
 import com.soloskyblock.player.PlayerListener;
 import com.soloskyblock.player.PlayerManager;
+import com.soloskyblock.util.ColorUtil;
 import com.soloskyblock.util.NmsUtil;
 import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -177,5 +181,42 @@ public class SoloSkyblockPlugin extends JavaPlugin {
 
     public IslandListener getIslandListener() {
         return islandListener;
+    }
+
+    /**
+     * Pays out any bank interest accrued since the island's last payout
+     * (online or offline, capped by config) and stamps the payout time.
+     * Safe to call on every bank interaction: with no whole period elapsed
+     * it changes nothing. Returns the interest paid (0 when none was due).
+     */
+    public double applyPendingBankInterest(Player player, IslandData island) {
+        if (island == null) {
+            return 0.0;
+        }
+        long periodMillis = Math.max(1L, getConfig().getLong("gameplay.bank-interest-period-minutes", 20L)) * 60L * 1000L;
+        double ratePercent = getConfig().getDouble("gameplay.bank-interest-percent", 1.0);
+        double capCoins = getConfig().getDouble("gameplay.bank-interest-max-coins", 25000.0);
+        int maxHours = getConfig().getInt("gameplay.bank-max-interest-hours", 48);
+        long now = System.currentTimeMillis();
+        long last = island.getBankLastInterestMillis();
+        if (last <= 0) {
+            island.setBankLastInterestMillis(now);
+            return 0.0;
+        }
+        double interest = BankMath.pendingInterest(island.getBankCoins(), last, now,
+                periodMillis, ratePercent, capCoins, maxHours);
+        island.setBankLastInterestMillis(BankMath.advanceInterestTimestamp(last, now, periodMillis, maxHours));
+        if (interest > 0) {
+            island.setBankCoins(island.getBankCoins() + interest);
+            if (islandManager != null) {
+                islandManager.save();
+            }
+            if (player != null) {
+                player.sendMessage(ColorUtil.color("&aBank interest: &6+"
+                        + ColorUtil.formatCoins(interest) + " coins&a!"));
+                NmsUtil.playSoundSafe(player, "ORB_PICKUP", 0.8f, 1.4f);
+            }
+        }
+        return interest;
     }
 }

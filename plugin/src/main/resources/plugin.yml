@@ -38,7 +38,7 @@ commands:
   coins:
     description: View or manage Skyblock coins.
     aliases: [purse, balance, bal]
-    usage: /<command> [balance|give|take|set] [amount] [player]
+    usage: /<command> [balance|deposit <amount|%|all>|withdraw <amount|%|all>|give|take|set] [amount] [player]
 
 permissions:
   soloskyblock.player:

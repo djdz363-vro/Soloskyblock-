@@ -50,6 +50,8 @@ public class PlayerListener implements Listener {
                                 "&aWelcome to your Private Island! Use &e/is &aor right-click your &aSkyblock Menu&a."
                         )));
                     }
+                    plugin.applyPendingBankInterest(player,
+                            plugin.getIslandManager().getIsland(player.getUniqueId()));
                     plugin.getPlayerManager().updateScoreboard(player);
                 }
             }, 2L);

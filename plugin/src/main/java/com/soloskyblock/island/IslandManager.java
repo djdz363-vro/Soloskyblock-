@@ -515,6 +515,8 @@ public class IslandManager {
                 }
                 data.setCoins(sec.getDouble("coins", 0.0));
                 data.setBankCoins(sec.getDouble("bank-coins", 0.0));
+                long bankLastInterest = sec.getLong("bank-last-interest", 0L);
+                data.setBankLastInterestMillis(bankLastInterest > 0 ? bankLastInterest : System.currentTimeMillis());
                 data.setTimeMode(sec.getString("settings.time-mode", "CYCLE"));
                 data.setMobSpawning(sec.getBoolean("settings.mob-spawning", true));
                 data.setPvpEnabled(sec.getBoolean("settings.pvp", false));
@@ -555,6 +557,7 @@ public class IslandManager {
             cfg.set(path + ".biome", data.getBiome().name());
             cfg.set(path + ".coins", data.getCoins());
             cfg.set(path + ".bank-coins", data.getBankCoins());
+            cfg.set(path + ".bank-last-interest", data.getBankLastInterestMillis());
             cfg.set(path + ".settings.time-mode", data.getTimeMode());
             cfg.set(path + ".settings.mob-spawning", data.isMobSpawning());
             cfg.set(path + ".settings.pvp", data.isPvpEnabled());
