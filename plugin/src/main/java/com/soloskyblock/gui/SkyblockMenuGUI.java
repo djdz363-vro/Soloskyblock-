@@ -224,6 +224,8 @@ public final class SkyblockMenuGUI {
         return new String[]{
                 "&7Bank: &6" + ColorUtil.formatCoins(island.getBankCoins()),
                 "&7Purse: &6" + ColorUtil.formatCoins(island.getCoins()),
+                "&7Storage: &6" + ColorUtil.formatCoins(island.getBankCoins())
+                        + " &7/ &6" + ColorUtil.formatCoins(BankMath.MAX_BANK_BALANCE_COINS),
                 "",
                 "&7Interest every &a" + periodLabel + "&7:",
                 "&7 &a" + firstPercent + "% &7on first &6" + ColorUtil.formatCoins(firstLimit),
