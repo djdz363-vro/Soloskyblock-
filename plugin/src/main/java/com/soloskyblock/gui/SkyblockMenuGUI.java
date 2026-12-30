@@ -27,6 +27,9 @@ public final class SkyblockMenuGUI {
     }
 
     public static void open(SoloSkyblockPlugin plugin, Player player, IslandData island) {
+        // Keep the profile and Bank shortcut balances current when the main menu opens.
+        plugin.applyPendingBankInterest(player, island);
+
         MenuHolder holder = new MenuHolder(MenuType.MAIN, island);
         Inventory inv = Bukkit.createInventory(holder, 54, ColorUtil.color("&8Skyblock Menu"));
         holder.setInventory(inv);
@@ -91,7 +94,6 @@ public final class SkyblockMenuGUI {
                 .lore(
                         "&7Coins stored in the Bank are safe",
                         "&7and earn interest over time!",
-                        "&7when you fall into the void!",
                         "",
                         "&7Purse: &6" + ColorUtil.formatCoins(island.getCoins()),
                         "&7Bank: &6" + ColorUtil.formatCoins(island.getBankCoins()),
