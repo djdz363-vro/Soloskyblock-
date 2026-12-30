@@ -128,7 +128,11 @@ public final class ShopGUI {
         ItemStack toGive = offer.item.clone();
         Map<Integer, ItemStack> overflow = player.getInventory().addItem(toGive);
         if (!overflow.isEmpty()) {
-            player.getWorld().dropItemNaturally(player.getLocation(), toGive);
+            for (ItemStack remaining : overflow.values()) {
+                player.getWorld().dropItemNaturally(player.getLocation(), remaining);
+            }
+            player.sendMessage(ColorUtil.color(
+                    "&eYour inventory was full, so the purchased item was dropped nearby."));
         }
         player.sendMessage(ColorUtil.color("&aPurchased item for &6" + ColorUtil.formatCoins(offer.price) + " coins&a!"));
         NmsUtil.playSoundSafe(player, "NOTE_PLING", 0.8f, 1.5f);
