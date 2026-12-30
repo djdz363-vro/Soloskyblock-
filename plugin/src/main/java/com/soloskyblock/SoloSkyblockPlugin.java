@@ -37,6 +37,7 @@ public class SoloSkyblockPlugin extends JavaPlugin {
     private PlayerManager playerManager;
     private IslandListener islandListener;
     private BukkitTask autoSaveTask;
+    private BukkitTask jerryProtectionTask;
 
     @Override
     public void onEnable() {
@@ -90,6 +91,12 @@ public class SoloSkyblockPlugin extends JavaPlugin {
         // Start repeating tasks
         this.minionManager.startTask();
         this.playerManager.startTask();
+        this.jerryProtectionTask = Bukkit.getScheduler().runTaskTimer(this, new Runnable() {
+            @Override
+            public void run() {
+                islandManager.recoverJerriesFromVoid();
+            }
+        }, 1L, 5L);
 
         long saveMinutes = Math.max(1L, getConfig().getLong("gameplay.auto-save-minutes", 5L));
         long saveTicks = saveMinutes * 60L * 20L;
@@ -111,6 +118,10 @@ public class SoloSkyblockPlugin extends JavaPlugin {
         if (autoSaveTask != null) {
             autoSaveTask.cancel();
             autoSaveTask = null;
+        }
+        if (jerryProtectionTask != null) {
+            jerryProtectionTask.cancel();
+            jerryProtectionTask = null;
         }
         if (playerManager != null) {
             playerManager.stopTask();
