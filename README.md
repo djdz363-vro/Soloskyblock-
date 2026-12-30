@@ -27,8 +27,12 @@ Compiled with **Java 8 bytecode** (`--release 8`) against `org.spigotmc:spigot-a
   - Classic Hypixel stacked crafting recipes (160× Enchanted cross pattern, 80× Minion I crafts, AOTE, upgrades) plus an in-game 3×3 **Recipe Viewer**.
   - Blacksmith **Reforge** GUI (`/reforge`) for custom swords and armor.
 - **Personal Bank with Interest**
-  - Deposit/withdraw all, 50%, or 25% from the Bank GUI (`/sbmenu` -> Personal Bank) or with `/coins deposit|withdraw <amount|%|all>`.
-  - Bank coins are safe from void falls and earn Hypixel Starter interest: **2% on the first 10,000,000 bank coins plus 1% on the next 5,000,000, max 250,000 per payout**, paid every **31 hours** (one 3-month season), counted online and offline with no offline cap by default. Interest is paid on join and whenever you open the Bank or check your balance. Existing `config.yml` files are migrated to this model once on startup (bundled defaults alone would not overwrite them).
+  - **`/bank`** opens the Personal Bank GUI from anywhere; `/bank balance` shows your Purse and Bank balances.
+  - Quick transfers: `/bank deposit <amount|percent%|all>` and `/bank withdraw <amount|percent%|all>`. Amounts also accept Hypixel-style `k` / `m` suffixes (for example, `250k` or `1.5m`).
+  - Starter account storage is capped at **50,000,000 coins**. Deposits are limited to the available purse balance and remaining bank capacity.
+  - Hypixel Starter interest: **2% on the first 10,000,000 bank coins plus 1% on the next 5,000,000**, capped at **250,000 coins per 31-hour season**. Missed seasons are processed sequentially with compounding; interest cannot push the balance above the Starter storage cap.
+  - Interest is applied lazily on join, when opening the Bank, and before `/bank` balance or transfer operations. The default offline cap is disabled.
+  - Existing `config.yml` files are migrated once to this interest model. This replica uses one Starter tier, anchors each island's timer independently, and does not implement Hypixel's bank upgrades, Museum bonuses, transaction history, or access cooldown.
 - **Skyblock HUD & Island Controls**
   - Action Bar HUD (`Health / Defense / Mana`) via safe 1.8.8 reflection (gracefully degrades if a fork differs).
   - Live Sidebar Scoreboard (Skyblock season/date/time, location, purse, bank, placed/max minions).
@@ -62,10 +66,11 @@ Drop the JAR into your 1.8.8/1.8.9 server's `plugins/` folder and start the serv
 | `/craft` | Open a portable 3×3 crafting table |
 | `/shop` | Open the Island Merchant (buy supplies/items & sell resources) |
 | `/reforge` | Open the Blacksmith Reforge GUI |
-| `/coins [balance]` | View purse and bank coins (pays pending bank interest first) |
-| `/coins deposit <amount\|50%\|all>` | Move purse coins into your Bank |
-| `/coins withdraw <amount\|50%\|all>` | Move bank coins back into your Purse |
-| `/coins [give\|take\|set] <amount> [player]` | Manage purse coins *(admin)* |
+| `/bank` | Open the Personal Bank GUI |
+| `/bank balance` | View purse and bank coins (pays pending interest first) |
+| `/bank deposit <amount\|percent%\|all>` | Deposit coins; supports `k` / `m` suffixes |
+| `/bank withdraw <amount\|percent%\|all>` | Withdraw coins; supports `k` / `m` suffixes |
+| `/sbcoins <give\|take\|set> <amount> [player]` | Manage a player's purse *(admin)* |
 | `/sbitem <id> [amount] [player]` | Give a custom Skyblock item *(admin)* |
 | `/minion <type> [tier] [player]` | Give a working Minion item *(admin)* |
 
