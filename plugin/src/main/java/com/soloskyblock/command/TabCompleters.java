@@ -21,7 +21,8 @@ public class TabCompleters implements TabCompleter {
     private static final List<String> ISLAND_SUBS = Arrays.asList(
             "home", "create", "reset", "setspawn", "biome", "info", "border", "jerry", "help"
     );
-    private static final List<String> COINS_SUBS = Arrays.asList("balance", "deposit", "withdraw", "give", "take", "set");
+    private static final List<String> BANK_SUBS = Arrays.asList("balance", "deposit", "withdraw", "help");
+    private static final List<String> ADMIN_COINS_SUBS = Arrays.asList("give", "take", "set");
 
     private final SoloSkyblockPlugin plugin;
 
@@ -56,8 +57,10 @@ public class TabCompleters implements TabCompleter {
             if (args.length == 2) {
                 return filter(Arrays.asList("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"), args[1]);
             }
-        } else if (name.equals("coins") && args.length == 1) {
-            return filter(COINS_SUBS, args[0]);
+        } else if (name.equals("bank") && args.length == 1) {
+            return filter(BANK_SUBS, args[0]);
+        } else if (name.equals("sbcoins") && args.length == 1) {
+            return filter(ADMIN_COINS_SUBS, args[0]);
         }
         return Collections.emptyList();
     }
