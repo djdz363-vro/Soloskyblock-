@@ -116,6 +116,11 @@ public class BankCommand implements CommandExecutor {
             return true;
         }
 
+        if (!deposit && !Double.isFinite(island.getCoins() + amount)) {
+            player.sendMessage(ColorUtil.color("&cYour Purse cannot safely hold that many coins."));
+            return true;
+        }
+
         if (deposit) {
             island.setBankCoins(island.getBankCoins() + amount);
             island.setCoins(island.getCoins() - amount);
