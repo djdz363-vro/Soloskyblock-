@@ -241,43 +241,63 @@ public final class SkyblockMenuGUI {
         MenuHolder holder = new MenuHolder(MenuType.BANK, island);
         Inventory inv = Bukkit.createInventory(holder, 36, ColorUtil.color("&8Personal Bank"));
         holder.setInventory(inv);
-
         ItemStack bg = ItemBuilder.glassPane(7);
-        for (int i = 0; i < 36; i++) {
-            inv.setItem(i, bg);
-        }
+        for (int i = 0; i < 36; i++) inv.setItem(i, bg);
 
         inv.setItem(11, new ItemBuilder(Material.CHEST, 1)
-                .name("&aDeposit All")
-                .lore("&7Move all purse coins into your Bank.", "", "&7Purse: &6" + ColorUtil.formatCoins(island.getCoins()), "", "&eClick to deposit!")
+                .name("&aDeposit Coins")
+                .lore("&7Move coins from your Purse", "&7into your Personal Bank.", "",
+                        "&7Purse: &6" + ColorUtil.formatCoins(island.getCoins()), "", "&eClick to choose an amount.")
                 .build());
-        inv.setItem(20, new ItemBuilder(Material.CHEST, 1, 0)
-                .name("&aDeposit 25%")
-                .lore("&7Move &e25% &7of your Purse into your Bank.", "", "&7Amount: &6" + ColorUtil.formatCoins(island.getCoins() * 0.25), "", "&eClick to deposit!")
-                .build());
-        inv.setItem(21, new ItemBuilder(Material.CHEST, 1, 0)
-                .name("&aDeposit 50%")
-                .lore("&7Move &e50% &7of your Purse into your Bank.", "", "&7Amount: &6" + ColorUtil.formatCoins(island.getCoins() * 0.5), "", "&eClick to deposit!")
-                .build());
-        inv.setItem(13, new ItemBuilder(Material.GOLD_BLOCK, 1)
-                .name("&6Bank Balance")
-                .lore(bankLore(plugin, island))
-                .glow(true)
-                .build());
-        inv.setItem(24, new ItemBuilder(Material.DROPPER, 1)
-                .name("&eWithdraw 50%")
-                .lore("&7Move &e50% &7of your Bank into your Purse.", "", "&7Amount: &6" + ColorUtil.formatCoins(island.getBankCoins() * 0.5), "", "&eClick to withdraw!")
-                .build());
-        inv.setItem(25, new ItemBuilder(Material.DROPPER, 1)
-                .name("&eWithdraw 25%")
-                .lore("&7Move &e25% &7of your Bank into your Purse.", "", "&7Amount: &6" + ColorUtil.formatCoins(island.getBankCoins() * 0.25), "", "&eClick to withdraw!")
-                .build());
-        inv.setItem(15, new ItemBuilder(Material.DROPPER, 1)
-                .name("&eWithdraw All")
-                .lore("&7Move all bank coins into your Purse.", "", "&7Bank: &6" + ColorUtil.formatCoins(island.getBankCoins()), "", "&eClick to withdraw!")
+        inv.setItem(13, new ItemBuilder(Material.HOPPER, 1)
+                .name("&eWithdraw Coins")
+                .lore("&7Move coins from your Bank", "&7back into your Purse.", "",
+                        "&7Bank: &6" + ColorUtil.formatCoins(island.getBankCoins()), "", "&eClick to choose an amount.")
                 .build());
 
+        List<String> historyLore = new ArrayList<String>();
+        for (String line : bankLore(plugin, island)) historyLore.add(line);
+        historyLore.add("");
+        historyLore.add(ColorUtil.color("&eRecent Transfers"));
+        if (island.getBankHistory().isEmpty()) historyLore.add(ColorUtil.color("&7No deposits or withdrawals yet."));
+        else {
+            int shown = 0;
+            for (String entry : island.getBankHistory()) {
+                if (shown++ >= 6) break;
+                historyLore.add(ColorUtil.color("&7" + entry));
+            }
+        }
+        historyLore.add("");
+        historyLore.add(ColorUtil.color("&8Read-only transaction history."));
+        inv.setItem(15, new ItemBuilder(Material.BOOK, 1).name("&6Bank Transaction History")
+                .lore(historyLore).glow(true).build());
         inv.setItem(31, new ItemBuilder(Material.ARROW, 1).name("&aGo Back").build());
+        player.openInventory(inv);
+    }
+
+    public static void openBankTransfer(SoloSkyblockPlugin plugin, Player player, IslandData island, boolean deposit) {
+        plugin.applyPendingBankInterest(player, island);
+        MenuType type = deposit ? MenuType.BANK_DEPOSIT : MenuType.BANK_WITHDRAW;
+        Inventory inv = Bukkit.createInventory(new MenuHolder(type, island), 27,
+                ColorUtil.color(deposit ? "&8Deposit Coins" : "&8Withdraw Coins"));
+        ItemStack bg = ItemBuilder.glassPane(7);
+        for (int i = 0; i < 27; i++) inv.setItem(i, bg);
+        double available = deposit
+                ? Math.min(island.getCoins(), BankMath.remainingBankCapacity(island.getBankCoins()))
+                : island.getBankCoins();
+        String source = deposit ? "Purse" : "Bank";
+        inv.setItem(11, new ItemBuilder(Material.GOLD_INGOT, 1).name("&e25%")
+                .lore("&7Transfer 25% of the available " + source + " coins.",
+                        "", "&7Amount: &6" + ColorUtil.formatCoins(BankMath.fractionAmount(available, 25.0))).build());
+        inv.setItem(13, new ItemBuilder(Material.GOLD_BLOCK, 1).name("&e50%")
+                .lore("&7Transfer 50% of the available " + source + " coins.",
+                        "", "&7Amount: &6" + ColorUtil.formatCoins(BankMath.fractionAmount(available, 50.0))).build());
+        inv.setItem(15, new ItemBuilder(deposit ? Material.CHEST : Material.HOPPER, 1)
+                .name(deposit ? "&aDeposit All" : "&aWithdraw All")
+                .lore("&7Transfer all available " + source + " coins.",
+                        "", "&7Amount: &6" + ColorUtil.formatCoins(available)).build());
+        inv.setItem(22, new ItemBuilder(Material.ARROW, 1).name("&aBack to Bank").build());
+        inv.setItem(26, new ItemBuilder(Material.BARRIER, 1).name("&cClose").build());
         player.openInventory(inv);
     }
 
@@ -354,7 +374,7 @@ public final class SkyblockMenuGUI {
     }
 
     public enum MenuType {
-        MAIN, SETTINGS, BANK, MINIONS, RESET_CONFIRM
+        MAIN, SETTINGS, BANK, BANK_DEPOSIT, BANK_WITHDRAW, MINIONS, RESET_CONFIRM
     }
 
     public static class MenuHolder implements InventoryHolder {

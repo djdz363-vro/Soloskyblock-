@@ -1,6 +1,7 @@
 package com.soloskyblock.command;
 
 import com.soloskyblock.SoloSkyblockPlugin;
+import com.soloskyblock.gui.AdminGUI;
 import com.soloskyblock.island.IslandData;
 import com.soloskyblock.minion.MinionMath;
 import com.soloskyblock.minion.MinionType;
@@ -29,6 +30,18 @@ public class AdminCommand implements CommandExecutor {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String name = command.getName().toLowerCase();
+        if (name.equals("sbadmin")) {
+            if (!(sender instanceof Player)) {
+                sender.sendMessage("This command can only be used by a player.");
+                return true;
+            }
+            if (!sender.hasPermission("soloskyblock.admin")) {
+                sender.sendMessage(ColorUtil.color("&cYou do not have permission to use the admin menu."));
+                return true;
+            }
+            AdminGUI.open((Player) sender);
+            return true;
+        }
         if (name.equals("sbitem")) {
             return handleGiveItem(sender, args);
         }

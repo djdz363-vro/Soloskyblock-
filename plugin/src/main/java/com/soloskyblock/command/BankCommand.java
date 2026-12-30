@@ -10,6 +10,10 @@ import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
 /**
  * Player-facing Personal Bank command.
  *
@@ -132,6 +136,8 @@ public class BankCommand implements CommandExecutor {
             player.sendMessage(ColorUtil.color("&aWithdrew &6" + ColorUtil.formatCoins(amount)
                     + " coins &afrom your Bank. &7Bank: &6" + ColorUtil.formatCoins(island.getBankCoins())));
         }
+        island.addBankHistoryEntry(new SimpleDateFormat("MMM d HH:mm", Locale.US).format(new Date())
+                + " " + (deposit ? "Deposit +" : "Withdraw -") + ColorUtil.formatCoins(amount) + " coins");
         plugin.getIslandManager().save();
         return true;
     }

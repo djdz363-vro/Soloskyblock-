@@ -43,6 +43,10 @@ commands:
     description: Modify a player's Purse balance (admin).
     usage: /<command> <give|take|set> <amount> [player]
     permission: soloskyblock.admin
+  sbadmin:
+    description: Open the SoloSkyblock admin testing menu.
+    usage: /<command>
+    permission: soloskyblock.admin
 
 permissions:
   soloskyblock.player:

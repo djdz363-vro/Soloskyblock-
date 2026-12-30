@@ -123,7 +123,7 @@ public class PlayerListener implements Listener {
                 Bukkit.getScheduler().runTask(plugin, new Runnable() {
                     @Override
                     public void run() {
-                        if (!target.isDead()) {
+                        if (!target.isDead() && !target.hasMetadata("soloskyblock_damage_dummy")) {
                             IslandListener.updateMobNameplate(target);
                         }
                     }

@@ -407,22 +407,20 @@ public class ItemAbilityListener implements Listener {
 
     private Location findSafeTeleport(Player player, int maxBlocks) {
         Location start = player.getLocation();
-        Vector dir = start.getDirection().normalize();
-        Location lastSafe = start.clone();
-
-        for (int i = 1; i <= maxBlocks; i++) {
-            Location check = start.clone().add(dir.clone().multiply(i));
-            Block feet = check.getBlock();
+        Vector direction = start.getDirection().normalize();
+        Location destination = start.clone();
+        for (int distance = maxBlocks; distance >= 1; distance--) {
+            Location candidate = start.clone().add(direction.clone().multiply(distance));
+            Block feet = candidate.getBlock();
             Block head = feet.getRelative(BlockFace.UP);
-            if (feet.getType().isSolid() || head.getType().isSolid()) {
-                player.sendMessage(ColorUtil.color("&cThere are blocks in the way!"));
+            if (!feet.getType().isSolid() && !head.getType().isSolid()) {
+                destination = candidate;
                 break;
             }
-            lastSafe = check;
         }
-        lastSafe.setYaw(start.getYaw());
-        lastSafe.setPitch(start.getPitch());
-        return lastSafe;
+        destination.setYaw(start.getYaw());
+        destination.setPitch(start.getPitch());
+        return destination;
     }
 
     private boolean checkAndSetCooldown(Player player, String key, long cooldownMs, boolean notify) {

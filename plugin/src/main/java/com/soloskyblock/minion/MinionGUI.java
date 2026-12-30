@@ -71,13 +71,16 @@ public final class MinionGUI {
                 .glow(true)
                 .build());
 
-        // Ideal Layout indicator
+        // The operating plane is relative to the minion's own placement height.
         inv.setItem(SLOT_IDEAL_LAYOUT, new ItemBuilder(Material.REDSTONE_TORCH_ON, 1)
-                .name("&aIdeal Layout")
+                .name("&aWork Area")
                 .lore(
-                        "&7Keep a &e5x5 &7area around this",
-                        "&7minion at &ey-1 &7for maximum",
-                        "&7production speed!",
+                        "&7The minion adapts to the height",
+                        "&7where you place it. No fixed",
+                        "&7world Y-level is required.",
+                        "",
+                        "&7Keep its nearby &e5x5 &7work area",
+                        "&7clear so it can place and harvest.",
                         "",
                         "&7Works offline up to &e" + plugin.getConfig().getInt("gameplay.max-offline-hours", 48) + "h&7."
                 )

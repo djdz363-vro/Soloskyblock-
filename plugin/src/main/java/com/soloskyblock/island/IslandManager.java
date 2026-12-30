@@ -279,6 +279,8 @@ public class IslandManager {
         jerry.setCustomNameVisible(true);
         jerry.setRemoveWhenFarAway(false);
         jerry.setCanPickupItems(false);
+        jerry.setVelocity(new org.bukkit.util.Vector(0.0, 0.0, 0.0));
+        jerry.setFallDistance(0.0f);
         data.setJerryUuid(jerry.getUniqueId());
         jerryUuids.add(jerry.getUniqueId());
     }
@@ -331,14 +333,9 @@ public class IslandManager {
      * Called periodically by the plugin's main-thread safety task.
      */
     public void recoverJerriesFromVoid() {
-        if (islandWorld == null) {
-            return;
-        }
+        if (islandWorld == null) return;
         for (Entity entity : islandWorld.getEntities()) {
-            if (!isJerry(entity)) {
-                continue;
-            }
-
+            if (!isJerry(entity)) continue;
             IslandData ownerIsland = null;
             UUID entityId = entity.getUniqueId();
             for (IslandData candidate : islands.values()) {
@@ -347,19 +344,14 @@ public class IslandManager {
                     break;
                 }
             }
-            if (ownerIsland == null) {
-                ownerIsland = getIslandAt(entity.getLocation());
-            }
-
-            // Damage events are cancelled separately; clear fire and fall state as
-            // an additional safeguard against environmental effects.
+            if (ownerIsland == null) ownerIsland = getIslandAt(entity.getLocation());
+            if (ownerIsland == null) continue;
             entity.setFireTicks(0);
             entity.setFallDistance(0.0f);
-
-            if (ownerIsland != null && entity.getLocation().getY() < voidY) {
-                entity.teleport(ownerIsland.getJerryLocation(islandWorld));
-                entity.setVelocity(new org.bukkit.util.Vector(0.0, 0.0, 0.0));
-            }
+            Location anchor = ownerIsland.getJerryLocation(islandWorld);
+            if (entity.getLocation().distanceSquared(anchor) > 0.0025
+                    || entity.getLocation().getY() < voidY) entity.teleport(anchor);
+            entity.setVelocity(new org.bukkit.util.Vector(0.0, 0.0, 0.0));
         }
     }
 
@@ -517,6 +509,8 @@ public class IslandManager {
                 data.setBankCoins(sec.getDouble("bank-coins", 0.0));
                 long bankLastInterest = sec.getLong("bank-last-interest", 0L);
                 data.setBankLastInterestMillis(bankLastInterest > 0 ? bankLastInterest : System.currentTimeMillis());
+                java.util.List<String> savedHistory = sec.getStringList("bank-history");
+                for (int h = savedHistory.size() - 1; h >= 0; h--) data.addBankHistoryEntry(savedHistory.get(h));
                 data.setTimeMode(sec.getString("settings.time-mode", "CYCLE"));
                 data.setMobSpawning(sec.getBoolean("settings.mob-spawning", true));
                 data.setPvpEnabled(sec.getBoolean("settings.pvp", false));
@@ -558,6 +552,7 @@ public class IslandManager {
             cfg.set(path + ".coins", data.getCoins());
             cfg.set(path + ".bank-coins", data.getBankCoins());
             cfg.set(path + ".bank-last-interest", data.getBankLastInterestMillis());
+            cfg.set(path + ".bank-history", new java.util.ArrayList<String>(data.getBankHistory()));
             cfg.set(path + ".settings.time-mode", data.getTimeMode());
             cfg.set(path + ".settings.mob-spawning", data.isMobSpawning());
             cfg.set(path + ".settings.pvp", data.isPvpEnabled());

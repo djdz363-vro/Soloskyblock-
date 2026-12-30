@@ -26,6 +26,7 @@ import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.entity.EntityPortalEvent;
 import org.bukkit.event.entity.EntityTargetEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.ExplosionPrimeEvent;
@@ -198,6 +199,26 @@ public class IslandListener implements Listener {
     public void onPortal(PlayerPortalEvent event) {
         World islandWorld = plugin.getIslandManager().getIslandWorld();
         if (islandWorld != null && islandWorld.equals(event.getPlayer().getWorld())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onNetherMobPortal(EntityPortalEvent event) {
+        World islandWorld = plugin.getIslandManager().getIslandWorld();
+        if (!(event.getEntity() instanceof Monster) || islandWorld == null) return;
+        Location from = event.getFrom();
+        Location to = event.getTo();
+        if ((from != null && islandWorld.equals(from.getWorld()))
+                || (to != null && islandWorld.equals(to.getWorld()))) event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onNetherPortalMobSpawn(CreatureSpawnEvent event) {
+        World islandWorld = plugin.getIslandManager().getIslandWorld();
+        if (islandWorld != null && islandWorld.equals(event.getLocation().getWorld())
+                && event.getEntity() instanceof Monster
+                && event.getSpawnReason() == CreatureSpawnEvent.SpawnReason.NETHER_PORTAL) {
             event.setCancelled(true);
         }
     }

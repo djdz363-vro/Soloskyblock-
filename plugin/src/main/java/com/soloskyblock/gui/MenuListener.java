@@ -20,6 +20,9 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.Map;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 /**
  * Centralized InventoryHolder-based GUI click router (zero fragile title string checks).
@@ -87,7 +90,7 @@ public class MenuListener implements Listener {
                 if (slot == 20) {
                     SkyblockMenuGUI.openMinionList(plugin, player, island);
                 } else if (slot == 21) {
-                    RecipeViewerGUI.open(plugin, player, 0);
+                    RecipeViewerGUI.openCategories(plugin, player);
                 } else if (slot == 22) {
                     SkyblockMenuGUI.openBank(plugin, player, island);
                 } else if (slot == 23) {
@@ -143,29 +146,40 @@ public class MenuListener implements Listener {
                 break;
 
             case BANK:
-                // A GUI may stay open for hours; settle interest before using any displayed balance.
                 plugin.applyPendingBankInterest(player, island);
+                if (slot == 11) SkyblockMenuGUI.openBankTransfer(plugin, player, island, true);
+                else if (slot == 13) SkyblockMenuGUI.openBankTransfer(plugin, player, island, false);
+                else if (slot == 31) SkyblockMenuGUI.open(plugin, player, island);
+                // Slot 15 is read-only history.
+                break;
+
+            case BANK_DEPOSIT:
                 if (slot == 11) {
-                    depositToBank(player, island, island.getCoins());
-                    SkyblockMenuGUI.openBank(plugin, player, island);
-                } else if (slot == 20) {
                     depositToBank(player, island, BankMath.fractionAmount(island.getCoins(), 25.0));
                     SkyblockMenuGUI.openBank(plugin, player, island);
-                } else if (slot == 21) {
+                } else if (slot == 13) {
                     depositToBank(player, island, BankMath.fractionAmount(island.getCoins(), 50.0));
+                    SkyblockMenuGUI.openBank(plugin, player, island);
+                } else if (slot == 15) {
+                    depositToBank(player, island, Math.min(island.getCoins(),
+                            BankMath.remainingBankCapacity(island.getBankCoins())));
+                    SkyblockMenuGUI.openBank(plugin, player, island);
+                } else if (slot == 22) SkyblockMenuGUI.openBank(plugin, player, island);
+                else if (slot == 26) player.closeInventory();
+                break;
+
+            case BANK_WITHDRAW:
+                if (slot == 11) {
+                    withdrawFromBank(player, island, BankMath.fractionAmount(island.getBankCoins(), 25.0));
+                    SkyblockMenuGUI.openBank(plugin, player, island);
+                } else if (slot == 13) {
+                    withdrawFromBank(player, island, BankMath.fractionAmount(island.getBankCoins(), 50.0));
                     SkyblockMenuGUI.openBank(plugin, player, island);
                 } else if (slot == 15) {
                     withdrawFromBank(player, island, island.getBankCoins());
                     SkyblockMenuGUI.openBank(plugin, player, island);
-                } else if (slot == 24) {
-                    withdrawFromBank(player, island, BankMath.fractionAmount(island.getBankCoins(), 50.0));
-                    SkyblockMenuGUI.openBank(plugin, player, island);
-                } else if (slot == 25) {
-                    withdrawFromBank(player, island, BankMath.fractionAmount(island.getBankCoins(), 25.0));
-                    SkyblockMenuGUI.openBank(plugin, player, island);
-                } else if (slot == 31) {
-                    SkyblockMenuGUI.open(plugin, player, island);
-                }
+                } else if (slot == 22) SkyblockMenuGUI.openBank(plugin, player, island);
+                else if (slot == 26) player.closeInventory();
                 break;
 
             case MINIONS:
@@ -201,17 +215,15 @@ public class MenuListener implements Listener {
         double available = Math.min(Math.max(0.0, island.getCoins()), capacity);
         double amt = Math.min(Math.max(0.0, requested), available);
         if (amt <= 0.0) {
-            if (capacity <= 0.0) {
-                player.sendMessage(ColorUtil.color("&cYour Starter Bank is full (50,000,000 coins)."));
-            } else if (island.getCoins() <= 0.0) {
-                player.sendMessage(ColorUtil.color("&cYour Purse is empty - nothing to deposit."));
-            } else {
-                player.sendMessage(ColorUtil.color("&cThere is no available room for more coins in your Bank."));
-            }
+            if (capacity <= 0.0) player.sendMessage(ColorUtil.color("&cYour Starter Bank is full (50,000,000 coins)."));
+            else if (island.getCoins() <= 0.0) player.sendMessage(ColorUtil.color("&cYour Purse is empty - nothing to deposit."));
+            else player.sendMessage(ColorUtil.color("&cThere is no available room for more coins in your Bank."));
             return;
         }
         island.setBankCoins(island.getBankCoins() + amt);
         island.setCoins(island.getCoins() - amt);
+        island.addBankHistoryEntry(new SimpleDateFormat("MMM d HH:mm", Locale.US).format(new Date())
+                + " Deposit +" + ColorUtil.formatCoins(amt) + " coins");
         plugin.getIslandManager().save();
         player.sendMessage(ColorUtil.color("&aDeposited &6" + ColorUtil.formatCoins(amt) + " coins &ainto your Bank!"));
         NmsUtil.playSoundSafe(player, "ORB_PICKUP", 0.8f, 1.3f);
@@ -229,11 +241,11 @@ public class MenuListener implements Listener {
             player.sendMessage(ColorUtil.color("&cYour Purse cannot safely hold that many coins."));
             return;
         }
-        if (amt <= 0) {
-            return;
-        }
+        if (amt <= 0.0) return;
         island.addCoins(amt);
         island.setBankCoins(island.getBankCoins() - amt);
+        island.addBankHistoryEntry(new SimpleDateFormat("MMM d HH:mm", Locale.US).format(new Date())
+                + " Withdraw -" + ColorUtil.formatCoins(amt) + " coins");
         plugin.getIslandManager().save();
         player.sendMessage(ColorUtil.color("&aWithdrew &6" + ColorUtil.formatCoins(amt) + " coins &afrom your Bank!"));
         NmsUtil.playSoundSafe(player, "ORB_PICKUP", 0.8f, 1.3f);
@@ -306,13 +318,35 @@ public class MenuListener implements Listener {
     }
 
     private void handleRecipeViewer(Player player, RecipeViewerGUI.RecipeHolder holder, int slot) {
-        if (slot == RecipeViewerGUI.SLOT_PREV) {
-            RecipeViewerGUI.open(plugin, player, holder.index - 1);
-        } else if (slot == RecipeViewerGUI.SLOT_NEXT) {
-            RecipeViewerGUI.open(plugin, player, holder.index + 1);
-        } else if (slot == RecipeViewerGUI.SLOT_BACK) {
-            IslandData island = plugin.getIslandManager().getOrCreateIsland(player);
-            SkyblockMenuGUI.open(plugin, player, island);
+        if (holder.getView() == RecipeViewerGUI.View.CATEGORIES) {
+            String category = RecipeViewerGUI.categoryForSlot(slot);
+            if (category != null) RecipeViewerGUI.openCategory(plugin, player, category, 0);
+            else if (slot == RecipeViewerGUI.SLOT_CATEGORIES_BACK) {
+                SkyblockMenuGUI.open(plugin, player, plugin.getIslandManager().getOrCreateIsland(player));
+            }
+            return;
+        }
+        if (holder.getView() == RecipeViewerGUI.View.LIST) {
+            if (slot == RecipeViewerGUI.SLOT_PREV) {
+                RecipeViewerGUI.openCategory(plugin, player, holder.getCategory(), holder.getPage() - 1);
+            } else if (slot == RecipeViewerGUI.SLOT_NEXT) {
+                RecipeViewerGUI.openCategory(plugin, player, holder.getCategory(), holder.getPage() + 1);
+            } else if (slot == RecipeViewerGUI.SLOT_BACK) {
+                RecipeViewerGUI.openCategories(plugin, player);
+            } else {
+                RecipeViewerGUI.RecipeEntry entry = holder.getEntryAtSlot(slot);
+                if (entry != null && entry.isLocked()) {
+                    player.sendMessage(ColorUtil.color("&cThat recipe is locked and is not craftable yet."));
+                } else if (entry != null) {
+                    RecipeViewerGUI.openPreview(plugin, player, holder.getCategory(), holder.getPage(), entry.getIndex());
+                }
+            }
+            return;
+        }
+        if (holder.getView() == RecipeViewerGUI.View.PREVIEW
+                && slot == RecipeViewerGUI.SLOT_PREVIEW_BACK) {
+            RecipeViewerGUI.openCategory(plugin, player, holder.getCategory(), holder.getPage());
         }
     }
+
 }

@@ -26,11 +26,12 @@ This is a navigation index, not a replacement for source code. If a detail here 
 | Jerry NPC, menu, move egg and protection | `island/IslandManager.java`, `island/IslandListener.java`, `gui/JerryGUI.java`, `gui/MenuListener.java` | Right-click Jerry; Jerry options from the GUI | Jerry-related gameplay defaults and island settings |
 | Minion placement, tiers, production and offline progress | `minion/MinionManager.java`, `minion/MinionData.java`, `minion/MinionListener.java` | Place a minion; `/minion <type> [tier] [player]` for admin give | `gameplay.base-minion-slots`, `gameplay.max-minion-slots`, `gameplay.max-offline-hours` |
 | Minion GUI, fuel, upgrades, shipping and collection | `minion/MinionGUI.java`, `minion/MinionListener.java`, `gui/MenuListener.java` | Interact with a placed minion | Item and minion settings |
+| Admin testing tools and custom stat equipment | `gui/AdminGUI.java`, `player/PlayerStats.java`, `player/PlayerManager.java`, `command/AdminCommand.java` | `/sbadmin`: damage dummy, stat-item editor, flight, health/mana refill | `soloskyblock.admin` permission |
 | Custom items and item metadata | `item/ItemRegistry.java`, `util/ItemTagUtil.java`, item ability/listener classes | Craft, obtain from menus, or `/sbitem <id> [amount] [player]` | Item definitions are in the item registry |
-| Crafting recipes and Recipe Viewer | `recipe/RecipeManager.java`, `gui/RecipeViewerGUI.java`, `gui/MenuListener.java` | Craft normally; use the Recipe Viewer from the Skyblock Menu | Recipe definitions in code |
+| Crafting recipes and categorized Recipe Book | `item/RecipeManager.java`, `gui/RecipeViewerGUI.java`, `gui/MenuListener.java`, `item/SkyblockItemRegistry.java` | Browse categories; items without recipes appear as locked display entries | Recipe definitions in code |
 | Merchant shop and selling | `gui/ShopGUI.java`, `gui/MenuListener.java` | `/shop` or menu shortcut | Shop item/pricing definitions in code |
 | Reforge | `gui/ReforgeGUI.java`, `gui/MenuListener.java` | `/reforge` or menu shortcut | Reforge definitions in code |
-| Personal Bank, balance, deposits, withdrawals and interest | `command/BankCommand.java`, `economy/BankMath.java`, `gui/SkyblockMenuGUI.java`, `gui/MenuListener.java`, `SoloSkyblockPlugin.java` | `/bank`, `/bank balance`, `/bank deposit`, `/bank withdraw` | `gameplay.bank-*`, `gameplay.bank-starter-*` |
+| Personal Bank, balance, deposits, withdrawals, transaction history and interest | `command/BankCommand.java`, `economy/BankMath.java`, `island/IslandData.java`, `island/IslandManager.java`, `gui/SkyblockMenuGUI.java`, `gui/MenuListener.java`, `SoloSkyblockPlugin.java` | `/bank`, `/bank balance`, `/bank deposit`, `/bank withdraw`; three-option GUI with read-only history lore | `gameplay.bank-*`, `gameplay.bank-starter-*` |
 | Skyblock Menu and locked Nether Star | `gui/SkyblockMenuGUI.java`, `gui/MenuListener.java`, `player/PlayerManager.java`, `player/PlayerListener.java` | `/sb`, `/sbmenu`, `/menu`, or click slot 9 star | `gameplay.give-skyblock-menu-star` |
 | Nether Star movement/drop protection | `player/PlayerListener.java`, `player/PlayerManager.java` | Automatic | No separate setting |
 | Keep Inventory and instant respawn | `player/PlayerListener.java` | Automatic on death | `gameplay.keep-inventory`, `gameplay.instant-respawn` |
@@ -83,6 +84,14 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 - Star is excluded from death drops.
 - Existing slot-9 items are moved elsewhere or dropped nearby with a warning if the inventory is full.
 
+### Admin testing tools
+
+- `/sbadmin` opens the admin-only test menu.
+- Damage Dummy spawns a high-health stationary zombie; its nameplate reflects remaining HP, and it drops no items or experience.
+- Stat Item Studio creates tagged test equipment. Supported stats are Health, Defense, Strength, Damage, Crit Chance, Crit Damage, Speed, and Intelligence (maximum Mana). Left/right clicks adjust by 10; shift-click adjusts by 100.
+- Admin Flight toggles flight in Survival or Creative. Refill Health & Mana restores health and current maximum mana.
+- Damage dummies are runtime-only entities and can be removed from the admin menu.
+
 ### GUI item safety
 
 - Custom menu drag actions are cancelled in the shared GUI listener.
@@ -96,6 +105,12 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 - Test death/respawn behavior on the exact server fork in use. Keep Inventory and instant respawn must be tested together with island spawn restoration and the Nether Star.
 - The Bank is a simplified Starter-tier implementation, not a complete reproduction of every Hypixel Bank feature.
 - The portal frame currently provides a local interaction/notice rather than a real Hub server transfer.
+- Nether portal travel for hostile mobs into/out of the private-island world and Nether-portal mob spawns there are cancelled.
+- Jerry is pinned to the saved Move-Jerry location by a one-tick safety task; verify Move Jerry after this change.
+- AOTE/Hyperion phase through intermediate blocks but still choose a clear two-block landing space; test ceilings, walls, and narrow corridors.
+- Bank transfers are persisted and shown read-only in the Bank history item lore.
+- The categorized Recipe Book lists registered custom items without crafting recipes as locked display entries; those entries are not craftable.
+- Admin tools and new GUI changes require a fresh build and in-game test on PaperSpigot 1.8.8.
 - Any feature not explicitly listed as implemented above should be treated as unverified until its code and runtime behavior are checked.
 
 ## Maintenance rules for this file

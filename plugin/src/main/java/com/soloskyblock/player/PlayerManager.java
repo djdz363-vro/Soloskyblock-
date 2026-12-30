@@ -255,6 +255,10 @@ public class PlayerManager {
         return true;
     }
 
+    public void refillMana(Player player) {
+        if (player != null) manaMap.put(player.getUniqueId(), (double) getStats(player).getMaxMana());
+    }
+
     public void sendAbilityActionBar(Player player, String abilityName, int manaCost) {
         abilityOverride.put(player.getUniqueId(), "&b-" + manaCost + " Mana (&6" + abilityName + "&b)");
         abilityOverrideUntil.put(player.getUniqueId(), System.currentTimeMillis() + 1800L);

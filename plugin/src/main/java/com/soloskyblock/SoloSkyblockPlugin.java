@@ -6,6 +6,7 @@ import com.soloskyblock.command.IslandCommand;
 import com.soloskyblock.command.SkyblockCommand;
 import com.soloskyblock.command.TabCompleters;
 import com.soloskyblock.gui.MenuListener;
+import com.soloskyblock.gui.AdminGUI;
 import com.soloskyblock.island.IslandListener;
 import com.soloskyblock.island.IslandManager;
 import com.soloskyblock.island.VoidChunkGenerator;
@@ -78,6 +79,7 @@ public class SoloSkyblockPlugin extends JavaPlugin {
         pm.registerEvents(this.recipeManager, this);
         pm.registerEvents(new PlayerListener(this), this);
         pm.registerEvents(new MenuListener(this), this);
+        pm.registerEvents(new AdminGUI(this), this);
 
         // Register commands & tab completers
         TabCompleters completer = new TabCompleters(this);
@@ -95,6 +97,7 @@ public class SoloSkyblockPlugin extends JavaPlugin {
         registerCommand("minion", adminCmd, completer);
         registerCommand("bank", bankCmd, completer);
         registerCommand("sbcoins", adminCmd, completer);
+        registerCommand("sbadmin", adminCmd, null);
 
         // Start repeating tasks
         this.minionManager.startTask();
@@ -104,7 +107,7 @@ public class SoloSkyblockPlugin extends JavaPlugin {
             public void run() {
                 islandManager.recoverJerriesFromVoid();
             }
-        }, 1L, 5L);
+        }, 1L, 1L);
 
         long saveMinutes = Math.max(1L, getConfig().getLong("gameplay.auto-save-minutes", 5L));
         long saveTicks = saveMinutes * 60L * 20L;

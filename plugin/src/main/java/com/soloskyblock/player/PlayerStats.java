@@ -43,20 +43,27 @@ public class PlayerStats {
     }
 
     private void addItem(ItemStack item, SkyblockItemRegistry registry) {
-        if (item == null || registry == null) {
-            return;
+        if (item == null) return;
+        if (registry != null) {
+            SkyblockItem def = registry.getDefinition(item);
+            if (def != null) {
+                for (java.util.Map.Entry<StatType, Integer> entry : def.getStats().entrySet()) {
+                    applyStat(entry.getKey(), entry.getValue());
+                }
+            }
+            Reforge reforge = Reforge.fromString(ItemTagUtil.getReforge(item));
+            if (reforge != null) {
+                for (java.util.Map.Entry<StatType, Integer> entry : reforge.getBonuses().entrySet()) {
+                    applyStat(entry.getKey(), entry.getValue());
+                }
+            }
         }
-        SkyblockItem def = registry.getDefinition(item);
-        if (def == null) {
-            return;
-        }
-        for (java.util.Map.Entry<StatType, Integer> entry : def.getStats().entrySet()) {
-            applyStat(entry.getKey(), entry.getValue());
-        }
-        Reforge reforge = Reforge.fromString(ItemTagUtil.getReforge(item));
-        if (reforge != null) {
-            for (java.util.Map.Entry<StatType, Integer> entry : reforge.getBonuses().entrySet()) {
-                applyStat(entry.getKey(), entry.getValue());
+        for (StatType type : StatType.values()) {
+            String raw = ItemTagUtil.getTag(item, "admin_stat_" + type.name().toLowerCase(java.util.Locale.US));
+            if (raw != null) {
+                try {
+                    applyStat(type, Integer.parseInt(raw));
+                } catch (NumberFormatException ignored) { }
             }
         }
     }

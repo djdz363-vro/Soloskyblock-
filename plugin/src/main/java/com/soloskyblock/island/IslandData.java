@@ -5,7 +5,10 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Biome;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -39,6 +42,7 @@ public class IslandData {
     private double bankCoins = 0.0;
     // Epoch millis of the last bank interest payout (0 = not stamped yet)
     private long bankLastInterestMillis = 0L;
+    private final List<String> bankHistory = new ArrayList<String>();
 
     // Island settings
     private String timeMode = "CYCLE"; // CYCLE, DAY, NIGHT
@@ -209,6 +213,16 @@ public class IslandData {
 
     public void setBankLastInterestMillis(long bankLastInterestMillis) {
         this.bankLastInterestMillis = Math.max(0L, bankLastInterestMillis);
+    }
+
+    public List<String> getBankHistory() {
+        return Collections.unmodifiableList(bankHistory);
+    }
+
+    public void addBankHistoryEntry(String entry) {
+        if (entry == null || entry.trim().isEmpty()) return;
+        bankHistory.add(0, entry);
+        while (bankHistory.size() > 8) bankHistory.remove(bankHistory.size() - 1);
     }
 
     public String getTimeMode() {
