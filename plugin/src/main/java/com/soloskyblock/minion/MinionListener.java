@@ -21,6 +21,8 @@ import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.Map;
+
 /**
  * Handles placing Minion items, opening Minion GUIs, protecting ArmorStands, and Minion GUI interactions.
  */
@@ -232,7 +234,14 @@ public class MinionListener implements Listener {
                 ? new ItemStack(Material.COAL, 1)
                 : plugin.getItemRegistry().createItem(itemId, 1);
         if (back != null) {
-            player.getInventory().addItem(back);
+            Map<Integer, ItemStack> overflow = player.getInventory().addItem(back);
+            if (!overflow.isEmpty()) {
+                for (ItemStack remaining : overflow.values()) {
+                    player.getWorld().dropItemNaturally(player.getLocation(), remaining);
+                }
+                player.sendMessage(ColorUtil.color(
+                        "&eYour inventory was full, so the returned minion accessory was dropped nearby."));
+            }
         }
     }
 
