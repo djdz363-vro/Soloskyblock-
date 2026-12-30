@@ -62,6 +62,10 @@ public class BankCommand implements CommandExecutor {
     private void showBalance(Player player) {
         IslandData island = plugin.getIslandManager().getOrCreateIsland(player);
         plugin.applyPendingBankInterest(player, island);
+        if (!validBalances(island)) {
+            player.sendMessage(ColorUtil.color("&cYour coin data is invalid. Please contact an administrator."));
+            return;
+        }
         player.sendMessage(ColorUtil.color("&6Purse: &e" + ColorUtil.formatCoins(island.getCoins())
                 + " coins &7| &6Bank: &e" + ColorUtil.formatCoins(island.getBankCoins())
                 + " / " + ColorUtil.formatCoins(BankMath.MAX_BANK_BALANCE_COINS) + " coins"));
@@ -78,6 +82,10 @@ public class BankCommand implements CommandExecutor {
 
         // Settle any matured interest before reading the balance used by this transaction.
         plugin.applyPendingBankInterest(player, island);
+        if (!validBalances(island)) {
+            player.sendMessage(ColorUtil.color("&cYour coin data is invalid. Please contact an administrator."));
+            return true;
+        }
 
         double available;
         if (deposit) {
@@ -121,6 +129,11 @@ public class BankCommand implements CommandExecutor {
         }
         plugin.getIslandManager().save();
         return true;
+    }
+
+    private boolean validBalances(IslandData island) {
+        return Double.isFinite(island.getCoins()) && island.getCoins() >= 0.0
+                && Double.isFinite(island.getBankCoins()) && island.getBankCoins() >= 0.0;
     }
 
     private void sendUsage(Player player) {
