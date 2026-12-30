@@ -184,14 +184,36 @@ public class PlayerListener implements Listener {
         }
     }
 
-    @EventHandler(priority = EventPriority.HIGH)
-    public void onMenuStarDeath(PlayerDeathEvent event) {
-        // The star is a permanent menu button, not a death drop.
-        Iterator<ItemStack> drops = event.getDrops().iterator();
-        while (drops.hasNext()) {
-            if (isMenuStar(drops.next())) {
-                drops.remove();
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onPlayerDeath(PlayerDeathEvent event) {
+        final Player player = event.getEntity();
+
+        // Keep the complete inventory on death when enabled. Clear the drop list
+        // as a second safeguard for Spigot 1.8.8/1.8.9 server implementations.
+        if (plugin.getConfig().getBoolean("gameplay.keep-inventory", true)) {
+            event.setKeepInventory(true);
+            event.getDrops().clear();
+        } else {
+            // Even with Keep Inventory disabled, the permanent menu button is never dropped.
+            Iterator<ItemStack> drops = event.getDrops().iterator();
+            while (drops.hasNext()) {
+                if (isMenuStar(drops.next())) {
+                    drops.remove();
+                }
             }
+        }
+
+        // Spigot 1.8.8/1.8.9 exposes this API directly. Delay one tick so the
+        // death event finishes before asking the server to process the respawn.
+        if (plugin.getConfig().getBoolean("gameplay.instant-respawn", true)) {
+            Bukkit.getScheduler().runTaskLater(plugin, new Runnable() {
+                @Override
+                public void run() {
+                    if (player.isOnline() && player.isDead()) {
+                        player.spigot().respawn();
+                    }
+                }
+            }, 1L);
         }
     }
 
