@@ -331,7 +331,7 @@ public class IslandManager {
      * Called periodically by the plugin's main-thread safety task.
      */
     public void recoverJerriesFromVoid() {
-        if (islandWorld == null || jerryUuids.isEmpty()) {
+        if (islandWorld == null) {
             return;
         }
         for (Entity entity : islandWorld.getEntities()) {
