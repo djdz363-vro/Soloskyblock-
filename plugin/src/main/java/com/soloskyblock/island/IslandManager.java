@@ -7,6 +7,7 @@ import com.soloskyblock.minion.MinionType;
 import com.soloskyblock.util.ColorUtil;
 import com.soloskyblock.util.NmsUtil;
 import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -287,6 +288,14 @@ public class IslandManager {
         jerryUuids.add(jerry.getUniqueId());
     }
 
+    private boolean isMoveJerryClone(Entity entity) {
+        if (!(entity instanceof Villager) || entity.getCustomName() == null) {
+            return false;
+        }
+        String plainName = ChatColor.stripColor(entity.getCustomName());
+        return plainName != null && "Move Jerry".equalsIgnoreCase(plainName);
+    }
+
     private Villager findJerryForIsland(IslandData data) {
         if (data == null || islandWorld == null) {
             return null;
@@ -302,7 +311,8 @@ public class IslandManager {
             boolean inIsland = IslandGrid.isWithinBounds(entity.getLocation().getBlockX(),
                     entity.getLocation().getBlockZ(), data.getCenterX(), data.getCenterZ(), islandRadius);
             if (inIsland && entity instanceof Villager
-                    && (JERRY_TAG.equals(entity.getCustomName()) || jerryUuids.contains(entity.getUniqueId()))) {
+                    && (JERRY_TAG.equals(entity.getCustomName())
+                            || jerryUuids.contains(entity.getUniqueId()) || isMoveJerryClone(entity))) {
                 return (Villager) entity;
             }
         }
@@ -334,6 +344,12 @@ public class IslandManager {
                 || !IslandGrid.isWithinBounds(loc.getBlockX(), loc.getBlockZ(),
                         data.getCenterX(), data.getCenterZ(), islandRadius)) {
             return false;
+        }
+        // Load the previous saved location first so the tracked entity can be found
+        // even when the player has not kept that island chunk loaded.
+        Location previousLocation = data.getJerryLocation(islandWorld);
+        if (!previousLocation.getChunk().isLoaded()) {
+            previousLocation.getChunk().load();
         }
         Villager jerry = findJerryForIsland(data);
         data.setJerryOffsetX(loc.getX() - data.getCenterX());
@@ -369,12 +385,17 @@ public class IslandManager {
         }
         UUID oldId = data.getJerryUuid();
         if (islandWorld != null) {
+            Location savedJerryLocation = data.getJerryLocation(islandWorld);
+            if (!savedJerryLocation.getChunk().isLoaded()) {
+                savedJerryLocation.getChunk().load();
+            }
             for (Entity entity : new ArrayList<Entity>(islandWorld.getEntities())) {
                 boolean tracked = oldId != null && oldId.equals(entity.getUniqueId());
                 boolean inIsland = IslandGrid.isWithinBounds(entity.getLocation().getBlockX(),
                         entity.getLocation().getBlockZ(), data.getCenterX(), data.getCenterZ(), islandRadius);
                 boolean namedJerry = inIsland && entity instanceof Villager
-                        && (JERRY_TAG.equals(entity.getCustomName()) || jerryUuids.contains(entity.getUniqueId()));
+                        && (JERRY_TAG.equals(entity.getCustomName())
+                                || jerryUuids.contains(entity.getUniqueId()) || isMoveJerryClone(entity));
                 if (tracked || namedJerry) {
                     jerryUuids.remove(entity.getUniqueId());
                     entity.remove();
