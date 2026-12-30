@@ -125,6 +125,8 @@ public class MenuListener implements Listener {
                 break;
 
             case BANK:
+                // A GUI may stay open for hours; settle interest before using any displayed balance.
+                plugin.applyPendingBankInterest(player, island);
                 if (slot == 11) {
                     depositToBank(player, island, island.getCoins());
                     SkyblockMenuGUI.openBank(plugin, player, island);
@@ -171,8 +173,17 @@ public class MenuListener implements Listener {
     }
 
     private void depositToBank(Player player, IslandData island, double requested) {
-        double amt = Math.min(Math.max(0.0, requested), island.getCoins());
-        if (amt <= 0) {
+        double capacity = BankMath.remainingBankCapacity(island.getBankCoins());
+        double available = Math.min(Math.max(0.0, island.getCoins()), capacity);
+        double amt = Math.min(Math.max(0.0, requested), available);
+        if (amt <= 0.0) {
+            if (capacity <= 0.0) {
+                player.sendMessage(ColorUtil.color("&cYour Starter Bank is full (50,000,000 coins)."));
+            } else if (island.getCoins() <= 0.0) {
+                player.sendMessage(ColorUtil.color("&cYour Purse is empty - nothing to deposit."));
+            } else {
+                player.sendMessage(ColorUtil.color("&cThere is no available room for more coins in your Bank."));
+            }
             return;
         }
         island.setBankCoins(island.getBankCoins() + amt);
