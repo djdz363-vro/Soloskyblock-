@@ -15,9 +15,8 @@ package com.soloskyblock.economy;
  * <p>Known simplifications versus Hypixel (also documented in README/docs):
  * the 31-hour clock is anchored per island at its first interest stamp
  * instead of a single server-wide season end; interest for several elapsed
- * periods is paid lumped on the balance at check time as simple interest,
- * so it does not compound between periods inside one lump; and payout
- * happens lazily on join / Bank open / {@code /coins}, not at the exact
+ * periods are applied sequentially with compounding the next time a player
+ * joins, opens the Bank, or uses {@code /bank}, rather than at the exact
  * season-end instant. There is no bank-upgrade tier progression — every
  * island uses the Starter rates above unless an admin retunes config.</p>
  */
@@ -179,10 +178,6 @@ public final class BankMath {
         return into == 0 ? periodMillis : periodMillis - into;
     }
 
-    /**
-     * Resolves a fraction (0-100 percent) of a source balance, clamped to
-     * {@code [0, source]}. Non-positive sources yield 0.
-     */
     /** Returns remaining Starter-account storage capacity, never a negative or non-finite amount. */
     public static double remainingBankCapacity(double bankBalance) {
         if (!Double.isFinite(bankBalance)) {
@@ -210,7 +205,7 @@ public final class BankMath {
     /**
      * Parses a bank amount token against a source balance:
      * {@code "all"} (case-insensitive) takes everything, a trailing {@code %}
-     * takes that fraction of the source, anything else is a plain number.
+     * takes that fraction of the source; K and M suffixes are also accepted.
      * Returns {@code -1} when the token is not a valid non-negative amount.
      */
     public static double parseAmountToken(String token, double source) {
@@ -250,7 +245,5 @@ public final class BankMath {
         } catch (NumberFormatException ex) {
             return -1.0;
         }
-    }
-
     }
 }
