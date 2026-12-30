@@ -84,7 +84,7 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 ### Move Jerry
 
 - The Move Jerry spawn egg is intercepted in `PlayerInteractEvent` before vanilla spawn egg activation.
-- The existing tracked Jerry villager is teleported to the target location, retaining the NPC identity; extra tagged Jerries in the same island are removed.
+- The existing tracked Jerry villager is teleported to the target location, retaining the NPC identity; duplicate tagged Jerries and legacy villagers still named `Move Jerry` in the same island are removed. The spawn egg is cancelled before vanilla can spawn a normal villager.
 - The egg must be used on the top face of a block with two clear blocks above it.
 
 ### Tab list and damage feedback
@@ -125,7 +125,7 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 - The Bank is a simplified Starter-tier implementation, not a complete reproduction of every Hypixel Bank feature.
 - The portal frame currently provides a local interaction/notice rather than a real Hub server transfer.
 - Nether portal travel for hostile mobs into/out of the private-island world and Nether-portal mob spawns there are cancelled.
-- Jerry is pinned to the saved Move-Jerry location by a one-tick safety task; test moving him repeatedly and verify exactly one Jerry remains.
+- Jerry is pinned to the saved Move-Jerry location by a one-tick safety task; test moving him repeatedly and verify exactly one Jerry remains. A legacy duplicate whose nameplate has already changed from `Move Jerry` to a generic villager name cannot be identified safely from its name alone.
 - AOTE/Hyperion path checks need in-game testing against walls, ceilings, diagonal corners, and different viewing angles.
 - Verify Tab prefix/suffix rendering with multiple players on PaperSpigot 1.8.8; the legacy 1.8 scoreboard limit is 16 characters for each prefix and suffix.
 - Floating damage indicators and COMMON rarity on generic drops require in-game verification.
