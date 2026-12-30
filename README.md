@@ -28,7 +28,7 @@ Compiled with **Java 8 bytecode** (`--release 8`) against `org.spigotmc:spigot-a
   - Blacksmith **Reforge** GUI (`/reforge`) for custom swords and armor.
 - **Personal Bank with Interest**
   - Deposit/withdraw all, 50%, or 25% from the Bank GUI (`/sbmenu` -> Personal Bank) or with `/coins deposit|withdraw <amount|%|all>`.
-  - Bank coins are safe from void falls and earn **+1% per 20 minutes** (configurable), counted online and offline up to a 48-hour cap, max 25,000 coins per payout. Interest is paid on join and whenever you open the Bank or check your balance.
+  - Bank coins are safe from void falls and earn Hypixel Starter interest: **2% on the first 10,000,000 bank coins plus 1% on the next 5,000,000, max 250,000 per payout**, paid every **31 hours** (one 3-month season), counted online and offline with no offline cap by default. Interest is paid on join and whenever you open the Bank or check your balance. Existing `config.yml` files are migrated to this model once on startup (bundled defaults alone would not overwrite them).
 - **Skyblock HUD & Island Controls**
   - Action Bar HUD (`Health / Defense / Mana`) via safe 1.8.8 reflection (gracefully degrades if a fork differs).
   - Live Sidebar Scoreboard (Skyblock season/date/time, location, purse, bank, placed/max minions).

@@ -1,5 +1,6 @@
 package com.soloskyblock.gui;
 
+import com.soloskyblock.economy.BankMath;
 import com.soloskyblock.SoloSkyblockPlugin;
 import com.soloskyblock.island.IslandData;
 import com.soloskyblock.minion.MinionData;
@@ -201,6 +202,36 @@ public final class SkyblockMenuGUI {
         player.openInventory(inv);
     }
 
+    private static String[] bankLore(SoloSkyblockPlugin plugin, IslandData island) {
+        long periodMinutes = Math.max(1L, plugin.getConfig().getLong(
+                "gameplay.bank-interest-period-minutes", BankMath.PERIOD_MINUTES));
+        String periodLabel = periodMinutes % 60L == 0L
+                ? (periodMinutes / 60L) + " hours" : periodMinutes + " min";
+        double firstPercent = plugin.getConfig().getDouble(
+                "gameplay.bank-starter-first-percent", BankMath.FIRST_TRANCHE_PERCENT);
+        double firstLimit = plugin.getConfig().getDouble(
+                "gameplay.bank-starter-first-limit-coins", BankMath.FIRST_TRANCHE_LIMIT_COINS);
+        double secondPercent = plugin.getConfig().getDouble(
+                "gameplay.bank-starter-second-percent", BankMath.SECOND_TRANCHE_PERCENT);
+        double secondTranche = plugin.getConfig().getDouble(
+                "gameplay.bank-starter-second-tranche-coins", BankMath.SECOND_TRANCHE_COINS);
+        double maxPerPeriod = plugin.getConfig().getDouble(
+                "gameplay.bank-interest-max-coins-per-period", BankMath.MAX_INTEREST_PER_PERIOD);
+        int maxHours = plugin.getConfig().getInt("gameplay.bank-max-interest-hours", 0);
+        String offlineLine = maxHours > 0
+                ? "&7Counts online & offline (max " + maxHours + "h)."
+                : "&7Counts online & offline (no cap).";
+        return new String[]{
+                "&7Bank: &6" + ColorUtil.formatCoins(island.getBankCoins()),
+                "&7Purse: &6" + ColorUtil.formatCoins(island.getCoins()),
+                "",
+                "&7Interest every &a" + periodLabel + "&7:",
+                "&7 &a" + firstPercent + "% &7on first &6" + ColorUtil.formatCoins(firstLimit),
+                "&7 &a" + secondPercent + "% &7on next &6" + ColorUtil.formatCoins(secondTranche),
+                "&7Max &6" + ColorUtil.formatCoins(maxPerPeriod) + " &7per payout.",
+                offlineLine};
+    }
+
     public static void openBank(SoloSkyblockPlugin plugin, Player player, IslandData island) {
         plugin.applyPendingBankInterest(player, island);
         MenuHolder holder = new MenuHolder(MenuType.BANK, island);
@@ -226,10 +257,7 @@ public final class SkyblockMenuGUI {
                 .build());
         inv.setItem(13, new ItemBuilder(Material.GOLD_BLOCK, 1)
                 .name("&6Bank Balance")
-                .lore("&7Bank: &6" + ColorUtil.formatCoins(island.getBankCoins()), "&7Purse: &6" + ColorUtil.formatCoins(island.getCoins()), "",
-                        "&7Interest: &a+" + plugin.getConfig().getDouble("gameplay.bank-interest-percent", 1.0)
-                                + "% &7per " + plugin.getConfig().getLong("gameplay.bank-interest-period-minutes", 20L) + " min",
-                        "&7Counts online & offline (max " + plugin.getConfig().getInt("gameplay.bank-max-interest-hours", 48) + "h).")
+                .lore(bankLore(plugin, island))
                 .glow(true)
                 .build());
         inv.setItem(24, new ItemBuilder(Material.DROPPER, 1)

@@ -29,14 +29,25 @@ gameplay:
   max-minion-slots: 24
   # Maximum offline hours calculated when a player returns for minion generation
   max-offline-hours: 48
-  # Personal Bank interest: percent of the bank balance earned per period
-  bank-interest-percent: 1.0
-  # Length of one bank interest period in real minutes
-  bank-interest-period-minutes: 20
-  # Maximum coins a single bank interest payout can pay
-  bank-interest-max-coins: 25000.0
-  # Offline time cap for bank interest (mirrors the minion offline cap)
-  bank-max-interest-hours: 48
+  # Personal Bank interest (Hypixel Starter model). Existing servers are migrated
+  # to these values once on startup (see bank-interest-model below); bundled
+  # defaults alone never overwrite an existing config.yml.
+  # Marker for the bank interest model version; leave as starter-v2 so your edits below are kept.
+  bank-interest-model: starter-v2
+  # Length of one bank interest period in real minutes (1860 = 31 hours, one 3-month Hypixel season)
+  bank-interest-period-minutes: 1860
+  # Percent earned on the first tranche of bank coins per payout
+  bank-starter-first-percent: 2.0
+  # Size of the first tranche in bank coins
+  bank-starter-first-limit-coins: 10000000
+  # Percent earned on the second tranche (bank coins above the first tranche)
+  bank-starter-second-percent: 1.0
+  # Size of the second tranche in bank coins; coins above both tranches earn nothing
+  bank-starter-second-tranche-coins: 5000000
+  # Maximum coins a single bank interest payout (per period) can pay
+  bank-interest-max-coins-per-period: 250000
+  # Offline time cap for bank interest in hours; 0 = no cap (seasons keep counting offline)
+  bank-max-interest-hours: 0
   # Enable Skyblock-style Action Bar HUD (Health / Defense / Mana)
   enable-action-bar: true
   # Enable Skyblock-style Sidebar Scoreboard

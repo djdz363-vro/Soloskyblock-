@@ -7,62 +7,101 @@ import static org.junit.Assert.assertEquals;
 
 public class BankMathTest {
 
-    private static final long PERIOD = 20L * 60L * 1000L; // 20 minutes
+    // Hypixel Starter season: 3 months x 31 days x 20 real minutes per Minecraft day.
+    private static final long PERIOD = BankMath.PERIOD_MILLIS;
     private static final long T0 = 1_000_000_000_000L;
+
+    private static final double FIRST_PERCENT = 2.0;
+    private static final double FIRST_LIMIT = 10_000_000.0;
+    private static final double SECOND_PERCENT = 1.0;
+    private static final double SECOND_TRANCHE = 5_000_000.0;
+    private static final double MAX_PER_PERIOD = 250_000.0;
+
+    private static double interest(double balance, long periods) {
+        return BankMath.interestFor(balance, periods, FIRST_PERCENT, FIRST_LIMIT,
+                SECOND_PERCENT, SECOND_TRANCHE, MAX_PER_PERIOD);
+    }
+
+    @Test
+    public void testStarterSeasonConstants() {
+        assertEquals(1860L, BankMath.PERIOD_MINUTES);
+        assertEquals(31L * 3600L * 1000L, BankMath.PERIOD_MILLIS);
+        assertEquals(10_000_000.0, BankMath.FIRST_TRANCHE_LIMIT_COINS, 0.0001);
+        assertEquals(2.0, BankMath.FIRST_TRANCHE_PERCENT, 0.0001);
+        assertEquals(5_000_000.0, BankMath.SECOND_TRANCHE_COINS, 0.0001);
+        assertEquals(1.0, BankMath.SECOND_TRANCHE_PERCENT, 0.0001);
+        assertEquals(250_000.0, BankMath.MAX_INTEREST_PER_PERIOD, 0.0001);
+    }
 
     @Test
     public void testPeriodsElapsedWholePeriodsOnly() {
-        assertEquals(0, BankMath.periodsElapsed(T0, T0 + PERIOD - 1, PERIOD, 48));
-        assertEquals(1, BankMath.periodsElapsed(T0, T0 + PERIOD, PERIOD, 48));
-        assertEquals(3, BankMath.periodsElapsed(T0, T0 + 3 * PERIOD + 1, PERIOD, 48));
+        assertEquals(0, BankMath.periodsElapsed(T0, T0 + PERIOD - 1, PERIOD, 0));
+        assertEquals(1, BankMath.periodsElapsed(T0, T0 + PERIOD, PERIOD, 0));
+        assertEquals(3, BankMath.periodsElapsed(T0, T0 + 3 * PERIOD + 1, PERIOD, 0));
         // Bad inputs never earn periods.
-        assertEquals(0, BankMath.periodsElapsed(0, T0 + PERIOD, PERIOD, 48));
-        assertEquals(0, BankMath.periodsElapsed(T0, T0 - 1, PERIOD, 48));
-        assertEquals(0, BankMath.periodsElapsed(T0, T0 + PERIOD, 0, 48));
+        assertEquals(0, BankMath.periodsElapsed(0, T0 + PERIOD, PERIOD, 0));
+        assertEquals(0, BankMath.periodsElapsed(T0, T0 - 1, PERIOD, 0));
+        assertEquals(0, BankMath.periodsElapsed(T0, T0 + PERIOD, 0, 0));
     }
 
     @Test
-    public void testOfflineCapMirrorsMinionCap() {
-        // 10 days elapsed, capped at 48h = 144 twenty-minute periods.
+    public void testOfflineCapIsOptionalAndCustom() {
         long tenDays = 10L * 24L * 3600L * 1000L;
-        assertEquals(144, BankMath.periodsElapsed(T0, T0 + tenDays, PERIOD, 48));
-        // Just under the cap is unaffected.
-        assertEquals(71, BankMath.periodsElapsed(T0, T0 + 71 * PERIOD, PERIOD, 48));
+        // No cap (maxHours = 0): seasons keep counting offline, 240h / 31h = 7 whole seasons.
+        assertEquals(7, BankMath.periodsElapsed(T0, T0 + tenDays, PERIOD, 0));
+        // An admin-set 48h cap still works: only the first 31h season counts.
+        assertEquals(1, BankMath.periodsElapsed(T0, T0 + tenDays, PERIOD, 48));
     }
 
     @Test
-    public void testInterestPerPeriodAndPayoutCap() {
-        // 1% per period on 10,000 = 100 per period.
-        assertEquals(100.0, BankMath.interestFor(10_000.0, 1, 1.0, 25_000.0), 0.0001);
-        assertEquals(300.0, BankMath.interestFor(10_000.0, 3, 1.0, 25_000.0), 0.0001);
-        // Per-payout cap wins over a huge balance * many periods.
-        assertEquals(25_000.0, BankMath.interestFor(10_000_000.0, 144, 1.0, 25_000.0), 0.0001);
-        // Nothing to earn from an empty bank or a disabled rate.
-        assertEquals(0.0, BankMath.interestFor(0.0, 10, 1.0, 25_000.0), 0.0001);
-        assertEquals(0.0, BankMath.interestFor(10_000.0, 10, 0.0, 25_000.0), 0.0001);
-        assertEquals(0.0, BankMath.interestFor(10_000.0, 0, 1.0, 25_000.0), 0.0001);
+    public void testStarterTrancheInterestPerPeriod() {
+        // 2% on the first 10,000,000.
+        assertEquals(20_000.0, BankMath.starterInterestForPeriod(1_000_000.0), 0.0001);
+        assertEquals(100_000.0, BankMath.starterInterestForPeriod(5_000_000.0), 0.0001);
+        assertEquals(200_000.0, BankMath.starterInterestForPeriod(10_000_000.0), 0.0001);
+        // Plus 1% on the next 5,000,000.
+        assertEquals(210_000.0, BankMath.starterInterestForPeriod(11_000_000.0), 0.0001);
+        assertEquals(220_000.0, BankMath.starterInterestForPeriod(12_000_000.0), 0.0001);
+        assertEquals(250_000.0, BankMath.starterInterestForPeriod(15_000_000.0), 0.0001);
+        // Above 15,000,000 the 250,000 per-payout Starter cap binds.
+        assertEquals(250_000.0, BankMath.starterInterestForPeriod(100_000_000.0), 0.0001);
+        assertEquals(250_000.0, interest(20_000_000.0, 1), 0.0001);
+        // Nothing to earn from an empty bank.
+        assertEquals(0.0, BankMath.starterInterestForPeriod(0.0), 0.0001);
+        assertEquals(0.0, interest(1_000_000.0, 0), 0.0001);
+    }
+
+    @Test
+    public void testMultiplePeriodsCapAppliesPerPeriod() {
+        assertEquals(60_000.0, interest(1_000_000.0, 3), 0.0001);
+        // 250,000 cap per season, so three missed seasons pay 750,000 in one lump.
+        assertEquals(750_000.0, interest(20_000_000.0, 3), 0.0001);
     }
 
     @Test
     public void testPendingInterestCombinesCapAndPeriods() {
-        // 2 periods pending on 5,000 at 1% = 100.
-        double pending = BankMath.pendingInterest(5_000.0, T0, T0 + 2 * PERIOD, PERIOD, 1.0, 25_000.0, 48);
-        assertEquals(100.0, pending, 0.0001);
-        // Half a period pending earns nothing yet.
-        double none = BankMath.pendingInterest(5_000.0, T0, T0 + PERIOD / 2, PERIOD, 1.0, 25_000.0, 48);
+        // 2 seasons pending on 5,000,000 at 2% = 100,000 per season.
+        double pending = BankMath.pendingInterest(5_000_000.0, T0, T0 + 2 * PERIOD, PERIOD,
+                FIRST_PERCENT, FIRST_LIMIT, SECOND_PERCENT, SECOND_TRANCHE, MAX_PER_PERIOD, 0);
+        assertEquals(200_000.0, pending, 0.0001);
+        // Half a season pending earns nothing yet.
+        double none = BankMath.pendingInterest(5_000_000.0, T0, T0 + PERIOD / 2, PERIOD,
+                FIRST_PERCENT, FIRST_LIMIT, SECOND_PERCENT, SECOND_TRANCHE, MAX_PER_PERIOD, 0);
         assertEquals(0.0, none, 0.0001);
     }
 
     @Test
     public void testAdvanceTimestampKeepsRemainderButDiscardsBeyondCap() {
         // 2 whole periods + 5 minutes: remainder (5 min) is preserved.
-        long after = BankMath.advanceInterestTimestamp(T0, T0 + 2 * PERIOD + 5L * 60L * 1000L, PERIOD, 48);
+        long after = BankMath.advanceInterestTimestamp(T0, T0 + 2 * PERIOD + 5L * 60L * 1000L, PERIOD, 0);
         assertEquals(T0 + 2 * PERIOD, after);
-        // Beyond the 48h cap the excess is discarded.
+        // Beyond an admin-set 48h cap the excess is discarded.
         long farFuture = T0 + 10L * 24L * 3600L * 1000L;
         assertEquals(farFuture, BankMath.advanceInterestTimestamp(T0, farFuture, PERIOD, 48));
+        // With no cap the far-future remainder is kept instead of discarded.
+        assertEquals(T0 + 7 * PERIOD, BankMath.advanceInterestTimestamp(T0, farFuture, PERIOD, 0));
         // Unknown start settles at now (no retroactive interest).
-        assertEquals(T0, BankMath.advanceInterestTimestamp(0, T0, PERIOD, 48));
+        assertEquals(T0, BankMath.advanceInterestTimestamp(0, T0, PERIOD, 0));
     }
 
     @Test

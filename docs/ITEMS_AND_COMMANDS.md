@@ -4,10 +4,12 @@
 
 Coins in the Bank are safe from void falls and earn interest over time:
 
-- **Rate:** +1% of the bank balance per 20 real minutes (`gameplay.bank-interest-percent`, `gameplay.bank-interest-period-minutes` in `config.yml`).
-- **Cap:** at most 25,000 coins per payout (`gameplay.bank-interest-max-coins`).
-- **Offline:** interest keeps counting while you are away, up to 48 hours (`gameplay.bank-max-interest-hours`) — the same offline cap pattern as minions. Time beyond the cap earns nothing.
+- **Rate (Hypixel Starter tier):** every **31 hours** (1860 real minutes = one 3-month season of 93 Minecraft days) the bank earns **2% on the first 10,000,000 bank coins plus 1% on the next 5,000,000**; coins above 15,000,000 in the bank add nothing (`gameplay.bank-interest-period-minutes`, `gameplay.bank-starter-first-percent`, `gameplay.bank-starter-first-limit-coins`, `gameplay.bank-starter-second-percent`, `gameplay.bank-starter-second-tranche-coins` in `config.yml`).
+- **Cap:** at most **250,000 coins per payout period** (`gameplay.bank-interest-max-coins-per-period`); several missed seasons pay that cap per season in one lump.
+- **Offline:** interest keeps counting while you are away with **no offline cap by default** (`gameplay.bank-max-interest-hours: 0`). Setting it above 0 caps older elapsed time like the old model.
 - **Payout:** interest is paid (and announced) on join, when you open the Bank GUI, and on `/coins balance` / `deposit` / `withdraw`. Partial periods keep their progress; nothing is double-paid after a restart.
+- **Config migration:** servers whose `config.yml` predates this model are migrated once on startup to the values above (`bank-interest-model: starter-v2` marker, old flat-rate keys removed), because a new jar's bundled defaults never overwrite an existing config file. After that one-time migration your edits to the `bank-interest-*` keys are kept.
+- **Known differences from Hypixel:** the 31-hour clock is anchored per island (first interest stamp), not to one server-wide season end; several elapsed seasons are paid lumped on the balance at check time as simple interest, so unpaid seasons do not compound; payout is lazy (on join/Bank/`/coins`) instead of at the exact season-end instant; and there is no bank-upgrade progression — every island uses Starter rates unless an admin retunes config.
 - **Moving coins:** Bank GUI buttons (All / 50% / 25%) or `/coins deposit|withdraw <amount|50%|all>`. Amounts always clamp to what the Purse/Bank actually holds.
 - **Migration:** islands saved before this system have no interest timestamp; their first load stamps "now", so old balances earn interest only from then on — never retroactively.
 

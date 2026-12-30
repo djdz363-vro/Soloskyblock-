@@ -47,6 +47,7 @@ public class SoloSkyblockPlugin extends JavaPlugin {
     public void onEnable() {
         instance = this;
         saveDefaultConfig();
+        migrateBankInterestConfig();
 
         getLogger().info("Enabling SoloSkyblock v" + getDescription().getVersion()
                 + " (NMS: " + (NmsUtil.getNmsVersion().isEmpty() ? "pure-bukkit" : NmsUtil.getNmsVersion()) + ")");
@@ -184,6 +185,38 @@ public class SoloSkyblockPlugin extends JavaPlugin {
     }
 
     /**
+     * One-time upgrade of the Personal Bank interest model in an existing
+     * server config.yml. Bundled defaults never overwrite a config file the
+     * server already has, so without this a jar update would keep paying the
+     * old flat 1% every 20 minutes forever. When the {@code starter-v2}
+     * marker is absent, replace the old flat-rate keys with the Hypixel
+     * Starter model (31-hour season payout: 2% on the first 10,000,000 bank
+     * coins, 1% on the next 5,000,000, max 250,000 per payout, no offline
+     * cap) and save. Servers already carrying the marker keep whatever
+     * values the owner edits afterwards.
+     */
+    private void migrateBankInterestConfig() {
+        if ("starter-v2".equals(getConfig().getString("gameplay.bank-interest-model", ""))) {
+            return;
+        }
+        getLogger().info("Migrating Personal Bank interest to the Hypixel Starter model "
+                + "(31h season payout, 2% first 10M + 1% next 5M, max 250,000 per payout). "
+                + "Old flat-rate keys in config.yml are replaced once; edit the bank-interest-* "
+                + "keys afterwards to retune.");
+        getConfig().set("gameplay.bank-interest-model", "starter-v2");
+        getConfig().set("gameplay.bank-interest-period-minutes", 1860);
+        getConfig().set("gameplay.bank-starter-first-percent", 2.0);
+        getConfig().set("gameplay.bank-starter-first-limit-coins", 10000000);
+        getConfig().set("gameplay.bank-starter-second-percent", 1.0);
+        getConfig().set("gameplay.bank-starter-second-tranche-coins", 5000000);
+        getConfig().set("gameplay.bank-interest-max-coins-per-period", 250000);
+        getConfig().set("gameplay.bank-max-interest-hours", 0);
+        getConfig().set("gameplay.bank-interest-percent", null);
+        getConfig().set("gameplay.bank-interest-max-coins", null);
+        saveConfig();
+    }
+
+    /**
      * Pays out any bank interest accrued since the island's last payout
      * (online or offline, capped by config) and stamps the payout time.
      * Safe to call on every bank interaction: with no whole period elapsed
@@ -193,18 +226,21 @@ public class SoloSkyblockPlugin extends JavaPlugin {
         if (island == null) {
             return 0.0;
         }
-        long periodMillis = Math.max(1L, getConfig().getLong("gameplay.bank-interest-period-minutes", 20L)) * 60L * 1000L;
-        double ratePercent = getConfig().getDouble("gameplay.bank-interest-percent", 1.0);
-        double capCoins = getConfig().getDouble("gameplay.bank-interest-max-coins", 25000.0);
-        int maxHours = getConfig().getInt("gameplay.bank-max-interest-hours", 48);
+        long periodMillis = Math.max(1L, getConfig().getLong("gameplay.bank-interest-period-minutes", BankMath.PERIOD_MINUTES)) * 60L * 1000L;
+        double firstPercent = getConfig().getDouble("gameplay.bank-starter-first-percent", BankMath.FIRST_TRANCHE_PERCENT);
+        double firstLimit = getConfig().getDouble("gameplay.bank-starter-first-limit-coins", BankMath.FIRST_TRANCHE_LIMIT_COINS);
+        double secondPercent = getConfig().getDouble("gameplay.bank-starter-second-percent", BankMath.SECOND_TRANCHE_PERCENT);
+        double secondTranche = getConfig().getDouble("gameplay.bank-starter-second-tranche-coins", BankMath.SECOND_TRANCHE_COINS);
+        double capPerPeriod = getConfig().getDouble("gameplay.bank-interest-max-coins-per-period", BankMath.MAX_INTEREST_PER_PERIOD);
+        int maxHours = getConfig().getInt("gameplay.bank-max-interest-hours", 0);
         long now = System.currentTimeMillis();
         long last = island.getBankLastInterestMillis();
         if (last <= 0) {
             island.setBankLastInterestMillis(now);
             return 0.0;
         }
-        double interest = BankMath.pendingInterest(island.getBankCoins(), last, now,
-                periodMillis, ratePercent, capCoins, maxHours);
+        double interest = BankMath.pendingInterest(island.getBankCoins(), last, now, periodMillis,
+                firstPercent, firstLimit, secondPercent, secondTranche, capPerPeriod, maxHours);
         island.setBankLastInterestMillis(BankMath.advanceInterestTimestamp(last, now, periodMillis, maxHours));
         if (interest > 0) {
             island.setBankCoins(island.getBankCoins() + interest);
