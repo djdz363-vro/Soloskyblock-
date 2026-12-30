@@ -3,7 +3,6 @@ package com.soloskyblock.gui;
 
 import com.soloskyblock.item.Rarity;
 import com.soloskyblock.island.IslandData;
-import org.bukkit.event.entity.EntityVelocityEvent;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import java.util.Collections;
@@ -38,6 +37,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
+import org.bukkit.scheduler.BukkitTask;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.Locale;
@@ -362,7 +362,18 @@ public class AdminGUI implements Listener {
         dummy.setRemoveWhenFarAway(false);dummy.setCanPickupItems(false);dummy.setMaxHealth(DUMMY_HEALTH);dummy.setHealth(DUMMY_HEALTH);
         dummy.addPotionEffect(new PotionEffect(PotionEffectType.SLOW,Integer.MAX_VALUE,255),true);
         dummy.addPotionEffect(new PotionEffect(PotionEffectType.JUMP,Integer.MAX_VALUE,200),true);
-        dummy.setMetadata(DUMMY_META,new org.bukkit.metadata.FixedMetadataValue(plugin,true));return true;
+        dummy.setMetadata(DUMMY_META,new org.bukkit.metadata.FixedMetadataValue(plugin,true));
+        final Zombie protectedDummy=dummy;
+        final BukkitTask[] velocityTask=new BukkitTask[1];
+        velocityTask[0]=Bukkit.getScheduler().runTaskTimer(plugin,new Runnable(){@Override public void run(){
+            if(!protectedDummy.isValid()||protectedDummy.isDead()){
+                if(velocityTask[0]!=null)velocityTask[0].cancel();
+                return;
+            }
+            protectedDummy.setVelocity(new Vector(0.0,0.0,0.0));
+            protectedDummy.setFallDistance(0.0f);
+        }},1L,1L);
+        return true;
     }
 
     private String dummyName(double hp){return ColorUtil.color("&cDamage Dummy &7["+(int)Math.ceil(hp)+" HP]");}
@@ -406,13 +417,6 @@ public class AdminGUI implements Listener {
                 if(entity instanceof Zombie)entity.setCustomName(dummyName(((Zombie)entity).getHealth()));
             }
         }},1L);
-    }
-
-    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
-    public void onDummyVelocity(EntityVelocityEvent event){
-        if(event.getEntity().hasMetadata(DUMMY_META)&&event.getVelocity().lengthSquared()>0.000001){
-            event.setCancelled(true);
-        }
     }
 
     @EventHandler(priority=EventPriority.HIGHEST)
