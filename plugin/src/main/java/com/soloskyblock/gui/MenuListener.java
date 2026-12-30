@@ -207,6 +207,10 @@ public class MenuListener implements Listener {
             return;
         }
         double amt = Math.min(Math.max(0.0, requested), island.getBankCoins());
+        if (amt > 0.0 && !Double.isFinite(island.getCoins() + amt)) {
+            player.sendMessage(ColorUtil.color("&cYour Purse cannot safely hold that many coins."));
+            return;
+        }
         if (amt <= 0) {
             return;
         }
