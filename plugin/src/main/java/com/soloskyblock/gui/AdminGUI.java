@@ -2,6 +2,7 @@ package com.soloskyblock.gui;
 
 
 import com.soloskyblock.item.Rarity;
+import com.soloskyblock.island.IslandData;
 import org.bukkit.event.entity.EntityVelocityEvent;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
