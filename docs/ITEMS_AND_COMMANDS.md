@@ -26,6 +26,13 @@ Use `/bank` to open the Personal Bank GUI from anywhere on the island server. Qu
 
 This implementation currently provides the Starter account only. It does not implement bank account upgrades, Museum interest bonuses, transaction history, co-op/personal bank separation, or Hypixel's remote-access unlock/cooldown rules. Each island has its own 31-hour timer instead of sharing one server-wide season boundary.
 
+## Death & Respawn Rules
+
+- Keep Inventory is enabled by default (`gameplay.keep-inventory: true`): the player's inventory is retained and death drops are cleared.
+- Instant respawn is enabled by default (`gameplay.instant-respawn: true`): the player is automatically respawned one server tick after the death event.
+- Both options can be independently disabled in `plugins/SoloSkyblock/config.yml`.
+- The existing island respawn location and Nether Star restoration continue to run through the normal respawn event.
+
 ## Weapons & Armor
 
 | Item ID | Name | Rarity | Ability / Stats |
