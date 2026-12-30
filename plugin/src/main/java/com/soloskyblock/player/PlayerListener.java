@@ -154,7 +154,7 @@ public class PlayerListener implements Listener {
 
         // Only a direct left/right click on the star opens the menu. Pressing Q or
         // attempting to move/swap the item simply gets blocked.
-        if (clickedStar && (event.getClick().isLeftClick() || event.getClick().isRightClick())) {
+        if (clickedStar && (event.getClick() == ClickType.LEFT || event.getClick() == ClickType.RIGHT)) {
             IslandData island = plugin.getIslandManager().getOrCreateIsland(player);
             com.soloskyblock.gui.SkyblockMenuGUI.open(plugin, player, island);
         }
