@@ -147,8 +147,17 @@ public class AdminCommand implements CommandExecutor {
         }
 
         IslandData data = plugin.getIslandManager().getOrCreateIsland(target);
+        double currentPurse = data.getCoins();
+        if (!Double.isFinite(currentPurse) || currentPurse < 0.0) {
+            sender.sendMessage(ColorUtil.color("&cThe target player's Purse balance is invalid."));
+            return true;
+        }
         if (action.equals("give") || action.equals("add")) {
-            data.addCoins(amount);
+            if (!Double.isFinite(currentPurse + amount)) {
+                sender.sendMessage(ColorUtil.color("&cThat amount would overflow the target player's Purse."));
+                return true;
+            }
+            data.setCoins(currentPurse + amount);
             sender.sendMessage(ColorUtil.color("&aAdded &6" + ColorUtil.formatCoins(amount)
                     + " coins &ato &f" + target.getName() + "&a."));
         } else if (action.equals("take") || action.equals("remove")) {
