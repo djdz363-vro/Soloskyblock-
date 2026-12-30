@@ -6,6 +6,7 @@ import com.soloskyblock.island.IslandData;
 import com.soloskyblock.item.ReforgeGUI;
 import com.soloskyblock.minion.MinionData;
 import com.soloskyblock.minion.MinionGUI;
+import com.soloskyblock.minion.MinionGUI;
 import com.soloskyblock.util.ColorUtil;
 import com.soloskyblock.util.NmsUtil;
 import org.bukkit.block.Biome;
@@ -67,7 +68,8 @@ public class MenuListener implements Listener {
                 || holder instanceof JerryGUI.JerryHolder
                 || holder instanceof ShopGUI.ShopHolder
                 || holder instanceof RecipeViewerGUI.RecipeHolder
-                || holder instanceof ReforgeGUI.ReforgeHolder) {
+                || holder instanceof ReforgeGUI.ReforgeHolder
+                || holder instanceof MinionGUI.MinionHolder) {
             // Menu inventories are display/action surfaces, never storage.
             event.setCancelled(true);
         }
