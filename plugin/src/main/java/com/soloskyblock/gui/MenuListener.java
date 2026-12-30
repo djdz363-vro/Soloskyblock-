@@ -14,6 +14,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 
@@ -56,6 +57,19 @@ public class MenuListener implements Listener {
             } else if (slot == ReforgeGUI.SLOT_CLOSE) {
                 player.closeInventory();
             }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onGuiDrag(InventoryDragEvent event) {
+        InventoryHolder holder = event.getInventory().getHolder();
+        if (holder instanceof SkyblockMenuGUI.MenuHolder
+                || holder instanceof JerryGUI.JerryHolder
+                || holder instanceof ShopGUI.ShopHolder
+                || holder instanceof RecipeViewerGUI.RecipeHolder
+                || holder instanceof ReforgeGUI.ReforgeHolder) {
+            // Menu inventories are display/action surfaces, never storage.
+            event.setCancelled(true);
         }
     }
 
