@@ -325,6 +325,44 @@ public class IslandManager {
         data.setJerryUuid(null);
     }
 
+    /**
+     * Keeps Jerry safe from environmental damage and returns him to his saved
+     * position if he falls below the island world's void threshold.
+     * Called periodically by the plugin's main-thread safety task.
+     */
+    public void recoverJerriesFromVoid() {
+        if (islandWorld == null) {
+            return;
+        }
+        for (Entity entity : islandWorld.getEntities()) {
+            if (!isJerry(entity)) {
+                continue;
+            }
+
+            IslandData ownerIsland = null;
+            UUID entityId = entity.getUniqueId();
+            for (IslandData candidate : islands.values()) {
+                if (entityId.equals(candidate.getJerryUuid())) {
+                    ownerIsland = candidate;
+                    break;
+                }
+            }
+            if (ownerIsland == null) {
+                ownerIsland = getIslandAt(entity.getLocation());
+            }
+
+            // Damage events are cancelled separately; clear fire and fall state as
+            // an additional safeguard against environmental effects.
+            entity.setFireTicks(0);
+            entity.setFallDistance(0.0f);
+
+            if (ownerIsland != null && entity.getLocation().getY() < voidY) {
+                entity.teleport(ownerIsland.getJerryLocation(islandWorld));
+                entity.setVelocity(new org.bukkit.util.Vector(0.0, 0.0, 0.0));
+            }
+        }
+    }
+
     public boolean isJerry(Entity entity) {
         if (entity == null) {
             return false;
