@@ -1,0 +1,227 @@
+SOLOSKYBLOCK — UNFIXED BUG BACKLOG
+=================================
+
+Last updated: 2026-12-31
+Repository: https://github.com/djdz363-vro/Soloskyblock-
+Tracking branch: wabi-test
+Scope: Open bugs and unresolved gameplay issues known from Buffy testing and direct playtesting.
+
+IMPORTANT BRANCH / VERIFICATION NOTES
+-------------------------------------
+- This backlog is maintained on wabi-test. Do not use it as evidence that a bug
+  has already been reproduced on wabi-test.
+- Buffy's report below tested main commit 3885f5f744ac5ccdaefa0ea0ee38d479f2763fa2
+  (PaperSpigot 1.8.8 build 445, Java 8, SoloSkyblock 1.0.0).
+- Buffy findings marked "confirmed in game" were confirmed against that main
+  build. They still need verification against the current wabi-test code.
+- Code-review findings are not confirmed runtime bugs until reproduced.
+- Direct playtest findings are user-reported observations; retest them on the
+  current wabi-test build before closing or changing their status.
+- No fixes are included in this file. This is a tracking document only.
+
+A. BUFFY TEST FINDINGS
+----------------------
+
+BUFFY-BUG-001 — Failed AOTE / Hyperion teleport still consumes mana and applies effects
+Priority: HIGH
+Status: Confirmed in game on main commit 3885f5f; not yet rechecked on wabi-test.
+Affected abilities: Aspect of the End (AOTE), Hyperion.
+Reported behavior:
+  When the teleport path is blocked, the plugin displays "There are blocks in
+  the way!" and the player does not move, but mana is still consumed. The
+  ability cooldown and visual/status effects are also applied. Buffy's test
+  observed AOTE consuming 50 mana and Hyperion consuming 150 mana.
+Likely location:
+  plugin/src/main/java/com/soloskyblock/item/ItemAbilityListener.java
+Cause reported by Buffy:
+  useAote() and useHyperion() consume mana and/or apply cooldown before
+  findSafeTeleport() has established that a valid destination exists.
+  findSafeTeleport() returns the starting location when blocked, and execution
+  continues as though the teleport succeeded.
+Expected:
+  If no valid movement/teleport occurs, do not consume mana, start cooldown,
+  or show ability effects.
+Suggested fix:
+  Resolve and validate the safe destination first. If the path is blocked and
+  the destination is effectively the starting position, abort before mana
+  consumption, cooldown, sound, particles, action bar, healing, or damage.
+Retest:
+  Test both abilities in blocked and open directions. Verify position, mana,
+  cooldown, action bar, particles, sound, healing, and area damage.
+
+BUFFY-BUG-002 — Shop drops the full purchase stack instead of only overflow
+Priority: HIGH
+Status: Confirmed in game on main commit 3885f5f; not yet rechecked on wabi-test.
+Affected command: /shop
+Likely location:
+  plugin/src/main/java/com/soloskyblock/gui/ShopGUI.java
+Reported reproduction:
+  Fill all 36 inventory slots: 35 stacks of 64 dirt and one stack of 63
+  cobblestone. Buy the 64-cobblestone offer for 32 coins.
+Actual behavior:
+  One cobblestone fills the partial stack and the code drops the entire
+  64-item purchase stack, resulting in more than 64 items for one purchase.
+Cause reported by Buffy:
+  buy() calls player.getInventory().addItem(toGive), but when the returned
+  overflow map is non-empty it drops toGive rather than the leftover stack(s).
+Expected:
+  The player receives exactly the purchased quantity across inventory and
+  ground drops, and pays once.
+Suggested fix:
+  Drop only the ItemStack values returned in the overflow map.
+Retest:
+  Test a completely full inventory, a partial matching stack, and a purchase
+  that fits completely. Check total item count and purse balance.
+
+BUFFY-BUG-003 — Admin give commands may duplicate items on inventory overflow
+Priority: MEDIUM
+Status: Found by code review only; not reproduced in game.
+Affected commands: /sbitem and /minion
+Likely location:
+  plugin/src/main/java/com/soloskyblock/command/AdminCommand.java
+Reported cause:
+  AdminCommand.giveOrDrop() reportedly drops the original full stack after
+  addItem(stack) has already inserted the fitting portion.
+Expected:
+  The total number of items received must equal the amount requested.
+Suggested fix:
+  Drop only the leftover ItemStack values returned by addItem().
+Retest:
+  Reproduce with an almost-full inventory and a partially matching stack for
+  both /sbitem and /minion. Do not treat this as confirmed until tested.
+
+BUFFY-BUG-004 — Minion progress may be lost after a chunk unloads and reloads
+Priority: MEDIUM
+Status: Found by code review only; not tested in game.
+Affected system: Minion production / elapsed-time tracking.
+Likely location:
+  plugin/src/main/java/com/soloskyblock/minion/MinionManager.java
+Reported cause:
+  tickAll() skips a minion while its chunk is unloaded without updating
+  lastTickMillis. When the chunk loads again, only one action is performed
+  and lastTickMillis is reset to now, losing the remaining elapsed time.
+Expected:
+  Elapsed time should be accounted for up to the configured offline cap when
+  the minion becomes active again.
+Suggested fix:
+  Apply the offline-progress calculation (including the configured cap) when
+  a minion's chunk becomes active again, then update lastTickMillis.
+Retest:
+  Compare production before unload, while unloaded, and after reload. Check
+  the cap and ensure time is not counted twice.
+
+B. DIRECT PLAYTEST FINDINGS
+---------------------------
+
+PLAYTEST-BUG-001 — Island restart ejects chest contents onto the ground
+Priority: HIGH
+Status: User-reported; requires a fresh reproduction on wabi-test.
+Affected system: Island reset/restart and chest persistence.
+Reported behavior:
+  After an island restart, chests break and their contents are ejected onto
+  the ground. The items were not necessarily deleted; they appeared as
+  dropped item entities.
+Expected:
+  Chest contents should follow the intended island reset/persistence rules.
+  A restart must not unexpectedly break chests or spill stored items.
+Investigation:
+  Determine whether the reset process removes/replaces chest blocks before
+  safely handling their inventories, and whether dropped items are duplicated
+  or lost. Record the exact expected reset behavior before changing it.
+Retest:
+  Put identifiable items in multiple chests, restart the island, and inspect
+  chest blocks, contents, ground entities, and persistence after another
+  relog/restart. Do not assume the issue is fixed until this passes.
+
+PLAYTEST-BUG-002 — Aspect of the Void has the wrong item type
+Priority: MEDIUM
+Status: User-reported; requires verification on wabi-test.
+Affected item: Aspect of the Void (AOTV).
+Reported behavior:
+  AOTV appears as a sword.
+Expected:
+  AOTV should be a shovel.
+Investigation:
+  Check the registered item material and the item creation/display paths so
+  the correct type is used consistently in inventory and menus.
+
+PLAYTEST-BUG-003 — Aspect of the Void teleport lore is incorrect
+Priority: MEDIUM
+Status: User-reported; requires verification on wabi-test.
+Affected item: Aspect of the Void (AOTV).
+Reported behavior:
+  Instead of replacing the teleport description with the intended nine-block
+  teleport text, the item displays an extra line resembling
+  "1 out of 4 Transmission Tuners".
+Expected:
+  The lore should describe teleporting 9 blocks ahead. Transmission Tuner
+  progress/text belongs to a future feature and should not appear yet.
+Investigation:
+  Check lore construction and ensure future Transmission Tuner placeholder
+  text is not appended to the current AOTV description.
+
+PLAYTEST-BUG-004 — Soulflow is not being consumed / hidden as intended
+Priority: MEDIUM
+Status: User-reported; requires verification on wabi-test.
+Affected item/system: Soulflow.
+Reported behavior:
+  Soulflow is not being consumed as intended and is not hidden after use.
+Expected:
+  Soulflow should be consumed by the intended ability/system and hidden as
+  specified by the current item behavior.
+Investigation:
+  Verify the consumption trigger, amount removed, inventory/display behavior,
+  and whether the correct Soulflow item is being recognized. Confirm the
+  intended trigger against the current design before changing implementation.
+
+C. PRE-EXISTING ISSUE REQUIRING A BETTER REPRODUCTION
+----------------------------------------------------
+
+OPEN-ISSUE-001 — Hyperion teleport targeting / through-block behavior
+Priority: MEDIUM
+Status: Previously reported separately; exact reproduction details need to
+be reconfirmed and written down.
+Note:
+  Keep this separate from BUFFY-BUG-001. BUFFY-BUG-001 concerns mana,
+  cooldown, and effects being applied after a failed/blocked teleport. This
+  pre-existing issue concerns Hyperion's teleport destination/path behavior.
+Next step:
+  Reproduce the targeting problem and record the starting position, viewing
+  direction, obstruction geometry, expected destination, and actual
+  destination. Do not merge the two issues into one bug.
+
+D. TEST NOTES THAT ARE NOT OPEN BUGS
+------------------------------------
+
+- Minion interaction initially failed because an old minion overlapped the
+  newly placed minion. Removing the old minion restored interaction and the
+  minion cycle. Treat this as a test setup/overlap condition, not a confirmed
+  plugin bug unless it can be reproduced without overlapping minions.
+- The user reported that AOTE works in normal use. This does not close
+  BUFFY-BUG-001: blocked-path AOTE use still needs the separate cost/effect
+  test described above.
+- Buffy could not test minion GUI interaction through entity interaction.
+  This is untested, not a confirmed bug.
+- Multi-player island access/permissions were not tested by Buffy.
+- Successful open-direction AOTE/Hyperion teleport paths were not both
+  verified by Buffy. The user's AOTE test is a separate positive observation.
+
+E. FIX / VERIFICATION WORKFLOW
+------------------------------
+
+1. Work only on the active development branch, wabi-test. Never modify or
+   merge into main without explicit approval.
+2. Before fixing a report from main, inspect the corresponding current
+   wabi-test implementation. The reported code path may already differ.
+3. Fix one bug at a time and preserve unrelated behavior.
+4. Reproduce the bug before changing code whenever possible.
+5. After each fix, build and run the relevant in-game regression tests.
+6. Update docs/FEATURE_INDEX.md for every feature addition, change, or
+   removal, including relevant behavior, source paths, and testing status.
+7. Update this file when a bug is reproduced, fixed, retested, deferred, or
+   found to be a duplicate/not a bug. Do not mark an issue fixed based only
+   on a successful build or source review.
+8. Do not add features during the feature freeze. This backlog is for fixing
+   existing behavior and documenting test coverage only.
+
+END OF BACKLOG
