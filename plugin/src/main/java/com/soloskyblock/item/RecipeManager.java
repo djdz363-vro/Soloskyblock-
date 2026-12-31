@@ -253,12 +253,15 @@ public class RecipeManager implements Listener {
 
         // Record minion craft bonus slot if applicable
         if (event.getWhoClicked() instanceof Player) {
+            Player p = (Player) event.getWhoClicked();
             String minionType = ItemTagUtil.getTag(matched.result, "minion_type");
             if (minionType != null) {
-                Player p = (Player) event.getWhoClicked();
                 if (plugin.getIslandManager().getIsland(p.getUniqueId()) != null) {
                     plugin.getIslandManager().getIsland(p.getUniqueId()).recordCraftedMinion(minionType, 1);
                 }
+            }
+            if (plugin.getProgressionManager() != null) {
+                plugin.getProgressionManager().recordCraft(p, matched.result.clone(), matched.key);
             }
             // Refresh preview
             CustomRecipe next = findMatching(matrix);
@@ -308,11 +311,19 @@ public class RecipeManager implements Listener {
         public final String name;
         public final ItemStack result;
         public final Ingredient[] grid;
+        /** Recipe book key, derived from the result item's sb_id (matches RecipeCatalog). */
+        public final String key;
 
         public CustomRecipe(String name, ItemStack result, Ingredient[] grid) {
             this.name = name;
             this.result = result;
             this.grid = grid;
+            String sbId = ItemTagUtil.getSkyblockId(result);
+            String derived = sbId;
+            if (derived == null) {
+                derived = result.getType().name().toLowerCase();
+            }
+            this.key = com.soloskyblock.progression.RecipeCatalog.isTracked(derived) ? derived.toLowerCase() : null;
         }
 
         public boolean matches(ItemStack[] matrix) {

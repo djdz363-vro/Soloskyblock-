@@ -5,6 +5,8 @@ import com.soloskyblock.island.IslandData;
 import com.soloskyblock.item.ReforgeGUI;
 import com.soloskyblock.minion.MinionData;
 import com.soloskyblock.minion.MinionGUI;
+import com.soloskyblock.progression.SkillType;
+import com.soloskyblock.progression.WarpCatalog;
 import com.soloskyblock.util.ColorUtil;
 import com.soloskyblock.util.NmsUtil;
 import org.bukkit.block.Biome;
@@ -13,6 +15,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 
@@ -55,6 +58,30 @@ public class MenuListener implements Listener {
             } else if (slot == ReforgeGUI.SLOT_CLOSE) {
                 player.closeInventory();
             }
+        } else if (holder instanceof ProgressionHolder) {
+            ProgressionHolder ph = (ProgressionHolder) holder;
+            if (ph.getScreen() == ProgressionHolder.Screen.STORAGE_PAGE) {
+                // Storage slots 0-44 are real; the bottom navigation row is locked.
+                if (slot >= 45 && slot < 54) {
+                    event.setCancelled(true);
+                }
+            } else {
+                event.setCancelled(true);
+            }
+            if (ph.getScreen() != ProgressionHolder.Screen.STORAGE_PAGE || (slot >= 45 && slot < 54)) {
+                ProgressionMenuGUI.handleClick(plugin, player, ph, slot);
+            }
+        }
+    }
+
+    @EventHandler
+    public void onClose(InventoryCloseEvent event) {
+        InventoryHolder holder = event.getInventory().getHolder();
+        if (holder instanceof ProgressionHolder
+                && ((ProgressionHolder) holder).getScreen() == ProgressionHolder.Screen.STORAGE_PAGE
+                && event.getPlayer() instanceof Player) {
+            StorageGUI.saveOpenPage(plugin, (Player) event.getPlayer(),
+                    (ProgressionHolder) holder, event.getInventory());
         }
     }
 
@@ -65,29 +92,61 @@ public class MenuListener implements Listener {
         }
         switch (holder.getType()) {
             case MAIN:
-                if (slot == 20) {
-                    SkyblockMenuGUI.openMinionList(plugin, player, island);
+                if (slot == 19) {
+                    SkillsGUI.open(plugin, player);
+                } else if (slot == 20) {
+                    CollectionGUI.open(plugin, player);
                 } else if (slot == 21) {
-                    RecipeViewerGUI.open(plugin, player, 0);
+                    RecipeBookGUI.open(plugin, player);
                 } else if (slot == 22) {
-                    SkyblockMenuGUI.openBank(plugin, player, island);
+                    ProgressionMenuGUI.openLeveling(plugin, player);
                 } else if (slot == 23) {
-                    ShopGUI.open(plugin, player);
+                    ProgressionMenuGUI.openQuests(plugin, player);
                 } else if (slot == 24) {
-                    ReforgeGUI.open(plugin, player);
+                    ProgressionMenuGUI.openCalendar(plugin, player);
+                } else if (slot == 25) {
+                    StorageGUI.openMenu(plugin, player);
+                } else if (slot == 29) {
+                    ProgressionMenuGUI.openBags(plugin, player);
                 } else if (slot == 30) {
-                    SkyblockMenuGUI.openSettings(plugin, player, island);
+                    ProgressionMenuGUI.openPets(plugin, player);
                 } else if (slot == 31) {
                     player.openWorkbench(null, true);
                 } else if (slot == 32) {
-                    JerryGUI.open(plugin, player, island);
-                } else if (slot == 39) {
-                    player.closeInventory();
-                    plugin.getIslandManager().teleportHome(player);
-                } else if (slot == 41) {
-                    SkyblockMenuGUI.openResetConfirm(player, island);
+                    if (plugin.getProgressionManager().getData(player).getSkyblockLevel() >= 5) {
+                        player.sendMessage(ColorUtil.color("&eWardrobe is not available yet in this phase."));
+                    } else {
+                        player.sendMessage(ColorUtil.color("&cWardrobe requires SkyBlock level 5!"));
+                        NmsUtil.playSoundSafe(player, "NOTE_BASS", 0.8f, 0.7f);
+                    }
+                } else if (slot == 33) {
+                    SkyblockMenuGUI.openBank(plugin, player, island);
+                } else if (slot == 38) {
+                    player.sendMessage(ColorUtil.color("&cJerry's Workshop is a limited-time event and is not active on this server."));
+                    NmsUtil.playSoundSafe(player, "NOTE_BASS", 0.8f, 0.7f);
+                } else if (slot == 47) {
+                    ProgressionMenuGUI.openFastTravel(plugin, player);
+                } else if (slot == 48) {
+                    ProgressionMenuGUI.openProfiles(plugin, player);
                 } else if (slot == 49) {
                     player.closeInventory();
+                } else if (slot == 50) {
+                    ProgressionMenuGUI.openSettings(plugin, player);
+                } else if (slot == 10) {
+                    SkyblockMenuGUI.openMinionList(plugin, player, island);
+                } else if (slot == 11) {
+                    ShopGUI.open(plugin, player);
+                } else if (slot == 12) {
+                    ReforgeGUI.open(plugin, player);
+                } else if (slot == 15) {
+                    JerryGUI.open(plugin, player, island);
+                } else if (slot == 16) {
+                    player.closeInventory();
+                    plugin.getIslandManager().teleportHome(player);
+                } else if (slot == 26) {
+                    SkyblockMenuGUI.openResetConfirm(player, island);
+                } else if (slot == 45) {
+                    SkyblockMenuGUI.openSettings(plugin, player, island);
                 }
                 break;
 

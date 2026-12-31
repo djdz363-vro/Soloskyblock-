@@ -58,6 +58,12 @@ public class TabCompleters implements TabCompleter {
             }
         } else if (name.equals("coins") && args.length == 1) {
             return filter(COINS_SUBS, args[0]);
+        } else if (name.equals("warp") && args.length == 1) {
+            List<String> warps = new ArrayList<String>();
+            for (com.soloskyblock.progression.WarpCatalog.Warp warp : com.soloskyblock.progression.WarpCatalog.getAll()) {
+                warps.add(warp.getCommandName());
+            }
+            return filter(warps, args[0]);
         }
         return Collections.emptyList();
     }

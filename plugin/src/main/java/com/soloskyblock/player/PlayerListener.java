@@ -35,6 +35,7 @@ public class PlayerListener implements Listener {
     public void onJoin(PlayerJoinEvent event) {
         final Player player = event.getPlayer();
         plugin.getPlayerManager().giveSkyblockMenuStar(player);
+        plugin.getProgressionManager().getData(player);
 
         boolean autoCreate = plugin.getConfig().getBoolean("gameplay.auto-create-on-join", true);
         if (autoCreate) {
@@ -61,6 +62,8 @@ public class PlayerListener implements Listener {
         plugin.getPlayerManager().clearPlayer(event.getPlayer().getUniqueId());
         plugin.getIslandManager().save();
         plugin.getMinionManager().save();
+        plugin.getProgressionManager().save();
+        plugin.getStorageManager().save();
     }
 
     @EventHandler

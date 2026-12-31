@@ -55,12 +55,43 @@ Drop the JAR into your 1.8.8/1.8.9 server's `plugins/` folder and start the serv
 | `/is border` | Show island boundary particles |
 | `/is info` | Display island info, coordinates, biome, minions, and coins |
 | `/is reset` | Reset your Private Island (with confirmation GUI) |
-| `/sb` (`/sbmenu`, `/menu`) | Open the Skyblock Menu |
+| `/sb` (`/sbmenu`, `/menu`) | Open the 54-slot Skyblock Menu |
 | `/craft` | Open a portable 3×3 crafting table |
 | `/shop` | Open the Island Merchant (buy supplies/items & sell resources) |
 | `/reforge` | Open the Blacksmith Reforge GUI |
+| `/skills [skill]` | Open the Your Skills menu (12 skills) |
+| `/collection` (`/collections`) | Open the Collections menu (77 items, 6 categories) |
+| `/recipes` (`/recipebook`) | Open the Recipe Book with real recipe-unlock progress |
+| `/warp [name]` (`/warps`) | Open Fast Travel or warp (`/warp is` teleports to your island) |
+| `/storage` (`/enderchest`, `/ec`) | Open the global Ender Chest (pages 1-3 working) |
+| `/bags` | Open Your Bags menu |
+| `/pets` | Open the Pets menu |
+| `/profiles` | Open Profile Management |
+| `/viewsettings` (`/settings`) | Open Skyblock Settings |
+| `/quests` (`/questlog`) | Open the Quest Log |
 | `/coins [balance\|give\|take\|set]` | View or manage purse/bank coins |
 | `/sbitem <id> [amount] [player]` | Give a custom Skyblock item *(admin)* |
 | `/minion <type> [tier] [player]` | Give a working Minion item *(admin)* |
+
+## Phase 1 Progression Systems (Fakepixel-style)
+
+- **Skyblock Menu layout** — upgraded to the observed 54-slot Fakepixel layout. Slot 13 shows all 22 profile stats, slots 19-33 and 47-50 hold the new menus, and the existing Minions, Island Merchant, Blacksmith Reforge, Jerry, Teleport, Reset and Island Settings buttons stay in slots 10, 11, 12, 15, 16, 26 and 45.
+- **Skills (12)** — Farming, Mining, Combat, Foraging, Fishing, Enchanting, Alchemy, Runecrafting, Social, Carpentry, Dungeoneering, Taming. XP is stored per player in `data/progression.yml`. Level `L -> L+1` needs `base * (L + 1)^2` XP (`base = 50`, so Level 0 → 1 needs 50 XP); the base and rewards are configurable under `progression:` in `config.yml`.
+  - Active XP hooks: crops (Farming), stone/ores (Mining), logs (Foraging), hostile mob kills (Combat), fishing catches (Fishing), crafting (Carpentry).
+  - Skills without a gameplay source yet (Enchanting, Alchemy, Runecrafting, Social, Dungeoneering, Taming) start at 0 and are marked "XP hook: not available yet in this phase".
+- **Collections (77 items in 6 categories)** — Farming 20, Mining 22, Combat 11, Foraging 6, Fishing 11, Boss 7. Item counts come from pickups, crafting results and minion collection. Tiers unlock at 10, 25, 50, 100, 200, 500, 1,000, 2,500 and 5,000 items. Boss entries are placeholders (no boss system yet).
+- **Recipe Book** — keeps the existing recipe viewer. Tracks unlocks for the project's 32 real recipes (23 custom stacked recipes + 9 vanilla crafting recipes) when you craft them. The Fakepixel category counts (162/234/87/81/40/21/136/39/24) are shown only as reference targets; Trades is marked as not available yet.
+- **SkyBlock Leveling (Classic Mode)** — XP from skill level-ups (+5), collection tier-ups (+4) and quest completion. Level `L` needs `100 * L^2` total XP.
+- **Quest Log** — Skyblock Basics (break a log, craft a workbench, craft a wood pickaxe, talk to Jerry), First Harvest (10 crops), Mining Starter (10 stone/ore blocks), Minion Helper (collect 10 items from a minion). Rewards grant SkyBlock XP and coins once.
+- **Calendar and Events** — deterministic 20-minute SkyBlock day. At install time the clock reads Early Autumn 20th, 1:30pm with Farming Contest as the next event. Also shown on the scoreboard.
+- **Fast Travel** — all 13 scanned warps are listed. Only Private Island (`/warp is`) has a real destination; all other warps report that they are not available on this server yet.
+- **Storage** — working per-player Ender Chest with 3 unlocked pages (45 slots each) saved in `data/storage.yml`. Pages 4-6 and Backpacks are clearly marked as locked / not available in this phase.
+- **Bags** — Sack of Sacks, Fishing Bag, Potion Bag, Quiver, Accessory Bag (locked behind real collection tiers) and Time Pocket (not released). Bag storage itself is a placeholder in this phase.
+- **Pets** — empty pet list, Pet Score 0 with the scanned reward tiers, plus stored Convert and Hide toggles. No fake pets.
+- **Profiles** — shows the current profile, playtime and stats. Extra profiles and locked slots are marked as not available in this phase.
+- **Settings** — Personal Settings (persistent scoreboard, action bar, hide pets, convert pet, paper icons toggles), Island Management, and Island Settings (existing GUI).
+- **Persistence** — `plugins/SoloSkyblock/data/progression.yml` and `plugins/SoloSkyblock/data/storage.yml` use the same YAML style as islands and minions.
+
+Known placeholders in this phase: Wardrobe storage, Jerry's Workshop event warp, Personal Bank collection requirement (bank stays open), Bags storage, Pets, extra Profiles, Trades, Island Browser, Backpacks, boss collections, and the 6 skills without XP hooks.
 
 See [docs/ITEMS_AND_COMMANDS.md](docs/ITEMS_AND_COMMANDS.md) for the full list of item IDs and minion types.

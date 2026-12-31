@@ -44,6 +44,25 @@
 | `enchanted_oak_wood` | Enchanted Oak Wood | 160× Oak Wood |
 | `enchanted_hay_bale` | Enchanted Hay Bale | 160× Wheat |
 
+## Phase 1 Commands & Systems
+
+| Command | Description |
+| --- | --- |
+| `/skills [skill]` | Skills menu / skill detail |
+| `/collection` | Collections menu (77 items, 6 categories) |
+| `/recipes` | Recipe Book with real unlock tracking (32 project recipes) |
+| `/warp [name]` | Fast Travel menu or warp (`is` works; others not available yet) |
+| `/storage` | Global Ender Chest, pages 1-3 |
+| `/bags` | Bags menu (collection requirements) |
+| `/pets` | Pets menu (empty list, score 0, toggles) |
+| `/profiles` | Profile Management |
+| `/viewsettings` | Settings (Personal, Island Management, Island Settings) |
+| `/quests` | Quest Log |
+
+Data files: `data/progression.yml` (skills, collections, recipe unlocks, SkyBlock XP, quests, settings) and `data/storage.yml` (Ender Chest pages).
+
+Placeholders (clearly marked in-game): Wardrobe, Jerry's Workshop warp, Bags storage, Pets, extra Profiles, Trades, Island Browser, Backpacks, boss collections, and XP hooks for Enchanting, Alchemy, Runecrafting, Social, Dungeoneering and Taming.
+
 ## Minion Types (`/minion <type> [1-11]`)
 
 - `COBBLESTONE`

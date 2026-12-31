@@ -39,6 +39,46 @@ commands:
     description: View or manage Skyblock coins.
     aliases: [purse, balance, bal]
     usage: /<command> [balance|give|take|set] [amount] [player]
+  skills:
+    description: Open the Your Skills menu (or view one skill).
+    aliases: [skill]
+    usage: /<command> [skill]
+  collection:
+    description: Open the Collections menu.
+    aliases: [collections]
+    usage: /<command>
+  recipes:
+    description: Open the Recipe Book menu.
+    aliases: [recipebook]
+    usage: /<command>
+  warp:
+    description: Open Fast Travel or warp to a destination.
+    aliases: [warps]
+    usage: /<command> [hub|dungeon_hub|is|barn|park|gold|dwarven|hollows|spider|deep|end|garden|nether]
+  storage:
+    description: Open your global Storage / Ender Chest.
+    aliases: [enderchest, ec]
+    usage: /<command>
+  bags:
+    description: Open Your Bags menu.
+    aliases: [bag]
+    usage: /<command>
+  pets:
+    description: Open the Pets menu.
+    aliases: [pet]
+    usage: /<command>
+  profiles:
+    description: Open Profile Management.
+    aliases: [profile]
+    usage: /<command>
+  viewsettings:
+    description: Open Skyblock Settings.
+    aliases: [settings, sbsettings]
+    usage: /<command>
+  quests:
+    description: Open the Quest Log.
+    aliases: [quest, questlog]
+    usage: /<command>
 
 permissions:
   soloskyblock.player:

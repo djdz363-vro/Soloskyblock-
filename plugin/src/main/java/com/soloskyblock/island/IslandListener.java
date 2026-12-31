@@ -221,6 +221,9 @@ public class IslandListener implements Listener {
             return;
         }
         NmsUtil.playSoundSafe(player, "VILLAGER_IDLE", 1.0f, 1.0f);
+        if (plugin.getProgressionManager() != null) {
+            plugin.getProgressionManager().advanceQuest(player, "skyblock_basics", "talk_jerry", 1);
+        }
         JerryGUI.open(plugin, player, island);
     }
 

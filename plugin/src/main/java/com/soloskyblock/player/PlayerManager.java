@@ -63,6 +63,7 @@ public class PlayerManager {
 
         for (Player player : Bukkit.getOnlinePlayers()) {
             UUID uuid = player.getUniqueId();
+            com.soloskyblock.progression.SkyblockPlayerData pdata = plugin.getProgressionManager().getData(player);
             int bonusSpeed = getActiveSpeedBonus(uuid, now);
             PlayerStats stats = PlayerStats.compute(player, plugin.getItemRegistry(), bonusSpeed);
 
@@ -78,7 +79,7 @@ public class PlayerManager {
             mana = Math.min(maxMana, mana + Math.max(1.0, maxMana * 0.01));
             manaMap.put(uuid, mana);
 
-            if (doActionBar) {
+            if (doActionBar && pdata.isActionBarEnabled()) {
                 int displayHp = (int) Math.round((player.getHealth() / Math.max(1.0, player.getMaxHealth())) * stats.health);
                 int displayMaxHp = stats.health;
                 String middle;
@@ -94,7 +95,7 @@ public class PlayerManager {
             }
 
             // Refresh scoreboard every 1 second
-            if (doScoreboard && (tickCounter % 2 == 0)) {
+            if (doScoreboard && pdata.isScoreboardEnabled() && (tickCounter % 2 == 0)) {
                 updateScoreboard(player);
             }
         }
@@ -126,14 +127,19 @@ public class PlayerManager {
             board.resetScores(entry);
         }
 
-        String dateStr = getSkyblockDate(player);
-        String timeStr = getSkyblockTime(player);
+        long now = System.currentTimeMillis();
+        com.soloskyblock.progression.CalendarMath.SkyblockDate sbDate =
+                com.soloskyblock.progression.CalendarMath.dateAt(now);
+        String dateStr = sbDate.formatDate();
+        String timeStr = sbDate.formatTime();
+        com.soloskyblock.progression.SkyblockPlayerData pdata = plugin.getProgressionManager().getData(player);
+        String objective = plugin.getProgressionManager().getCurrentObjectiveText(pdata);
         int placed = plugin.getMinionManager().getMinionsByOwner(player.getUniqueId()).size();
         int maxSlots = plugin.getMinionManager().getMaxMinionSlots(player.getUniqueId());
 
         List<String> lines = new ArrayList<String>();
         lines.add("&7" + dateStr);
-        lines.add("&7" + timeStr);
+        lines.add(timeStr);
         lines.add("&7 \u23E3 &aYour Island");
         lines.add(" ");
         lines.add("&fPurse: &6" + ColorUtil.formatCoins(island.getCoins()));
@@ -143,8 +149,7 @@ public class PlayerManager {
         lines.add("  ");
         lines.add("&fMinions: &e" + placed + "&7/&e" + maxSlots);
         lines.add("&fObjective");
-        lines.add("&eBuild & grow your");
-        lines.add("&ePrivate Island!");
+        lines.add("&e" + objective);
         lines.add("   ");
         lines.add("&eSoloSkyblock");
 

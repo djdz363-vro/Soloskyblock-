@@ -3,6 +3,7 @@ package com.soloskyblock.gui;
 import com.soloskyblock.SoloSkyblockPlugin;
 import com.soloskyblock.item.RecipeManager;
 import com.soloskyblock.item.SkyblockItem;
+import com.soloskyblock.progression.RecipeCatalog;
 import com.soloskyblock.util.ColorUtil;
 import com.soloskyblock.util.ItemBuilder;
 import org.bukkit.Bukkit;
@@ -56,6 +57,19 @@ public final class RecipeViewerGUI {
                 inv.setItem(GRID_SLOTS[i], new ItemStack(ing.material, Math.min(64, ing.amount), (short) ing.data));
             }
         }
+
+        // Recipe info + unlock state (counts only the project's real recipes)
+        RecipeCatalog.RecipeDef def = recipe.key == null ? null : RecipeCatalog.getByKey(recipe.key);
+        boolean unlocked = recipe.key != null && plugin.getProgressionManager().isRecipeUnlocked(player, recipe.key);
+        inv.setItem(4, new ItemBuilder(Material.BOOK, 1)
+                .name("&a" + recipe.name)
+                .lore(
+                        "&7Category: &f" + (def == null ? "Uncategorized" : def.getCategory().getDisplayName()),
+                        "&7Recipe Book: " + (unlocked ? "&aUnlocked" : "&cNot unlocked yet"),
+                        "",
+                        "&7Craft this recipe once to unlock it."
+                )
+                .build());
 
         // Crafting arrow / icon and result
         inv.setItem(22, new ItemBuilder(Material.WORKBENCH, 1).name("&e\u279C Crafts Into").build());

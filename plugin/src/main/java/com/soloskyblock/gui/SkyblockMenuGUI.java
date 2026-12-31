@@ -36,10 +36,11 @@ public final class SkyblockMenuGUI {
         }
 
         PlayerStats stats = plugin.getPlayerManager().getStats(player);
+        com.soloskyblock.progression.SkyblockPlayerData data = plugin.getProgressionManager().getData(player);
         int placed = plugin.getMinionManager().getMinionsByOwner(player.getUniqueId()).size();
         int maxSlots = plugin.getMinionManager().getMaxMinionSlots(player.getUniqueId());
 
-        // Profile skull
+        // 13 - Profile skull with all 22 scanned stats
         inv.setItem(13, new ItemBuilder(Material.SKULL_ITEM, 1, 3)
                 .skullOwner(player.getName())
                 .name("&aYour Skyblock Profile")
@@ -51,14 +52,278 @@ public final class SkyblockMenuGUI {
                         "&9\u2623 Crit Chance &f" + stats.critChance + "%",
                         "&9\u2620 Crit Damage &f" + stats.critDamage + "%",
                         "&b\u270E Intelligence &f" + stats.intelligence,
+                        "&c\u2694 Bonus Attack Speed &f" + stats.bonusAttackSpeed + "%",
+                        "&6\u2E15 Mining Speed &f" + stats.miningSpeed,
+                        "&3\u1D11 Sea Creature Chance &f" + stats.seaCreatureChance + "%",
+                        "&d\u272F Magic Find &f" + stats.magicFind + "%",
+                        "&a\u2663 Pet Luck &f" + stats.petLuck,
+                        "&f\u2742 True Defense &f" + stats.trueDefense,
+                        "&c// Ferocity &f" + stats.ferocity + "%",
+                        "&c\u2763 Vitality &f" + stats.vitality,
+                        "&d\u2604 Mending &f" + stats.mending,
+                        "&b\u0E51 Ability Damage &f" + stats.abilityDamage + "%",
+                        "&6\u2618 Mining Fortune &f" + stats.miningFortune,
+                        "&6\u2618 Ore Fortune &f" + stats.oreFortune,
+                        "&6\u2618 Farming Fortune &f" + stats.farmingFortune,
+                        "&6\u2618 Foraging Fortune &f" + stats.foragingFortune,
+                        "&b\u2602 Fishing Speed &f" + stats.fishingSpeed,
                         "",
                         "&7Purse: &6" + ColorUtil.formatCoins(island.getCoins()),
-                        "&7Bank: &6" + ColorUtil.formatCoins(island.getBankCoins())
+                        "&7Bank: &6" + ColorUtil.formatCoins(island.getBankCoins()),
+                        "",
+                        "&eClick to view your profile!"
                 )
                 .build());
 
-        // Minion Manager
-        inv.setItem(20, new ItemBuilder(Material.COBBLESTONE, 1)
+        // 19 - Your Skills
+        inv.setItem(19, new ItemBuilder(Material.DIAMOND_SWORD, 1)
+                .name("&aYour Skills")
+                .lore(
+                        "&7View your Skill progression and",
+                        "&7rewards.",
+                        "",
+                        "&7Also accessible via &e/skills",
+                        "&7.",
+                        "",
+                        "&eClick to view!"
+                )
+                .build());
+
+        // 20 - Collection
+        int unlockedCollections = CollectionGUI.countUnlockedItems(data);
+        int totalCollections = com.soloskyblock.progression.CollectionCatalog.getTotalItems();
+        int collectionPercent = totalCollections == 0 ? 0 : (unlockedCollections * 100) / totalCollections;
+        inv.setItem(20, new ItemBuilder(Material.PAINTING, 1)
+                .name("&aCollection")
+                .lore(
+                        "&7View all of the items available in Skyblock.",
+                        "&7Collect more of an item to unlock",
+                        "&7rewards on your way to becoming a",
+                        "&7master of Skyblock!",
+                        "",
+                        "&7Collection Unlocked: &f" + collectionPercent + "%",
+                        "&f" + unlockedCollections + "&7/&f" + totalCollections,
+                        "&7Also accessible via &e/collection",
+                        "",
+                        "&eClick to view!"
+                )
+                .build());
+
+        // 21 - Recipe Book
+        int unlockedRecipes = RecipeBookGUI.countUnlockedProjectRecipes(data);
+        int projectRecipes = com.soloskyblock.progression.RecipeCatalog.getProjectTotal();
+        int recipePercent = projectRecipes == 0 ? 0 : (unlockedRecipes * 100) / projectRecipes;
+        inv.setItem(21, new ItemBuilder(Material.BOOK, 1)
+                .name("&aRecipe Book")
+                .lore(
+                        "&7Through your adventure, you will unlock",
+                        "&7recipes for all kinds of special items!",
+                        "&7You can view how to craft them here.",
+                        "",
+                        "&7SoloSkyblock recipes unlocked: &f" + recipePercent + "%",
+                        "&f" + unlockedRecipes + "&7/&f" + projectRecipes,
+                        "&8Fakepixel reference: 0/642",
+                        "&7Also accessible via &e/recipes",
+                        "",
+                        "&eClick to view!"
+                )
+                .build());
+
+        // 22 - SkyBlock Leveling
+        long sbXp = data.getSkyblockXp();
+        int sbLevel = data.getSkyblockLevel();
+        inv.setItem(22, new ItemBuilder(Material.SKULL_ITEM, 1, 3)
+                .skullOwner(player.getName())
+                .name("&aSkyBlock Leveling")
+                .lore(
+                        "&7Classic Mode",
+                        "&7Your level: &e[" + sbLevel + "]",
+                        "&7You have: &b" + ColorUtil.formatInt(sbXp) + " XP",
+                        "",
+                        "&7Determine how far you've progressed in",
+                        "&7SkyBlock and earn rewards from",
+                        "&7completing unique tasks.",
+                        "",
+                        "&eClick to view!"
+                )
+                .build());
+
+        // 23 - Quest Log
+        inv.setItem(23, new ItemBuilder(Material.BOOK_AND_QUILL, 1)
+                .name("&aQuest Log")
+                .lore(
+                        "&7View your active quests,",
+                        "&7progress, and rewards.",
+                        "",
+                        "&eClick to view!"
+                )
+                .build());
+
+        // 24 - Calendar and Events
+        long now = System.currentTimeMillis();
+        com.soloskyblock.progression.CalendarMath.ScheduledEvent nextEvent =
+                com.soloskyblock.progression.CalendarMath.nextEvent(now);
+        com.soloskyblock.progression.CalendarMath.ScheduledEvent activeEvent =
+                com.soloskyblock.progression.CalendarMath.getActiveEvent(now);
+        inv.setItem(24, new ItemBuilder(Material.WATCH, 1)
+                .name("&aCalendar and Events")
+                .lore(
+                        "&7View the Skyblock Calendar,",
+                        "&7upcoming events, and event rewards!",
+                        "",
+                        "&7Active event: " + (activeEvent == null ? "&fnone" : "&e" + activeEvent.event.name),
+                        "&7Next Event: &e" + nextEvent.event.name,
+                        "&7Starting in: &f" + com.soloskyblock.progression.CalendarMath.formatCountdown(nextEvent.millisUntilStart(now)),
+                        "",
+                        "&eClick to view!"
+                )
+                .build());
+
+        // 25 - Storage
+        inv.setItem(25, new ItemBuilder(Material.ENDER_CHEST, 1)
+                .name("&aStorage")
+                .lore(
+                        "&7Store global items that you want to",
+                        "&7access at any time from anywhere here.",
+                        "",
+                        "&7Also accessible via &e/storage",
+                        "",
+                        "&eClick to view!"
+                )
+                .build());
+
+        // 29 - Your Bags
+        inv.setItem(29, new ItemBuilder(Material.SKULL_ITEM, 1, 3)
+                .skullOwner(player.getName())
+                .name("&aYour Bags")
+                .lore(
+                        "&7Different bags allow you to store",
+                        "&7many different items inside!",
+                        "",
+                        "&7Also accessible via &e/bags",
+                        "",
+                        "&eClick to open!"
+                )
+                .build());
+
+        // 30 - Pets
+        inv.setItem(30, new ItemBuilder(Material.BONE, 1)
+                .name("&aPets")
+                .lore(
+                        "&7View and manage all of your Pets.",
+                        "&7Level up your pets faster by",
+                        "&7gaining xp in their favorite skill!",
+                        "",
+                        "&7Selected pet: &fnone",
+                        "&7Also accessible via &e/pets",
+                        "",
+                        "&eClick to view!"
+                )
+                .build());
+
+        // 31 - Crafting Table
+        inv.setItem(31, new ItemBuilder(Material.WORKBENCH, 1)
+                .name("&aCrafting Table")
+                .lore(
+                        "&7Opens the crafting grid.",
+                        "&7Also accessible via &e/craft",
+                        "",
+                        "&eClick to open!"
+                )
+                .build());
+
+        // 32 - Wardrobe (locked, requires SkyBlock level 5)
+        boolean wardrobeUnlocked = sbLevel >= 5;
+        inv.setItem(32, new ItemBuilder(Material.INK_SACK, 1, wardrobeUnlocked ? 10 : 1)
+                .name("&cWardrobe")
+                .lore(
+                        "&7Store armor sets and quickly swap",
+                        "&7between them!",
+                        "",
+                        wardrobeUnlocked ? "&aUnlocked!" : "&cRequires SkyBlock level 5.",
+                        "&7Your SkyBlock level: &e" + sbLevel,
+                        "&7Wardrobe storage is not available yet in this phase."
+                )
+                .build());
+
+        // 33 - Personal Bank (existing bank stays accessible)
+        inv.setItem(33, new ItemBuilder(Material.GOLD_INGOT, 1)
+                .name("&6Personal Bank")
+                .lore(
+                        "&7Contact your Banker from anywhere.",
+                        "&8Fakepixel requires Emerald Collection VI.",
+                        "&7Bank access is always open in SoloSkyblock.",
+                        "",
+                        "&7Purse: &6" + ColorUtil.formatCoins(island.getCoins()),
+                        "&7Bank: &6" + ColorUtil.formatCoins(island.getBankCoins()),
+                        "",
+                        "&eClick to manage!"
+                )
+                .build());
+
+        // 38 - Jerry's Workshop warp (event placeholder)
+        inv.setItem(38, new ItemBuilder(Material.SKULL_ITEM, 1, 3)
+                .skullOwner("Jerry")
+                .name("&bWarp to: &cJerry's Workshop")
+                .lore(
+                        "&7Teleports you to Jerry's",
+                        "&7Workshop. Available for a",
+                        "&7limited time!",
+                        "",
+                        "&cThis event is not active on this server.",
+                        "&eClick to try!"
+                )
+                .build());
+
+        // 47 - Fast Travel
+        inv.setItem(47, new ItemBuilder(Material.SKULL_ITEM, 1, 3)
+                .skullOwner(player.getName())
+                .name("&bFast Travel")
+                .lore(
+                        "&7Teleport to islands you've",
+                        "&7already visited.",
+                        "",
+                        "&7Also accessible via &e/warp",
+                        "",
+                        "&eClick to pick location!"
+                )
+                .build());
+
+        // 48 - Profile Management
+        inv.setItem(48, new ItemBuilder(Material.NAME_TAG, 1)
+                .name("&aProfile Management")
+                .lore(
+                        "&7You can have multiple Skyblock",
+                        "&7profiles at the same time.",
+                        "&7Each profile has its own island,",
+                        "&7inventory, quest log...",
+                        "",
+                        "&7Profiles: &f1/2",
+                        "&7Playing on: &a" + player.getName(),
+                        "&7Also accessible via &e/profiles",
+                        "",
+                        "&eClick to manage!"
+                )
+                .build());
+
+        // 49 - Close
+        inv.setItem(49, new ItemBuilder(Material.BARRIER, 1).name("&cClose").build());
+
+        // 50 - Settings
+        inv.setItem(50, new ItemBuilder(Material.REDSTONE_TORCH_ON, 1)
+                .name("&aSettings")
+                .lore(
+                        "&7View and edit your Skyblock",
+                        "&7settings.",
+                        "",
+                        "&7Also accessible via &e/viewsettings",
+                        "",
+                        "&eClick to view!"
+                )
+                .build());
+
+        // Existing SoloSkyblock features kept in unused slots
+        inv.setItem(10, new ItemBuilder(Material.COBBLESTONE, 1)
                 .name("&aIsland Minions")
                 .lore(
                         "&7View and track all minions placed",
@@ -72,34 +337,7 @@ public final class SkyblockMenuGUI {
                 .glow(true)
                 .build());
 
-        // Recipe Book
-        inv.setItem(21, new ItemBuilder(Material.BOOK, 1)
-                .name("&aRecipe Book")
-                .lore(
-                        "&7Browse all custom Skyblock recipes",
-                        "&7including Enchanted materials,",
-                        "&7Minions, Tools, and Weapons!",
-                        "",
-                        "&eClick to view!"
-                )
-                .build());
-
-        // Island Bank
-        inv.setItem(22, new ItemBuilder(Material.GOLD_INGOT, 1)
-                .name("&6Personal Bank")
-                .lore(
-                        "&7Coins stored in the Bank are safe",
-                        "&7when you fall into the void!",
-                        "",
-                        "&7Purse: &6" + ColorUtil.formatCoins(island.getCoins()),
-                        "&7Bank: &6" + ColorUtil.formatCoins(island.getBankCoins()),
-                        "",
-                        "&eClick to manage!"
-                )
-                .build());
-
-        // Island Shop
-        inv.setItem(23, new ItemBuilder(Material.EMERALD, 1)
+        inv.setItem(11, new ItemBuilder(Material.EMERALD, 1)
                 .name("&aIsland Merchant")
                 .lore(
                         "&7Buy starter blocks, tools, upgrades,",
@@ -109,8 +347,7 @@ public final class SkyblockMenuGUI {
                 )
                 .build());
 
-        // Blacksmith Reforge
-        inv.setItem(24, new ItemBuilder(Material.ANVIL, 1)
+        inv.setItem(12, new ItemBuilder(Material.ANVIL, 1)
                 .name("&bBlacksmith Reforge")
                 .lore(
                         "&7Reforge your Skyblock swords and",
@@ -120,14 +357,22 @@ public final class SkyblockMenuGUI {
                 )
                 .build());
 
-        // Crafting Table
-        inv.setItem(31, new ItemBuilder(Material.WORKBENCH, 1)
-                .name("&aCrafting Table")
-                .lore("&7Opens a portable 3x3 crafting grid.", "", "&eClick to open!")
+        inv.setItem(15, new ItemBuilder(Material.MONSTER_EGG, 1, 120)
+                .name("&aJerry's Island Guide")
+                .lore("&7Talk to Jerry, change biomes,", "&7or grab a Move Jerry egg.", "", "&eClick to open!")
                 .build());
 
-        // Island Settings
-        inv.setItem(30, new ItemBuilder(Material.REDSTONE_COMPARATOR, 1)
+        inv.setItem(16, new ItemBuilder(Material.BED, 1)
+                .name("&aTeleport to Island Spawn")
+                .lore("&7Warps you straight back to your", "&7Private Island bedrock spawn!", "", "&eClick to teleport!")
+                .build());
+
+        inv.setItem(26, new ItemBuilder(Material.TNT, 1)
+                .name("&cReset Private Island")
+                .lore("&7Clears your island and rebuilds", "&7the starter island from scratch.", "", "&cClick to confirm!")
+                .build());
+
+        inv.setItem(45, new ItemBuilder(Material.REDSTONE_COMPARATOR, 1)
                 .name("&aIsland Settings")
                 .lore(
                         "&7Customize Time, Mob Spawning,",
@@ -136,27 +381,6 @@ public final class SkyblockMenuGUI {
                         "&eClick to configure!"
                 )
                 .build());
-
-        // Jerry Menu shortcut
-        inv.setItem(32, new ItemBuilder(Material.MONSTER_EGG, 1, 120)
-                .name("&aJerry's Island Guide")
-                .lore("&7Talk to Jerry, change biomes,", "&7or grab a Move Jerry egg.", "", "&eClick to open!")
-                .build());
-
-        // Teleport Home
-        inv.setItem(39, new ItemBuilder(Material.BED, 1)
-                .name("&aTeleport to Island Spawn")
-                .lore("&7Warps you straight back to your", "&7Private Island bedrock spawn!", "", "&eClick to teleport!")
-                .build());
-
-        // Reset Island
-        inv.setItem(41, new ItemBuilder(Material.TNT, 1)
-                .name("&cReset Private Island")
-                .lore("&7Clears your island and rebuilds", "&7the starter island from scratch.", "", "&cClick to confirm!")
-                .build());
-
-        // Close
-        inv.setItem(49, new ItemBuilder(Material.BARRIER, 1).name("&cClose").build());
 
         player.openInventory(inv);
     }

@@ -15,6 +15,9 @@ import com.soloskyblock.minion.MinionListener;
 import com.soloskyblock.minion.MinionManager;
 import com.soloskyblock.player.PlayerListener;
 import com.soloskyblock.player.PlayerManager;
+import com.soloskyblock.progression.ProgressionListener;
+import com.soloskyblock.progression.ProgressionManager;
+import com.soloskyblock.progression.StorageManager;
 import com.soloskyblock.util.NmsUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.generator.ChunkGenerator;
@@ -35,6 +38,8 @@ public class SoloSkyblockPlugin extends JavaPlugin {
     private MinionManager minionManager;
     private RecipeManager recipeManager;
     private PlayerManager playerManager;
+    private ProgressionManager progressionManager;
+    private StorageManager storageManager;
     private IslandListener islandListener;
     private BukkitTask autoSaveTask;
     private BukkitTask jerryProtectionTask;
@@ -52,6 +57,8 @@ public class SoloSkyblockPlugin extends JavaPlugin {
         this.islandManager = new IslandManager(this);
         this.minionManager = new MinionManager(this);
         this.playerManager = new PlayerManager(this);
+        this.progressionManager = new ProgressionManager(this);
+        this.storageManager = new StorageManager(this);
 
         // Create/load dedicated void world
         this.islandManager.initWorld();
@@ -71,6 +78,7 @@ public class SoloSkyblockPlugin extends JavaPlugin {
         pm.registerEvents(new ItemAbilityListener(this), this);
         pm.registerEvents(this.recipeManager, this);
         pm.registerEvents(new PlayerListener(this), this);
+        pm.registerEvents(new ProgressionListener(this), this);
         pm.registerEvents(new MenuListener(this), this);
 
         // Register commands & tab completers
@@ -84,6 +92,16 @@ public class SoloSkyblockPlugin extends JavaPlugin {
         registerCommand("craft", sbCmd, null);
         registerCommand("shop", sbCmd, null);
         registerCommand("reforge", sbCmd, null);
+        registerCommand("skills", sbCmd, null);
+        registerCommand("collection", sbCmd, null);
+        registerCommand("recipes", sbCmd, null);
+        registerCommand("warp", sbCmd, completer);
+        registerCommand("storage", sbCmd, null);
+        registerCommand("bags", sbCmd, null);
+        registerCommand("pets", sbCmd, null);
+        registerCommand("profiles", sbCmd, null);
+        registerCommand("viewsettings", sbCmd, null);
+        registerCommand("quests", sbCmd, null);
         registerCommand("sbitem", adminCmd, completer);
         registerCommand("minion", adminCmd, completer);
         registerCommand("coins", adminCmd, completer);
@@ -105,6 +123,8 @@ public class SoloSkyblockPlugin extends JavaPlugin {
             public void run() {
                 islandManager.save();
                 minionManager.save();
+                progressionManager.save();
+                storageManager.save();
             }
         }, saveTicks, saveTicks);
 
@@ -133,6 +153,12 @@ public class SoloSkyblockPlugin extends JavaPlugin {
         }
         if (islandManager != null) {
             islandManager.save();
+        }
+        if (progressionManager != null) {
+            progressionManager.save();
+        }
+        if (storageManager != null) {
+            storageManager.save();
         }
         getLogger().info("SoloSkyblock disabled cleanly.");
     }
@@ -173,6 +199,14 @@ public class SoloSkyblockPlugin extends JavaPlugin {
 
     public PlayerManager getPlayerManager() {
         return playerManager;
+    }
+
+    public ProgressionManager getProgressionManager() {
+        return progressionManager;
+    }
+
+    public StorageManager getStorageManager() {
+        return storageManager;
     }
 
     public IslandListener getIslandListener() {

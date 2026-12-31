@@ -9,7 +9,10 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * Computed Hypixel Skyblock stats for a player from base stats, armor, held item, reforges, and buffs.
+ * Computed Skyblock stats for a player from base stats, armor, held item, reforges, and buffs.
+ * Base defaults match the Fakepixel scan profile: 100 Health, 0 Defense, 0 Strength, 100 Speed,
+ * 40% Crit Chance, 0% Crit Damage, 0 Intelligence, 20% Sea Creature Chance, 8% Magic Find,
+ * 100 Vitality, 100 Mending, all other extended stats 0.
  */
 public class PlayerStats {
 
@@ -17,10 +20,27 @@ public class PlayerStats {
     public int defense = 0;
     public int strength = 0;
     public int damage = 5;
-    public int critChance = 30;
-    public int critDamage = 50;
+    public int critChance = 40;
+    public int critDamage = 0;
     public int speed = 100;
-    public int intelligence = 100;
+    public int intelligence = 0;
+
+    // Extended stats from the Fakepixel scan
+    public int bonusAttackSpeed = 0;
+    public int miningSpeed = 0;
+    public int seaCreatureChance = 20;
+    public int magicFind = 8;
+    public int petLuck = 0;
+    public int trueDefense = 0;
+    public int ferocity = 0;
+    public int vitality = 100;
+    public int mending = 100;
+    public int abilityDamage = 0;
+    public int miningFortune = 0;
+    public int oreFortune = 0;
+    public int farmingFortune = 0;
+    public int foragingFortune = 0;
+    public int fishingSpeed = 0;
 
     public static PlayerStats compute(Player player, SkyblockItemRegistry registry, int bonusSpeed) {
         PlayerStats stats = new PlayerStats();
