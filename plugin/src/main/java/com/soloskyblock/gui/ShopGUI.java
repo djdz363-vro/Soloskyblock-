@@ -43,13 +43,13 @@ public final class ShopGUI {
         }
 
         // Row 1: Island essentials
-        addOffer(inv, holder, 10, new ItemStack(Material.COBBLESTONE, 64), 32.0);
+        addOffer(inv, holder, 10, new ItemStack(Material.COBBLESTONE, 64), 96.0);
         addOffer(inv, holder, 11, new ItemStack(Material.DIRT, 64), 32.0);
         addOffer(inv, holder, 12, new ItemStack(Material.GRASS, 64), 64.0);
         addOffer(inv, holder, 13, new ItemStack(Material.ICE, 2), 20.0);
         addOffer(inv, holder, 14, new ItemStack(Material.LAVA_BUCKET, 1), 25.0);
         addOffer(inv, holder, 15, new ItemStack(Material.SAPLING, 4), 16.0);
-        addOffer(inv, holder, 16, new ItemStack(Material.LOG, 32), 64.0);
+        addOffer(inv, holder, 16, new ItemStack(Material.LOG, 32), 96.0);
 
         // Row 2: Custom utility items
         addSbOffer(plugin, inv, holder, 19, "magical_water_bucket", 100.0);

@@ -30,7 +30,7 @@ This is a navigation index, not a replacement for source code. If a detail here 
 | Custom items and item metadata | `item/ItemRegistry.java`, `util/ItemTagUtil.java`, item ability/listener classes | Craft, obtain from menus, or `/sbitem <id> [amount] [player]` | Item definitions are in the item registry |
 | AOTE, AOTV and Hyperion teleport | `item/ItemAbilityListener.java`, `item/SkyblockItemRegistry.java`, `player/PlayerManager.java` | Right-click `aote`, `aotv` or `hyperion` | AOTE 8 blocks / AOTV 9 blocks / Hyperion 10 blocks; raycast from eye height then vertical safe-landing search; preserve view angle; ability costs/effects occur only after a successful teleport |
 | Crafting recipes and categorized Recipe Book | `item/RecipeManager.java`, `gui/RecipeViewerGUI.java`, `gui/MenuListener.java`, `item/SkyblockItemRegistry.java` | Browse categories; items without recipes appear as locked display entries | Recipe definitions in code |
-| Merchant shop and selling | `gui/ShopGUI.java`, `gui/MenuListener.java` | `/shop` or menu shortcut | Shop item/pricing definitions in code |
+| Merchant shop and selling | `gui/ShopGUI.java`, `gui/MenuListener.java` | `/shop` or menu shortcut | Current cobblestone and oak-log buy prices exceed their Sell All value; verify all offers after price changes |
 | Reforge | `gui/ReforgeGUI.java`, `gui/MenuListener.java` | `/reforge` or menu shortcut | Reforge definitions in code |
 | Personal Bank, balance, deposits, withdrawals, transaction history and interest | `command/BankCommand.java`, `economy/BankMath.java`, `island/IslandData.java`, `island/IslandManager.java`, `gui/SkyblockMenuGUI.java`, `gui/MenuListener.java`, `SoloSkyblockPlugin.java` | `/bank`, `/bank balance`, `/bank deposit`, `/bank withdraw`; three-option GUI with read-only history lore | `gameplay.bank-*`, `gameplay.bank-starter-*` |
 | Skyblock Menu and locked Nether Star | `gui/SkyblockMenuGUI.java`, `gui/MenuListener.java`, `player/PlayerManager.java`, `player/PlayerListener.java` | `/sb`, `/sbmenu`, `/menu`, or click slot 9 star | `gameplay.give-skyblock-menu-star` |
@@ -184,6 +184,7 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 ## Known limitations and test status
 
 - Minion accessory installation now updates the clicked inventory slot directly through `InventoryClickEvent` and consumes the new accessory before returning the previously installed one. This is source-reviewed only; verify single-item and stacked fuel, hopper, compactor and Super Compactor installation/replacement on PaperSpigot 1.8.8.
+- Shop arbitrage prices were raised to 96 coins for 64 cobblestone and 32 oak logs. The source sell rates are 1 coin per cobblestone and 2 coins per oak log. This is source-reviewed only; verify buy/sell purse deltas in game and review any future Sell All offers against their NPC value.
 - No automated workflow or CI status was reported for the latest branch commits at the time this index was created.
 - Phase 1 progression integration on `wabi-test` is newly added and still requires a clean Maven build plus in-game verification on PaperSpigot 1.8.8.
 - Verify XP rates and crop maturity, collection counts, minion partial-collection amounts, custom/vanilla recipe unlocks, quest rewards, and save/reload before balancing.

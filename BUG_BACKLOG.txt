@@ -345,10 +345,14 @@ replacing an already-installed accessory and verify old/new totals.
 
 FIX 2 — Shop buy/sell arbitrage
 Priority: CRITICAL
-Status: Confirmed by source review; queued.
-Finding: 64 cobblestone costs 32 coins but sells for 64; 32 oak logs cost 64
-coins and also sell for 64. Adjust prices and validate all future offers against
-their NPC sell value.
+Status: Code updated on wabi-test; runtime verification pending.
+Change: The 64-cobblestone offer and 32-oak-log offer now each cost 96 coins.
+Their current NPC sell values are 1 coin per cobblestone and 2 coins per oak
+log, so selling the purchased quantities returns 64 coins rather than the
+purchase price. The remaining shop offers are not part of the current Sell All
+resource set.
+Retest: Buy and immediately sell both offers. Confirm the net purse change is
+negative and verify no offer in the current Sell All resource set is profitable.
 
 FIX 3 — Corrupt YAML save can overwrite player data
 Priority: CRITICAL
