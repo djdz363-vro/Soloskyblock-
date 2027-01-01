@@ -11,7 +11,7 @@ import net.minecraftforge.fml.common.gameevent.InputEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import org.lwjgl.input.Keyboard;
 
-@Mod(modid = "blockscanner", name = "Block Scanner", version = "1.0.0",
+@Mod(modid = "blockscanner", name = "Block Scanner", version = "0.1.1",
         clientSideOnly = true, acceptedMinecraftVersions = "[1.8.9]",
         acceptableRemoteVersions = "*")
 public final class BlockScannerMod {

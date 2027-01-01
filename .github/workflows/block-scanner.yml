@@ -43,7 +43,7 @@ jobs:
       - name: Upload Block Scanner JAR
         uses: actions/upload-artifact@v4
         with:
-          name: BlockScanner-1.0.0
-          path: tools/block-scanner/build/libs/blockscanner-1.0.0.jar
+          name: BlockScanner-0.1.1
+          path: tools/block-scanner/build/libs/blockscanner-0.1.1.jar
           if-no-files-found: error
           retention-days: 14

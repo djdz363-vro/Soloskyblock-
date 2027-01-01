@@ -9,14 +9,11 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.util.BlockPos;
 
-import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 public final class ScanScreen extends GuiScreen {
     private static final int TOP = 0, LAYER = 1, LIST = 2;
@@ -44,8 +41,8 @@ public final class ScanScreen extends GuiScreen {
     @Override
     public void initGui() {
         buttonList.clear();
-        add(1, 6, 18, 104, "Corner 1 (here)");
-        add(2, 6, 39, 104, "Corner 2 (here)");
+        add(1, 6, 18, 104, "Add corner (here)");
+        add(2, 6, 39, 104, "Undo corner");
         add(3, 6, 60, 104, "Start");
         add(4, 6, 81, 104, "Full height: OFF");
         add(5, 6, 102, 104, "View: Top");
@@ -70,10 +67,10 @@ public final class ScanScreen extends GuiScreen {
             case 2:
                 if (scanner.data != null) {
                     scanner.status = "Press Clear before moving corners";
-                } else if (button.id == 1) {
-                    scanner.pos1 = new BlockPos(mc.thePlayer);
-                } else {
-                    scanner.pos2 = new BlockPos(mc.thePlayer);
+                } else if (button.id == 2) {
+                    if (!scanner.corners.isEmpty()) scanner.corners.remove(scanner.corners.size() - 1);
+                } else if (scanner.corners.size() < 4) {
+                    scanner.corners.add(new BlockPos(mc.thePlayer));
                 }
                 break;
             case 3:
@@ -114,10 +111,10 @@ public final class ScanScreen extends GuiScreen {
             return;
         }
         try {
-            File file = scanner.save(name.getText());
-            int missing = scanner.data.columns() - scanner.data.doneColumns;
-            scanner.status = "Saved " + file.getName()
-                    + (missing > 0 ? " (" + missing + " columns MISSING)" : "");
+            String result = scanner.save(name.getText());
+            int missing = scanner.data.chunks.size() - scanner.data.doneChunks;
+            scanner.status = "Saved " + result
+                    + (missing > 0 ? " (" + missing + " chunks MISSING)" : "");
         } catch (IOException e) {
             scanner.status = "Save failed: " + e.getMessage();
         }
@@ -140,23 +137,20 @@ public final class ScanScreen extends GuiScreen {
         ScanData d = scanner.data;
         if (d == null || view == LIST || x < MAP_X || y < MAP_Y
                 || x >= MAP_X + mapW || y >= MAP_Y + mapH) return;
-        int bx = (x - MAP_X) * d.width / mapW;
-        int bz = (y - MAP_Y) * d.length / mapH;
-        String where = (d.minX + bx) + ", " + (d.minZ + bz);
-        if (!d.isDone(bx, bz)) {
+        int wx = d.minX + (int) ((long) (x - MAP_X) * d.width / mapW);
+        int wz = d.minZ + (int) ((long) (y - MAP_Y) * d.length / mapH);
+        String where = wx + ", " + wz;
+        if (!d.inside(wx, wz)) {
+            info = where + ": outside the area";
+            return;
+        }
+        if (!d.isDone(wx, wz)) {
             info = where + ": NOT SCANNED";
             return;
         }
-        int by = view == LAYER ? layer : highest(d, bx, bz);
-        int value = by < 0 ? 0 : d.get(bx, by, bz);
-        info = where + (by < 0 ? "" : ", y " + (d.minY + by)) + ": " + blockName(value);
-    }
-
-    private static int highest(ScanData d, int x, int z) {
-        for (int y = d.height - 1; y >= 0; y--) {
-            if (d.get(x, y, z) != 0) return y;
-        }
-        return -1;
+        int wy = view == LAYER ? d.minY + layer : d.highest(wx, wz);
+        int value = wy < 0 ? 0 : d.get(wx, wy, wz);
+        info = where + (wy < 0 ? "" : ", y " + wy) + ": " + blockName(value);
     }
 
     private static String blockName(int value) {
@@ -176,9 +170,13 @@ public final class ScanScreen extends GuiScreen {
         long now = System.currentTimeMillis();
         boolean changed = d != textureData || d.version != textureVersion;
         if (!dirty && (!changed || now - lastBuild < 500L)) return;
+        // Huge areas are shrunk to at most 512 pixels, to stay light.
+        int step = Math.max(1, (Math.max(d.width, d.length) + 511) / 512);
+        int tw = (d.width + step - 1) / step;
+        int th = (d.length + step - 1) / step;
         if (d != textureData) {
             release();
-            texture = new DynamicTexture(d.width, d.length);
+            texture = new DynamicTexture(tw, th);
             textureData = d;
         }
         textureVersion = d.version;
@@ -186,16 +184,20 @@ public final class ScanScreen extends GuiScreen {
         dirty = false;
 
         int[] pixels = texture.getTextureData();
-        for (int z = 0; z < d.length; z++) {
-            for (int x = 0; x < d.width; x++) {
+        for (int z = 0; z < th; z++) {
+            for (int x = 0; x < tw; x++) {
+                int wx = d.minX + x * step;
+                int wz = d.minZ + z * step;
                 int color;
-                if (!d.isDone(x, z)) {
+                if (!d.inside(wx, wz)) {
+                    color = 0xFF000000;
+                } else if (!d.isDone(wx, wz)) {
                     color = 0xFFCC2222;
                 } else {
-                    int y = view == LAYER ? layer : highest(d, x, z);
-                    color = colour(y < 0 ? 0 : d.get(x, y, z));
+                    int y = view == LAYER ? d.minY + layer : d.highest(wx, wz);
+                    color = colour(y < 0 ? 0 : d.get(wx, y, wz));
                 }
-                pixels[z * d.width + x] = color;
+                pixels[z * tw + x] = color;
             }
         }
         texture.updateDynamicTexture();
@@ -210,27 +212,16 @@ public final class ScanScreen extends GuiScreen {
         return 0xFF000000 | rgb;
     }
 
-    private void countBlocks(ScanData d) {
-        final Map<Integer, Integer> totals = new HashMap<Integer, Integer>();
-        for (int y = 0; y < d.height; y++) {
-            for (int z = 0; z < d.length; z++) {
-                for (int x = 0; x < d.width; x++) {
-                    int value = d.get(x, y, z);
-                    if (value == 0) continue;
-                    Integer old = totals.get(value);
-                    totals.put(value, old == null ? 1 : old + 1);
-                }
-            }
-        }
-        List<Integer> keys = new ArrayList<Integer>(totals.keySet());
+    private void countBlocks(final ScanData d) {
+        List<Integer> keys = new ArrayList<Integer>(d.counts.keySet());
         Collections.sort(keys, new Comparator<Integer>() {
             @Override
             public int compare(Integer a, Integer b) {
-                return totals.get(b) - totals.get(a);
+                return d.counts.get(b).compareTo(d.counts.get(a));
             }
         });
         counts.clear();
-        for (Integer key : keys) counts.add(totals.get(key) + " x " + blockName(key));
+        for (Integer key : keys) counts.add(d.counts.get(key) + " x " + blockName(key));
     }
 
     @Override
@@ -247,10 +238,13 @@ public final class ScanScreen extends GuiScreen {
         drawString(fontRendererObj, scanner.status, 6, 6, 0xFFFF55);
         ScanData d = scanner.data;
         if (d == null) {
-            drawString(fontRendererObj, "Corner 1: " + text(scanner.pos1), MAP_X, 30, 0xFFFFFF);
-            drawString(fontRendererObj, "Corner 2: " + text(scanner.pos2), MAP_X, 42, 0xFFFFFF);
+            drawString(fontRendererObj, "Corners: " + scanner.corners.size() + "/4", MAP_X, 30, 0xFFFFFF);
+            for (int i = 0; i < scanner.corners.size(); i++) {
+                drawString(fontRendererObj, (i + 1) + ": " + text(scanner.corners.get(i)),
+                        MAP_X, 42 + i * 12, 0xFFFFFF);
+            }
         } else {
-            int percent = (int) (100L * d.doneColumns / d.columns());
+            int percent = (int) (100L * d.doneChunks / Math.max(1, d.chunks.size()));
             String top = percent + "% scanned"
                     + (view == LAYER ? ", layer y " + (d.minY + layer) : "");
             drawString(fontRendererObj, top, MAP_X, 18, 0xFFFFFF);
@@ -274,7 +268,7 @@ public final class ScanScreen extends GuiScreen {
         int pz = (int) Math.floor(mc.thePlayer.posZ);
         int dx = px - d.minX;
         int dz = pz - d.minZ;
-        if (dx >= 0 && dz >= 0 && dx < d.width && dz < d.length) { // white dot = you
+        if (dx >= 0 && dz >= 0 && dx < d.width && dz < d.length) {
             int sx = MAP_X + (int) ((dx + 0.5f) * mapW / d.width);
             int sy = MAP_Y + (int) ((dz + 0.5f) * mapH / d.length);
             drawRect(sx - 2, sy - 2, sx + 2, sy + 2, 0xFFFFFFFF);
@@ -299,7 +293,7 @@ public final class ScanScreen extends GuiScreen {
     }
 
     private static String text(BlockPos pos) {
-        return pos == null ? "not set" : pos.getX() + ", " + pos.getY() + ", " + pos.getZ();
+        return pos.getX() + ", " + pos.getY() + ", " + pos.getZ();
     }
 
     private void release() {
