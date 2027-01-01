@@ -781,3 +781,22 @@ Source:
 Verification:
   Test source correction committed. Maven test compilation and unit execution
   still need to be confirmed by the next local `mvn clean package`.
+
+PLAYTEST-BUG-005 — Admin Item Browser omits registered custom SkyBlock items
+Priority: MEDIUM
+Status: Source updated on wabi-test; Maven build and PaperSpigot 1.8.8 runtime verification pending.
+Affected system: /sbadmin → All Item Browser.
+Reported behavior:
+  The browser displayed vanilla Bukkit materials but omitted custom items
+  registered by SoloSkyblock.
+Change:
+  AdminGUI now includes registered SkyblockItem definitions in the existing
+  category pages. Custom entries are rendered from their definitions and are
+  granted through SkyblockItemRegistry.createItem(), preserving their custom
+  item IDs, rarity, stats, lore and abilities. Existing vanilla entries,
+  categories, pagination and inventory-overflow handling remain available.
+Retest:
+  Open every category. Confirm representative custom items appear with their
+  registered lore and rarity; left-click gives one and right-click gives 64
+  (split by material stack size). Verify custom IDs survive, inventory
+  overflow is dropped exactly once, and vanilla browser entries still work.

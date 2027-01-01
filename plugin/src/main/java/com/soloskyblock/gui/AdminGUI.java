@@ -2,6 +2,7 @@ package com.soloskyblock.gui;
 
 
 import com.soloskyblock.item.Rarity;
+import com.soloskyblock.item.SkyblockItem;
 import com.soloskyblock.island.IslandData;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -126,7 +127,9 @@ public class AdminGUI implements Listener {
 
     private void openItemBrowserPage(Player player,String category,int page){
         List<Material> materials=getMaterialsForCategory(category);
-        int pageCount=Math.max(1,(materials.size()+44)/45);
+        List<SkyblockItem> customItems=getCustomItemsForCategory(category);
+        int totalItems=materials.size()+customItems.size();
+        int pageCount=Math.max(1,(totalItems+44)/45);
         int actualPage=Math.max(0,Math.min(page,pageCount-1));
         BrowserHolder holder=new BrowserHolder(false,category,actualPage);
         Inventory inv=Bukkit.createInventory(holder,54,ColorUtil.color("&8Items: "+categoryLabel(category)));
@@ -134,17 +137,23 @@ public class AdminGUI implements Listener {
         ItemStack bg=ItemBuilder.glassPane(7);
         for(int i=0;i<54;i++)inv.setItem(i,bg);
         int first=actualPage*45;
-        int last=Math.min(materials.size(),first+45);
+        int last=Math.min(totalItems,first+45);
         for(int index=first;index<last;index++){
             int slot=index-first;
-            Material material=materials.get(index);
-            inv.setItem(slot,new ItemBuilder(material,1).name("&f"+formatMaterialName(material))
-                    .lore("&7Rarity: &fCOMMON","","&eLeft-click: &fGet 1","&eRight-click: &fGet 64").build());
-            holder.getMaterialSlots().put(slot,material);
+            if(index<materials.size()){
+                Material material=materials.get(index);
+                inv.setItem(slot,new ItemBuilder(material,1).name("&f"+formatMaterialName(material))
+                        .lore("&7Rarity: &fCOMMON","","&eLeft-click: &fGet 1","&eRight-click: &fGet 64").build());
+                holder.getMaterialSlots().put(slot,material);
+            }else{
+                SkyblockItem definition=customItems.get(index-materials.size());
+                inv.setItem(slot,definition.build(1));
+                holder.getCustomItemSlots().put(slot,definition.getId());
+            }
         }
         inv.setItem(45,new ItemBuilder(Material.BOOK,1).name("&aCategories").lore("&7Return to item categories.").build());
         inv.setItem(48,new ItemBuilder(Material.ARROW,1).name("&ePrevious Page").build());
-        inv.setItem(50,new ItemBuilder(Material.PAPER,1).name("&ePage "+(actualPage+1)+" / "+pageCount).lore("&7"+materials.size()+" item types in this category.").build());
+        inv.setItem(50,new ItemBuilder(Material.PAPER,1).name("&ePage "+(actualPage+1)+" / "+pageCount).lore("&7"+totalItems+" item types in this category.").build());
         inv.setItem(52,new ItemBuilder(Material.ARROW,1).name("&eNext Page").build());
         inv.setItem(53,new ItemBuilder(Material.BARRIER,1).name("&cClose").build());
         player.openInventory(inv);
@@ -164,6 +173,20 @@ public class AdminGUI implements Listener {
         if(slot==48){openItemBrowserPage(player,holder.getCategory(),holder.getPage()-1);return;}
         if(slot==52){openItemBrowserPage(player,holder.getCategory(),holder.getPage()+1);return;}
         if(slot==53){player.closeInventory();return;}
+        String customId=holder.getCustomItemSlots().get(slot);
+        if(customId!=null){
+            int amount=rightClick?64:1;
+            SkyblockItem definition=plugin.getItemRegistry().getDefinition(customId);
+            if(definition==null){
+                player.sendMessage(ColorUtil.color("&cThat custom item is no longer registered."));
+            }else{
+                giveCustomItem(player,customId,amount);
+                player.sendMessage(ColorUtil.color("&aGave &e"+amount+"x &f"+definition.getDisplayName()
+                        +"&a. Rarity: "+definition.getRarity().getColorCode()+definition.getRarity().name()));
+            }
+            openItemBrowserPage(player,holder.getCategory(),holder.getPage());
+            return;
+        }
         Material material=holder.getMaterialSlots().get(slot);
         if(material!=null){
             int amount=rightClick?64:1;
@@ -180,6 +203,41 @@ public class AdminGUI implements Listener {
             if(category.equals(categoryFor(material)))result.add(material);
         }
         return result;
+    }
+
+    private List<SkyblockItem> getCustomItemsForCategory(String category){
+        List<SkyblockItem> result=new ArrayList<SkyblockItem>();
+        for(SkyblockItem item:plugin.getItemRegistry().getAllDefinitions()){
+            if(category.equals(categoryFor(item)))result.add(item);
+        }
+        return result;
+    }
+
+    private String categoryFor(SkyblockItem item){
+        String itemCategory=item.getCategory();
+        if("SWORD".equalsIgnoreCase(itemCategory)||"PICKAXE".equalsIgnoreCase(itemCategory)
+                ||"AXE".equalsIgnoreCase(itemCategory)||"HOE".equalsIgnoreCase(itemCategory)
+                ||"SPADE".equalsIgnoreCase(itemCategory)||"HELMET".equalsIgnoreCase(itemCategory)
+                ||"CHESTPLATE".equalsIgnoreCase(itemCategory)||"LEGGINGS".equalsIgnoreCase(itemCategory)
+                ||"BOOTS".equalsIgnoreCase(itemCategory)||"BOW".equalsIgnoreCase(itemCategory)){
+            return "TOOLS";
+        }
+        return categoryFor(item.getMaterial());
+    }
+
+    private void giveCustomItem(Player player,String id,int amount){
+        SkyblockItem definition=plugin.getItemRegistry().getDefinition(id);
+        if(definition==null)return;
+        int remaining=amount;
+        int maxStack=Math.max(1,definition.getMaterial().getMaxStackSize());
+        while(remaining>0){
+            int count=Math.min(remaining,maxStack);
+            ItemStack stack=plugin.getItemRegistry().createItem(id,count);
+            if(stack==null)return;
+            Map<Integer,ItemStack> overflow=player.getInventory().addItem(stack);
+            for(ItemStack extra:overflow.values())player.getWorld().dropItemNaturally(player.getLocation(),extra);
+            remaining-=count;
+        }
     }
 
     private boolean isSelectableMaterial(Material material){
@@ -438,12 +496,14 @@ public class AdminGUI implements Listener {
         private final String category;
         private final int page;
         private final Map<Integer,Material> materialSlots=new HashMap<Integer,Material>();
+        private final Map<Integer,String> customItemSlots=new HashMap<Integer,String>();
         private Inventory inventory;
         private BrowserHolder(boolean categories,String category,int page){this.categories=categories;this.category=category;this.page=page;}
         private boolean isCategories(){return categories;}
         private String getCategory(){return category;}
         private int getPage(){return page;}
         private Map<Integer,Material> getMaterialSlots(){return materialSlots;}
+        private Map<Integer,String> getCustomItemSlots(){return customItemSlots;}
         public void setInventory(Inventory inventory){this.inventory=inventory;}
         @Override public Inventory getInventory(){return inventory;}
     }
