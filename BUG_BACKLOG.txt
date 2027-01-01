@@ -144,17 +144,23 @@ Changes on wabi-test:
 
 PLAYTEST-BUG-004 — Soulflow is not being consumed / hidden as intended
 Priority: MEDIUM
-Status: User-reported; requires verification on wabi-test.
+Status: Blocked — no Soulflow implementation or actionable behavior specification found in current wabi-test.
 Affected item/system: Soulflow.
-Reported behavior:
-  Soulflow is not being consumed as intended and is not hidden after use.
-Expected:
-  Soulflow should be consumed by the intended ability/system and hidden as
-  specified by the current item behavior.
-Investigation:
-  Verify the consumption trigger, amount removed, inventory/display behavior,
-  and whether the correct Soulflow item is being recognized. Confirm the
-  intended trigger against the current design before changing implementation.
+Source review:
+  Searched the current custom item registry, item ability listener, minion
+  implementation and item/command reference. No Soulflow item ID, registry
+  definition, consumption handler, hide/display handler, or event hook exists.
+Missing specification:
+  The report does not identify which item/ability should consume Soulflow,
+  the required amount, how Soulflow is obtained/stored, or what "hidden after
+  use" means in inventory/HUD behavior.
+Disposition:
+  No code change made. Adding a guessed trigger or consuming a guessed item
+  would risk corrupting unrelated inventory and ability behavior.
+Next step:
+  Confirm the intended Soulflow consumer, cost, source/storage, and exact
+  visibility behavior before implementation. This remains open.
+
 
 C. PRE-EXISTING ISSUE REQUIRING A BETTER REPRODUCTION
 ----------------------------------------------------
