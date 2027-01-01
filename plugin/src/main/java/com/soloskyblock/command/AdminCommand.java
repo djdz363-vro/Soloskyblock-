@@ -195,8 +195,10 @@ public class AdminCommand implements CommandExecutor {
 
     private void giveOrDrop(Player player, ItemStack stack) {
         Map<Integer, ItemStack> overflow = player.getInventory().addItem(stack);
-        if (!overflow.isEmpty()) {
-            player.getWorld().dropItemNaturally(player.getLocation(), stack);
+        for (ItemStack remaining : overflow.values()) {
+            if (remaining != null && remaining.getAmount() > 0) {
+                player.getWorld().dropItemNaturally(player.getLocation(), remaining);
+            }
         }
     }
 }

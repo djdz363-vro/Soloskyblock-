@@ -146,6 +146,11 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 - Star is excluded from death drops.
 - Existing slot-9 items are moved elsewhere or dropped nearby with a warning if the inventory is full.
 
+### Admin give command overflow
+
+- `/sbitem` and `/minion` use `AdminCommand.giveOrDrop()`. Inventory insertion is followed by dropping only the uninserted overflow stacks, so the total delivered amount must equal the requested amount.
+- The overflow fix is committed on `wabi-test`; full/partial inventory behavior still requires in-game verification.
+
 ### Admin testing tools
 
 - `/sbadmin` opens the admin-only test menu.

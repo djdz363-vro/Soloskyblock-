@@ -62,20 +62,18 @@ Retest:
 
 BUFFY-BUG-003 — Admin give commands may duplicate items on inventory overflow
 Priority: MEDIUM
-Status: Found by code review only; not reproduced in game.
+Status: Code fixed on wabi-test; runtime verification pending.
 Affected commands: /sbitem and /minion
-Likely location:
+Source:
   plugin/src/main/java/com/soloskyblock/command/AdminCommand.java
-Reported cause:
-  AdminCommand.giveOrDrop() reportedly drops the original full stack after
-  addItem(stack) has already inserted the fitting portion.
-Expected:
-  The total number of items received must equal the amount requested.
-Suggested fix:
-  Drop only the leftover ItemStack values returned by addItem().
+Change:
+  `giveOrDrop()` now drops only the leftover ItemStacks returned by
+  `Inventory.addItem()`. The original stack is no longer dropped after its
+  fitting portion has already entered the player's inventory.
 Retest:
   Reproduce with an almost-full inventory and a partially matching stack for
-  both /sbitem and /minion. Do not treat this as confirmed until tested.
+  both /sbitem and /minion. Verify the total amount received equals the amount
+  requested, with no duplicates or missing items.
 
 BUFFY-BUG-004 — Minion progress may be lost after a chunk unloads and reloads
 Priority: MEDIUM
