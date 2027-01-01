@@ -16,6 +16,7 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Creature;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Monster;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -308,7 +309,7 @@ public class ItemAbilityListener implements Listener {
 
         int hits = 0;
         for (Entity e : target.getWorld().getNearbyEntities(target, 6.0, 5.0, 6.0)) {
-            if (e instanceof Creature && !plugin.getIslandManager().isJerry(e)) {
+            if (e instanceof Monster && !plugin.getIslandManager().isJerry(e)) {
                 LivingEntity le = (LivingEntity) e;
                 le.damage(40.0, player);
                 hits++;
