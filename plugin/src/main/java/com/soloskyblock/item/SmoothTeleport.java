@@ -1,9 +1,7 @@
 package com.soloskyblock.item;
 
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
-import org.bukkit.event.player.PlayerTeleportEvent;
 
 import java.lang.reflect.Method;
 import java.util.HashSet;
@@ -11,9 +9,9 @@ import java.util.Set;
 
 /**
  * Uses 1.8's relative-rotation teleport flags to preserve the player's camera.
- * A Bukkit PlayerTeleportEvent is fired first so protection plugins can cancel
- * the move. If the expected 1.8 NMS method is unavailable, normal Bukkit
- * teleportation is used as a compatible fallback.
+ * The CraftBukkit PlayerConnection method fires PlayerTeleportEvent itself,
+ * including plugin cancellation. If the NMS signature is unavailable, normal
+ * Bukkit teleportation is used as a compatible fallback.
  */
 final class SmoothTeleport {
     private SmoothTeleport() {
@@ -41,32 +39,20 @@ final class SmoothTeleport {
             return player.teleport(requested);
         }
 
-        PlayerTeleportEvent event = new PlayerTeleportEvent(player, from, requested);
-        Bukkit.getPluginManager().callEvent(event);
-        if (event.isCancelled()) {
-            return false;
-        }
-        Location destination = event.getTo();
-        if (destination == null || destination.getWorld() != from.getWorld()) {
-            return false;
-        }
-        // Do not silently bypass a plugin that intentionally changed the target
-        // or camera orientation; the caller will refund the ability mana.
-        if (destination.distanceSquared(requested) > 1.0E-8
-                || Math.abs(destination.getYaw() - requested.getYaw()) > 1.0E-4
-                || Math.abs(destination.getPitch() - requested.getPitch()) > 1.0E-4) {
-            return false;
-        }
-
         try {
-            move.invoke(connection, destination.getX(), destination.getY(), destination.getZ(),
+            // On CraftBukkit/Spigot 1.8 this method dispatches PlayerTeleportEvent
+            // internally, so do not fire a second event here.
+            move.invoke(connection, requested.getX(), requested.getY(), requested.getZ(),
                     0.0f, 0.0f, flags);
         } catch (Exception failedMove) {
             return false;
         }
 
         Location actual = player.getLocation();
-        return actual.getWorld() == destination.getWorld()
-                && actual.distanceSquared(destination) <= 1.0E-4;
+        // A cancelled teleport leaves the server-side player at the old
+        // position. Compare against the origin, not the destination: the
+        // destination may be several blocks away.
+        return actual.getWorld() == from.getWorld()
+                && actual.distanceSquared(from) > 1.0E-4;
     }
 }
