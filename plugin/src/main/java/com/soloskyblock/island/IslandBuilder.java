@@ -16,9 +16,6 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BookMeta;
-import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.BookMeta;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -26,10 +23,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 
 /**
- * Generates the iconic Hypixel Skyblock Private Island layout:
- * - Main Starter Island (bedrock spawn, exact oak tree, starter chest with Lava + Ice, Jerry, grass/dirt/stone underside)
- * - Side Cobblestone Minion Platform (5x5 cobblestone pad with working Cobblestone Minion I)
- * - Portal Island across a void gap (Hub Portal frame with glowing portal, pond, sugar cane, wheat patch, ore pocket)
+ * Pastes the scanned two-island Private Island layout and restores
+ * the plugin-managed starter chest while retaining Jerry and minion hooks.
  */
 public final class IslandBuilder {
 
