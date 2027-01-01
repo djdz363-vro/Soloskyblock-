@@ -570,7 +570,7 @@ protected, with no duplicate Jerries or task errors.
 
 FIX 21 — Low-priority polish
 Priority: LOW
-Status: Partially updated on wabi-test; remaining polish items queued.
+Status: Code updated on wabi-test; all listed source-level polish items addressed, runtime verification pending.
 Completed: PlayerManager now diffs desired sidebar lines against the previous
 per-player scoreboard state, changing/removing only entries whose text or score
 changed instead of clearing and rebuilding every line on each update.
