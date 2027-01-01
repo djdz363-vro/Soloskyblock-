@@ -51,7 +51,13 @@ This is a navigation index, not a replacement for source code. If a detail here 
 
 Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless otherwise stated.
 
-## Admin Item Browser update (2027-01-01)\n\n- `AdminGUI` now combines vanilla materials with registered `SkyblockItemRegistry` definitions in the existing five categories. Custom entries are rendered from their definitions and granted with `createItem()` so custom IDs and item metadata are preserved.\n- Left-click grants one item; right-click grants 64, split into valid material stack sizes. Overflow is dropped exactly once.\n- **Verification status:** source change only; run `mvn clean package` and test every category, custom item metadata, both click amounts, and full-inventory overflow on PaperSpigot 1.8.8.\n\n## Commands\n
+## Admin Item Browser update (2027-01-01)
+
+- `AdminGUI` now combines vanilla materials with registered `SkyblockItemRegistry` definitions in the existing five categories. Custom entries are rendered from their definitions and granted with `createItem()` so custom IDs and item metadata are preserved.
+- Left-click grants one item; right-click grants 64, split into valid material stack sizes. Overflow is dropped exactly once.
+- **Verification status:** source change only; run `mvn clean package` and test every category, custom item metadata, both click amounts, and full-inventory overflow on PaperSpigot 1.8.8.
+
+## Commands\n
 | Command | Purpose | Permission |
 |---|---|---|
 | `/is` (`/island`) | Private Island commands | `soloskyblock.player` |
