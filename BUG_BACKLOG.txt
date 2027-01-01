@@ -448,10 +448,20 @@ also handle old entities, visitors, spawn/Jerry offsets, minions and persistence
 
 FIX 11 — Placed blocks and dropped items can be farmed for progression
 Priority: HIGH
-Status: Confirmed by source review; queued.
-Finding: Add placed-block provenance and prevent player-dropped items from
-granting duplicate collection credit. Keep legitimate generator/minion/mob
-drops and Timber Axe progression working; prefer durable tracking where needed.
+Status: Partially updated on wabi-test; full collection-source fix remains open.
+Change: ProgressionListener tags placed logs, mining blocks and crops with
+runtime-only sb_placed metadata. Breaking those tagged blocks no longer awards
+skill XP or quest progress. Player-dropped Item entities receive sb_dropped
+metadata and are ignored by pickup-based collection credit.
+Known gap: The metadata is not persistent across server restart. Drops from
+placed-block breaks and chest/container-origin items may still grant pickup
+collection credit. The complete solution should move collection credit to
+trusted source events (eligible block breaks and mob drops) instead of
+arbitrary ground-item pickups, while preserving crafting/minion collection.
+Retest: Place and break logs, stone/cobblestone, ores and crops; confirm no XP
+or quest credit. Confirm naturally generated cobblestone remains eligible.
+Drop and re-pick an ordinary item; confirm no duplicate collection credit.
+Also test Timber Axe extra logs and note the remaining placed-drop/chest gap.
 
 FIX 12 — Custom items can be consumed by vanilla actions
 Priority: HIGH

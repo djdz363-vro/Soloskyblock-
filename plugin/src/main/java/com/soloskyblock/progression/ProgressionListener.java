@@ -1,5 +1,10 @@
 package com.soloskyblock.progression;
 
+import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.metadata.FixedMetadataValue;
+import org.bukkit.block.Block;
+import org.bukkit.Material;
 import com.soloskyblock.SoloSkyblockPlugin;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.LivingEntity;
@@ -27,7 +32,29 @@ public class ProgressionListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockBreak(BlockBreakEvent event) {
-        plugin.getProgressionManager().recordBlockBreak(event.getPlayer(), event.getBlock());
+        Block block = event.getBlock();
+        if (block.hasMetadata("sb_placed")) {
+            block.removeMetadata("sb_placed", plugin);
+            return;
+        }
+        plugin.getProgressionManager().recordBlockBreak(event.getPlayer(), block);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBlockPlace(BlockPlaceEvent event) {
+        Material type = event.getBlockPlaced().getType();
+        if (type == Material.LOG || type == Material.LOG_2
+                || ProgressionManager.isMiningBlock(type)
+                || ProgressionManager.isCrop(type)) {
+            event.getBlockPlaced().setMetadata("sb_placed", new FixedMetadataValue(plugin, true));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPlayerDropItem(PlayerDropItemEvent event) {
+        // Do not award another collection increment when a player picks up
+        // the same item they manually dropped.
+        event.getItemDrop().setMetadata("sb_dropped", new FixedMetadataValue(plugin, true));
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -50,6 +77,9 @@ public class ProgressionListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPickup(PlayerPickupItemEvent event) {
         Item item = event.getItem();
+        if (item.hasMetadata("sb_dropped")) {
+            return;
+        }
         ItemStack stack = item.getItemStack();
         if (stack != null) {
             int pickedUp = Math.max(0, stack.getAmount() - event.getRemaining());
