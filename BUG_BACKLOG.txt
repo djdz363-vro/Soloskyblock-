@@ -428,10 +428,16 @@ full cycles are not counted twice, and the configured offline cap is respected.
 
 FIX 9 — Offline compactors can lose compacted output
 Priority: HIGH
-Status: Confirmed by source review; queued.
-Finding: compactItems removes raw resources without checking whether every
-compacted result was inserted. Ensure output is retained if normal storage
-insertion fails, and verify the storage/collection paths support it.
+Status: Code updated on wabi-test; offline production/storage tests pending.
+Change: compactItems() now checks each compacted result insertion and appends
+any result that cannot fit to the minion's storage list instead of discarding
+it. MinionGUI displays retained over-capacity stacks in otherwise locked
+display slots, reports the stored slot count, and Collect All/pickup continue
+to process the full storage list.
+Retest: Fill minion storage, allow Compactor and Super Compactor conversion,
+then use Collect All and Pickup Minion. Verify all raw inputs are accounted
+for, all compacted outputs are visible/retrievable, storage reload preserves
+them, and no item is duplicated or lost.
 
 FIX 10 — Island reset scans millions of blocks synchronously
 Priority: HIGH

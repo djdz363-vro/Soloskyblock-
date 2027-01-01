@@ -693,7 +693,13 @@ public class MinionManager {
             }
         }
         for (int i = 0; i < craftCount; i++) {
-            insertIntoStorage(data, resultTemplate.clone());
+            ItemStack compacted = resultTemplate.clone();
+            if (!insertIntoStorage(data, compacted)) {
+                // Compaction has already consumed raw resources. Retain the
+                // output even when it temporarily exceeds the nominal slot cap.
+                // collectAll() and pickup both process the complete storage list.
+                data.getStorage().add(compacted);
+            }
         }
     }
 

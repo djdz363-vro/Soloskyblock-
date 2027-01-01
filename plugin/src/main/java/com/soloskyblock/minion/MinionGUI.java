@@ -64,6 +64,7 @@ public final class MinionGUI {
                         "&7Time Between Actions: &a" + MinionManager.formatActionTime(speed) + "s"
                                 + (bonusPct > 0 ? " &7(&a+" + bonusPct + "%&7)" : ""),
                         "&7Max Storage: &e" + (data.getMaxStorageSlots() * 64),
+                        "&7Stored Slots: &e" + data.getStorage().size(),
                         "&7Resources Generated: &b" + ColorUtil.formatInt(data.getTotalResources()),
                         "",
                         "&7Hopper Coins: &6" + ColorUtil.formatCoins(data.getStoredCoins())
@@ -170,12 +171,13 @@ public final class MinionGUI {
         int maxSlots = data.getMaxStorageSlots();
         for (int i = 0; i < STORAGE_SLOTS.length; i++) {
             int slot = STORAGE_SLOTS[i];
-            if (i < maxSlots) {
-                if (i < data.getStorage().size() && data.getStorage().get(i) != null) {
-                    inv.setItem(slot, data.getStorage().get(i).clone());
-                } else {
-                    inv.setItem(slot, null);
-                }
+            if (i < data.getStorage().size() && data.getStorage().get(i) != null) {
+                // A compactor may retain output beyond the normal capacity when
+                // all slots are occupied. Show those retained items in otherwise
+                // locked display slots; Collect All remains the retrieval action.
+                inv.setItem(slot, data.getStorage().get(i).clone());
+            } else if (i < maxSlots) {
+                inv.setItem(slot, null);
             } else {
                 inv.setItem(slot, new ItemBuilder(Material.STAINED_GLASS_PANE, 1, 0)
                         .name("&eStorage Unlocked at Higher Tier")
