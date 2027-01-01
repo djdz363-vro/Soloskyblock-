@@ -14,7 +14,7 @@ fi
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
-apt-get install -y --no-install-recommends ca-certificates curl tmux
+apt-get install -y --no-install-recommends ca-certificates curl git tmux
 rm -rf /var/lib/apt/lists/*
 
 if ! command -v playit >/dev/null 2>&1; then

@@ -5,7 +5,7 @@ This directory is the runtime location for a disposable PaperSpigot 1.8.8 test s
 ## Create the Codespace
 
 1. Open the repository's `wabi-test` branch and choose **Code → Codespaces → Create codespace on wabi-test**, or use the direct link:
-   `https://github.com/codespaces/new?repo=1516879570&ref=wabi-test`
+   `https://codespaces.new/djdz363-vro/Soloskyblock-/tree/wabi-test`
 2. Choose the 2-core machine (the default 2-core option is sufficient for this test). The repository's Dev Container configuration runs `scripts/setup-codespace-server.sh` on first creation.
 3. Wait for Maven's `BUILD SUCCESS` and the Paper checksum verification. Setup prepares the server but deliberately leaves the Minecraft EULA set to `false`; it does not accept the agreement for you.
 
