@@ -578,7 +578,9 @@ Completed: Hyperion's Wither Impact damage now targets Bukkit Monster entities
 only, excluding passive animals and neutral creatures.
 Completed: PlayerListener tracks temporary floating damage ArmorStands and
 SoloSkyblockPlugin removes any remaining indicators during onDisable().
-Remaining: Review unused date/time methods and the constant mob nameplate level.
+Completed: Removed the unused private PlayerManager getSkyblockDate() and
+getSkyblockTime() methods; the sidebar uses CalendarMath directly.
+Remaining: Simplify the constant mob nameplate level expression.
 Retest: Observe the sidebar while purse, bank, minion count, date/time and
 objective text change. Confirm no flicker, stale lines or interference with
 the Tab list and personal/global scoreboard toggles.

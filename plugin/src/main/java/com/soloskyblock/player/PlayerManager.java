@@ -511,33 +511,6 @@ public class PlayerManager {
         sidebarStates.remove(uuid);
     }
 
-    private String getSkyblockDate(Player player) {
-        long fullTime = player.getWorld().getFullTime();
-        long day = (fullTime / 24000L) % 31L + 1;
-        String suffix = "th";
-        if (day % 10 == 1 && day != 11) suffix = "st";
-        else if (day % 10 == 2 && day != 12) suffix = "nd";
-        else if (day % 10 == 3 && day != 13) suffix = "rd";
-        String[] seasons = {"Early Spring", "Spring", "Late Spring", "Early Summer", "Summer", "Late Summer",
-                "Early Autumn", "Autumn", "Late Autumn", "Early Winter", "Winter", "Late Winter"};
-        String season = seasons[(int) ((fullTime / (24000L * 31L)) % seasons.length)];
-        return season + " " + day + suffix;
-    }
-
-    private String getSkyblockTime(Player player) {
-        long t = player.getPlayerTime() % 24000L;
-        if (t < 0) t += 24000L;
-        int totalMinutes = (int) (((t + 6000L) % 24000L) * 1440L / 24000L);
-        int hour = totalMinutes / 60;
-        int min = (totalMinutes % 60) / 10 * 10;
-        String ampm = hour >= 12 ? "pm" : "am";
-        int h12 = hour % 12;
-        if (h12 == 0) h12 = 12;
-        boolean isDay = t < 12000L;
-        String icon = isDay ? "&e\u2600" : "&b\u263D";
-        return String.format("%d:%02d%s %s", h12, min, ampm, icon);
-    }
-
     private static class SidebarState {
         final Scoreboard scoreboard;
         final Map<String, Integer> lines = new LinkedHashMap<String, Integer>();
