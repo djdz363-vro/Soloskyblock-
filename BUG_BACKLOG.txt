@@ -105,25 +105,25 @@ B. DIRECT PLAYTEST FINDINGS
 
 PLAYTEST-BUG-001 — Island reset ejects chest contents onto the ground
 Priority: HIGH
-Status: Code updated on wabi-test; runtime verification pending.
+Status: Reset strategy updated on wabi-test; runtime verification pending.
 Affected system: Island reset / container block cleanup.
 Sources:
   plugin/src/main/java/com/soloskyblock/island/IslandManager.java
-  plugin/src/main/java/com/soloskyblock/island/IslandBuilder.java
+  plugin/src/main/java/com/soloskyblock/island/IslandData.java
 Change:
-  Before rebuilding, resetIsland() closes open inventories for online players
-  currently on that island. IslandBuilder.clearArea() clears inventories from
-  all InventoryHolder block states before removing their blocks, then removes
-  loose Item entities within the reset build bounds so old drops cannot remain
-  on the freshly generated starter island.
-  This follows reset semantics: the old island contents are discarded, not
-  spilled as item entities. Player inventories and bank balances are untouched.
+  resetIsland() now relocates the owner's IslandData to a new grid position
+  instead of clearing the old build volume. Open inventories are closed,
+  tracked minions/Jerry/portal holograms are removed, and online visitors are
+  teleported to their own islands. Old blocks and their container inventories
+  remain at the former coordinates; they are not spilled onto the ground, but
+  the abandoned area no longer maps to an owned island and normal players are
+  denied block/container access there. Player inventories and bank balances
+  remain attached to the owner.
 Retest:
-  Fill multiple normal/double chests and other containers with identifiable
-  items, reset the island, and inspect the old container positions, rebuilt
-  starter chest, dropped Item entities, and player inventory. Also test a
-  visitor with an open container, then relog and restart the server to ensure
-  no item duplication or leakage. Runtime verification is still required.
+  Fill normal/double chests and other containers, reset the island and verify
+  no contents are ejected or duplicated; confirm the old area is inaccessible
+  to non-admin players, visitors return home, and the new starter chest is
+  correct after relog and server restart. Runtime verification is required.
 
 PLAYTEST-BUG-002 — Aspect of the Void has the wrong item type
 Priority: MEDIUM
@@ -445,10 +445,21 @@ them, and no item is duplicated or lost.
 
 FIX 10 — Island reset scans millions of blocks synchronously
 Priority: HIGH
-Status: Confirmed performance risk; design review required before implementation.
-Finding: clearArea scans the full configured island volume in one call. Evaluate
-relocation versus an incremental multi-tick clear. Any relocation design must
-also handle old entities, visitors, spawn/Jerry offsets, minions and persistence.
+Status: Source updated on wabi-test; multi-player, persistence and reset regression tests pending.
+Finding: clearArea scanned the full configured island volume in one call.
+Change: IslandData now supports relocation. resetIsland() removes the owner's
+tracked minions, Jerry and portal holograms while coordinates still point to
+the old island, closes inventories, returns online visitors to their own
+islands, allocates the next persisted grid index and rebuilds the starter island
+at the new center. The old blocks and non-managed entities remain in their
+former location; because that area no longer maps to an IslandData record,
+IslandListener's normal ownership checks deny non-admin block changes and
+container access there. The reset no longer calls IslandBuilder.clearArea().
+Retest: Reset repeatedly and confirm every new center is unique and survives
+restart; verify old minion/Jerry/hologram entities are removed, visitors are
+returned home, old blocks/chests remain behind without spilling contents, and
+non-admin players cannot place/break blocks or access containers in the
+abandoned area. Confirm no long server tick/freeze occurs.
 
 FIX 11 — Placed blocks and dropped items can be farmed for progression
 Priority: HIGH

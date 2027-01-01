@@ -101,10 +101,11 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 
 ### Island reset and containers
 
-- `IslandManager.resetIsland()` closes inventories for online players currently inside the island before blocks are cleared.
-- `IslandBuilder.clearArea()` empties inventories exposed by `InventoryHolder` block states before replacing those blocks with air, and removes loose dropped Item entities inside the reset bounds.
-- This is destructive reset behavior: container contents and loose island drops are cleared as part of resetting the island. Player inventories and the Personal Bank remain separate.
-- The chest-spill prevention change is code-reviewed but still needs the multi-chest, double-chest, visitor, relog and server-restart regression tests.
+- `IslandManager.resetIsland()` closes inventories opened by online players inside the old island, removes the owner's tracked minions/Jerry/portal holograms, and teleports online visitors to their own islands.
+- Reset allocates the next persisted `IslandGrid` position and relocates the existing `IslandData` record. `IslandBuilder.buildStarterIsland()` then resets the spawn/Jerry offsets and creates the starter layout at the new center. The full-volume `IslandBuilder.clearArea()` scan is no longer called by reset.
+- The former island's blocks, containers, inventories, and non-managed entities remain at their old coordinates. That area no longer maps to an owned island; the normal `IslandListener.canModify()` ownership check therefore denies non-admin block placement/breaking and protected-container access there. This abandoned-area behavior is intentional in the current relocation design.
+- Player inventory, island progression/settings, purse/bank values and island ownership remain attached to the relocated record.
+- Relocation is source-updated only. Test repeated reset/grid-index persistence, old minion/Jerry cleanup, visitors, locked old containers, the new starter island, relog and server restart on PaperSpigot 1.8.8.
 
 ### Minion chunk unload/reload progress
 

@@ -19,9 +19,9 @@ public class IslandData {
 
     private final UUID owner;
     private String ownerName;
-    private final int gridIndex;
-    private final int centerX;
-    private final int centerZ;
+    private int gridIndex;
+    private int centerX;
+    private int centerZ;
     private final int baseY;
 
     // Spawn coordinates relative to (centerX, baseY, centerZ)
@@ -73,6 +73,16 @@ public class IslandData {
 
     public void setOwnerName(String ownerName) {
         this.ownerName = ownerName;
+    }
+
+    /**
+     * Moves this island record to a newly allocated grid position.
+     * All other owner progression/settings remain attached to this record.
+     */
+    public void relocate(int gridIndex, int centerX, int centerZ) {
+        this.gridIndex = gridIndex;
+        this.centerX = centerX;
+        this.centerZ = centerZ;
     }
 
     public int getGridIndex() {

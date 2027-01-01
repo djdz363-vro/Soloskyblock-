@@ -30,6 +30,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -211,31 +212,46 @@ public class IslandManager {
             return;
         }
 
-        // Close containers and GUIs opened by the owner or visitors before
-        // removing the island's blocks and tile-entity inventories.
+        // Close inventories/GUIs on the old island and remember visitors so
+        // they can be returned to their own islands before the owner relocates.
+        List<Player> visitors = new ArrayList<Player>();
         for (Player viewer : Bukkit.getOnlinePlayers()) {
             IslandData viewerIsland = getIslandAt(viewer.getLocation());
             if (viewerIsland != null && viewerIsland.getOwner().equals(data.getOwner())) {
                 viewer.closeInventory();
+                if (!viewer.getUniqueId().equals(player.getUniqueId())) {
+                    visitors.add(viewer);
+                }
             }
         }
 
-        // Remove old minions on this island
+        // Remove tracked island entities while the IslandData still points to
+        // the old location. Load the starter chunks so the portal holograms
+        // can be found and removed as well.
         if (plugin.getMinionManager() != null) {
             plugin.getMinionManager().removeAllMinionsForOwner(player.getUniqueId());
         }
-
-        // Remove old Jerry NPC and holograms in core area
+        preloadIslandChunks(data);
         removeJerry(data);
         removePortalHolograms(data);
 
-        // Clear core region and rebuild fresh starter island
+        // Visitors must leave the old bounds before the IslandData is moved.
+        for (Player visitor : visitors) {
+            teleportHome(visitor);
+        }
+
+        // Allocate a never-before-used grid position. The old blocks and
+        // non-managed entities remain behind; once relocated, that area no
+        // longer maps to an owned island and normal protection denies access.
+        int newIndex = nextGridIndex++;
+        int[] newCenter = IslandGrid.indexToCenter(newIndex, gridSpacing);
+        data.relocate(newIndex, newCenter[0], newCenter[1]);
+
+        // The builder resets the default spawn and Jerry offsets relative to
+        // the new center, then creates the clean starter island at that spot.
         preloadIslandChunks(data);
-        // Reset the entire configured build area, not just the starter-island footprint.
-        IslandBuilder.clearArea(islandWorld, data, islandRadius, 0, 255);
         IslandBuilder.buildStarterIsland(plugin, islandWorld, data);
 
-        // Recreate Jerry, hologram, and starter Cobblestone Minion I
         spawnJerry(data);
         spawnPortalHologram(data);
         if (plugin.getMinionManager() != null) {
