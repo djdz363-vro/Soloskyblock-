@@ -3,7 +3,6 @@ package blockscanner;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
-import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
@@ -11,12 +10,11 @@ import net.minecraft.util.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.EmptyChunk;
 
-import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.OutputStream;
+import java.io.DataOutputStream;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.zip.GZIPOutputStream;
@@ -176,16 +174,15 @@ public final class Scanner {
         for (NBTTagCompound tag : tileEntities.values()) tiles.appendTag(tag);
         root.setTag("TileEntities", tiles);
 
-        // WorldEdit needs the top tag to be named "Schematic". Minecraft always
-        // writes an unnamed top tag, so wrap it and cut the wrapper off.
-        NBTTagCompound wrapper = new NBTTagCompound();
-        wrapper.setTag("Schematic", root);
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        CompressedStreamTools.write(wrapper, new DataOutputStream(bytes));
-        byte[] raw = bytes.toByteArray();
-        OutputStream out = new GZIPOutputStream(new FileOutputStream(file));
+        // MCEdit's legacy format requires a named root compound: "Schematic".
+        // CompressedStreamTools writes an empty root name, so write the NBT header
+        // explicitly and let NBTTagCompound serialize the compound payload.
+        DataOutputStream out = new DataOutputStream(
+                new GZIPOutputStream(new FileOutputStream(file)));
         try {
-            out.write(raw, 3, raw.length - 4);
+            out.writeByte(10); // TAG_Compound
+            out.writeUTF("Schematic");
+            root.write(out);
         } finally {
             out.close();
         }
