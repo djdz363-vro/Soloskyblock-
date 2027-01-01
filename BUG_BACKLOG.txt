@@ -415,10 +415,14 @@ spawn when a chunk is genuinely loaded, and reset/pickup removes old stands.
 
 FIX 8 — Minion partial-cycle progress is discarded
 Priority: HIGH
-Status: Confirmed by source review; queued.
-Finding: Catch-up advances lastTickMillis to now even when the elapsed interval
-contains a partial production cycle. Preserve the remainder of the action
-cycle when advancing the timestamp.
+Status: Code updated on wabi-test; repeated unload/reload and restart tests pending.
+Change: Startup and chunk-reload catch-up now cap credited elapsed time using
+gameplay.max-offline-hours, calculate the two-action minion cycle length, and
+set lastTickMillis to retain the remaining partial cycle instead of rounding
+the timestamp all the way up to now.
+Retest: Test unload/reload and server restart at times both below and above a
+full production cycle. Confirm partial time accumulates across repeated visits,
+full cycles are not counted twice, and the configured offline cap is respected.
 
 FIX 9 — Offline compactors can lose compacted output
 Priority: HIGH

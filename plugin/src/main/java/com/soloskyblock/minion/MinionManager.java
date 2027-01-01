@@ -437,9 +437,18 @@ public class MinionManager {
             data.setStatusText(added < offlineProduced ? "&cInventory Full!" : "&aWorking!");
             updateHolograms(data);
         }
-        // Consume the elapsed window even when storage is full; otherwise the
-        // same blocked production interval would be recalculated on every reload.
-        data.setLastTickMillis(now);
+        // Consume full offline cycles but preserve the unfinished portion of
+        // the current two-action production cycle for the next active tick.
+        data.setLastTickMillis(now - getOfflineCycleRemainderMillis(
+                elapsed, data.getEffectiveActionSeconds(), maxOfflineHours));
+    }
+
+    private long getOfflineCycleRemainderMillis(long elapsedMillis, double actionSeconds, int maxOfflineHours) {
+        long nonNegativeElapsed = Math.max(0L, elapsedMillis);
+        long offlineCapMillis = Math.max(1L, maxOfflineHours) * 3600L * 1000L;
+        long creditedElapsed = Math.min(nonNegativeElapsed, offlineCapMillis);
+        long fullCycleMillis = Math.max(1L, (long) (actionSeconds * 2000.0));
+        return creditedElapsed % fullCycleMillis;
     }
 
     @SuppressWarnings("deprecation")
@@ -941,7 +950,8 @@ public class MinionManager {
                 if (offlineProduced > 0) {
                     addResource(data, offlineProduced);
                 }
-                data.setLastTickMillis(now);
+                data.setLastTickMillis(now - getOfflineCycleRemainderMillis(
+                        elapsed, data.getEffectiveActionSeconds(), maxOfflineHours));
                 data.setChunkLoaded(isChunkLoaded(data.getLocation()));
 
                 minions.put(id, data);

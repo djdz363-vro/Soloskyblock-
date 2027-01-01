@@ -108,7 +108,7 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 ### Minion chunk unload/reload progress
 
 - Minion chunks record unload/load transitions through `MinionListener`; the runtime-only loaded marker is held in `MinionData`. `MinionManager` uses `World.isChunkLoaded(x >> 4, z >> 4)` for observational checks so polling does not itself load inactive chunks.
-- When a minion's chunk becomes active, `MinionManager` uses `MinionMath.computeOfflineItems()` and the configured `gameplay.max-offline-hours` cap to catch up production once, then advances `lastTickMillis`.
+- When a minion's chunk becomes active, `MinionManager` uses `MinionMath.computeOfflineItems()` and the configured `gameplay.max-offline-hours` cap to catch up full production cycles once, then preserves the remainder of the current two-action cycle in `lastTickMillis`.
 - The normal startup offline-progress path uses the same calculation. The tick loop also detects a loaded chunk whose marker is still false as a fallback.
 - The chunk-reload implementation is code-reviewed but not yet tested in a running PaperSpigot 1.8.8 server. Verify storage-full behavior, hopper sales, fuel, repeated unload/reload, and restart scenarios.
 
@@ -189,6 +189,7 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 - Oak Minions now plant only on designated outer tree spots with three AIR blocks and harvest only their exact LOG/LOG/LEAVES tree shape. Source-reviewed only; verify nearby chests, log walls and mixed player-built columns remain untouched.
 - Picking up a minion now returns normal coal fuel as vanilla `COAL` instead of looking it up as a custom item. Source-reviewed only; verify exact returned quantities for normal and custom accessories.
 - Minion chunk-state checks in `tickAll`, `spawnAllLoaded`, `findEntity` and startup state initialization now use non-loading world coordinate checks. Source-reviewed only; verify inactive chunks are not repeatedly loaded and intentional entity cleanup still loads when required.
+- Startup and chunk-reload catch-up now preserve the capped elapsed-time remainder of a minion's two-action production cycle. Source-reviewed only; verify partial cycles accumulate without double counting across repeated reloads and restarts.
 - Shop arbitrage prices were raised to 96 coins for 64 cobblestone and 32 oak logs. The source sell rates are 1 coin per cobblestone and 2 coins per oak log. This is source-reviewed only; verify buy/sell purse deltas in game and review any future Sell All offers against their NPC value.
 - No automated workflow or CI status was reported for the latest branch commits at the time this index was created.
 - Phase 1 progression integration on `wabi-test` is newly added and still requires a clean Maven build plus in-game verification on PaperSpigot 1.8.8.
