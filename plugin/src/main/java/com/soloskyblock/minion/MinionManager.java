@@ -184,7 +184,7 @@ public class MinionManager {
     public void spawnAllLoaded() {
         for (MinionData data : minions.values()) {
             Location loc = data.getLocation();
-            if (loc != null && loc.getWorld() != null && loc.getChunk().isLoaded()) {
+            if (isChunkLoaded(loc)) {
                 spawnEntities(data);
             }
         }
@@ -280,7 +280,12 @@ public class MinionManager {
             return;
         }
         Location loc = data.getLocation();
-        if (loc != null && loc.getWorld() != null && loc.getChunk().isLoaded()) {
+        if (loc != null && loc.getWorld() != null) {
+            // Despawning is an intentional cleanup operation: load the minion
+            // chunk so reset/pickup can always remove its tracked ArmorStands.
+            if (!isChunkLoaded(loc)) {
+                chunk.load();
+            }
             removeEntityById(loc.getWorld(), data.getStandUuid(), loc);
             removeEntityById(loc.getWorld(), data.getHoloNameUuid(), loc);
             removeEntityById(loc.getWorld(), data.getHoloStatusUuid(), loc);
@@ -307,7 +312,7 @@ public class MinionManager {
     }
 
     private Entity findEntity(World world, UUID uuid, Location near) {
-        if (uuid == null || world == null || near == null || !near.getChunk().isLoaded()) {
+        if (uuid == null || world == null || near == null || !isChunkLoaded(near)) {
             return null;
         }
         for (Entity e : world.getNearbyEntities(near, 2.0, 3.0, 2.0)) {
@@ -399,6 +404,18 @@ public class MinionManager {
                 data.setChunkLoaded(false);
             }
         }
+    }
+
+    /**
+     * Checks chunk state without obtaining a Chunk object, because getChunk()
+     * may load an otherwise unloaded chunk as a side effect.
+     */
+    private boolean isChunkLoaded(Location location) {
+        if (location == null || location.getWorld() == null) {
+            return false;
+        }
+        return location.getWorld().isChunkLoaded(
+                location.getBlockX() >> 4, location.getBlockZ() >> 4);
     }
 
     private boolean isInChunk(MinionData data, Chunk chunk) {
@@ -925,9 +942,7 @@ public class MinionManager {
                     addResource(data, offlineProduced);
                 }
                 data.setLastTickMillis(now);
-                data.setChunkLoaded(data.getLocation() != null
-                        && data.getLocation().getWorld() != null
-                        && data.getLocation().getChunk().isLoaded());
+                data.setChunkLoaded(isChunkLoaded(data.getLocation()));
 
                 minions.put(id, data);
             } catch (Exception ex) {
