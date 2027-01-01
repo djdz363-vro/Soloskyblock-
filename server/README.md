@@ -22,9 +22,8 @@ bash scripts/start-codespace-server.sh
 
 GitHub's HTTP-style forwarded URL is not the address to enter into Minecraft.
 
-1. In the Codespace terminal, run:
-   `tmux attach -t playit-agent`
-2. Follow the Playit claim URL/code displayed in that terminal and authorize the agent in your Playit account.
+1. The Codespace start script launches the Playit agent in a background tmux session.
+2. In a second Codespace terminal, run `playit setup`. Follow the claim URL/code it displays and authorize the agent in your Playit account.
 3. In the Playit dashboard, create a **Minecraft Java** tunnel for this agent. Use local address `127.0.0.1`, local port `25565`, and a free Minecraft Java endpoint. Do not select a paid custom TCP tunnel.
 4. Copy the Minecraft address assigned by Playit.
 

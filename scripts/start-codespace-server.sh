@@ -29,9 +29,8 @@ fi
 
 if command -v playit >/dev/null 2>&1; then
   if ! tmux has-session -t playit-agent 2>/dev/null; then
-    echo "Starting Playit agent setup/session..."
-    tmux new-session -d -s playit-agent -c "$ROOT" \
-      "playit setup; exec playit"
+    echo "Starting Playit agent..."
+    tmux new-session -d -s playit-agent -c "$ROOT" "playit"
   else
     echo "Playit agent tmux session already exists."
   fi
@@ -41,5 +40,6 @@ fi
 
 echo
 echo "Server console: tmux attach -t solo-mc"
-echo "Playit claim/session: tmux attach -t playit-agent"
+echo "After the agent starts, claim it from another terminal with: playit setup"
+echo "Agent log/session: tmux attach -t playit-agent"
 echo "Server log: tail -f $SERVER_DIR/logs/latest.log"
