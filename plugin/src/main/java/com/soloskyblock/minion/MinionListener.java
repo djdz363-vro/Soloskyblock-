@@ -160,7 +160,7 @@ public class MinionListener implements Listener {
             if (clicked == null || clicked.getType() == Material.AIR) {
                 return;
             }
-            if (tryInstallAccessory(player, data, clicked)) {
+            if (tryInstallAccessory(event, player, data, clicked)) {
                 MinionGUI.open(plugin, player, data);
             }
             return;
@@ -195,7 +195,7 @@ public class MinionListener implements Listener {
         }
     }
 
-    private boolean tryInstallAccessory(Player player, MinionData data, ItemStack clicked) {
+    private boolean tryInstallAccessory(InventoryClickEvent event, Player player, MinionData data, ItemStack clicked) {
         String sbId = ItemTagUtil.getSkyblockId(clicked);
         String resolvedFuel = null;
         if ("enchanted_lava_bucket".equals(sbId) || "enchanted_coal".equals(sbId)) {
@@ -204,11 +204,14 @@ public class MinionListener implements Listener {
             resolvedFuel = "coal";
         }
         if (resolvedFuel != null) {
-            if (data.getFuelItemId() != null) {
-                returnAccessory(player, data.getFuelItemId());
+            String previousFuel = data.getFuelItemId();
+            if (!consumeOne(event, clicked)) {
+                return false;
             }
             data.setFuelItemId(resolvedFuel);
-            consumeOne(clicked);
+            if (previousFuel != null) {
+                returnAccessory(player, previousFuel);
+            }
             player.sendMessage(ColorUtil.color("&aInstalled fuel into your minion!"));
             NmsUtil.playSoundSafe(player, "ORB_PICKUP", 0.9f, 1.3f);
             plugin.getMinionManager().save();
@@ -216,11 +219,14 @@ public class MinionListener implements Listener {
         }
 
         if ("budget_hopper".equals(sbId)) {
-            if (data.getHopperItemId() != null) {
-                returnAccessory(player, data.getHopperItemId());
+            String previousHopper = data.getHopperItemId();
+            if (!consumeOne(event, clicked)) {
+                return false;
             }
             data.setHopperItemId(sbId);
-            consumeOne(clicked);
+            if (previousHopper != null) {
+                returnAccessory(player, previousHopper);
+            }
             player.sendMessage(ColorUtil.color("&aInstalled &eBudget Hopper &ainto your minion!"));
             NmsUtil.playSoundSafe(player, "ORB_PICKUP", 0.9f, 1.3f);
             plugin.getMinionManager().save();
@@ -228,11 +234,14 @@ public class MinionListener implements Listener {
         }
 
         if ("compactor".equals(sbId) || "super_compactor_3000".equals(sbId)) {
-            if (data.getUpgradeItemId() != null) {
-                returnAccessory(player, data.getUpgradeItemId());
+            String previousUpgrade = data.getUpgradeItemId();
+            if (!consumeOne(event, clicked)) {
+                return false;
             }
             data.setUpgradeItemId(sbId);
-            consumeOne(clicked);
+            if (previousUpgrade != null) {
+                returnAccessory(player, previousUpgrade);
+            }
             player.sendMessage(ColorUtil.color("&aInstalled upgrade into your minion!"));
             NmsUtil.playSoundSafe(player, "ORB_PICKUP", 0.9f, 1.3f);
             plugin.getMinionManager().save();
@@ -257,11 +266,22 @@ public class MinionListener implements Listener {
         }
     }
 
-    private void consumeOne(ItemStack stack) {
-        if (stack.getAmount() <= 1) {
-            stack.setType(Material.AIR);
-        } else {
-            stack.setAmount(stack.getAmount() - 1);
+    /**
+     * Consumes exactly one accessory from the slot clicked in the player's inventory.
+     * Updating the event's current item avoids relying on a mutable ItemStack
+     * reference whose slot may not be changed by the server implementation.
+     */
+    private boolean consumeOne(InventoryClickEvent event, ItemStack stack) {
+        if (event == null || stack == null || stack.getType() == Material.AIR || stack.getAmount() <= 0) {
+            return false;
         }
+        if (stack.getAmount() == 1) {
+            event.setCurrentItem(null);
+        } else {
+            ItemStack remaining = stack.clone();
+            remaining.setAmount(stack.getAmount() - 1);
+            event.setCurrentItem(remaining);
+        }
+        return true;
     }
 }

@@ -25,7 +25,7 @@ This is a navigation index, not a replacement for source code. If a detail here 
 | Starter island and portal island generation | `island/IslandManager.java` and island generation helpers | Created with a player's island | `world.island-y`, `world.grid-spacing`, `world.island-radius` |
 | Jerry NPC, menu, move egg and protection | `island/IslandManager.java`, `island/IslandListener.java`, `gui/JerryGUI.java`, `gui/MenuListener.java` | Right-click Jerry; Jerry options from the GUI | Jerry-related gameplay defaults and island settings |
 | Minion placement, tiers, production and offline progress | `minion/MinionManager.java`, `minion/MinionData.java`, `minion/MinionListener.java`, `minion/MinionMath.java` | Place a minion; `/minion <type> [tier] [player]` for admin give | `gameplay.base-minion-slots`, `gameplay.max-minion-slots`, `gameplay.max-offline-hours`; chunk reloads apply capped offline production once |
-| Minion GUI, fuel, upgrades, shipping and collection | `minion/MinionGUI.java`, `minion/MinionListener.java`, `gui/MenuListener.java` | Interact with a placed minion | Item and minion settings |
+| Minion GUI, fuel, upgrades, shipping and collection | `minion/MinionGUI.java`, `minion/MinionListener.java`, `gui/MenuListener.java` | Interact with a placed minion | Item and minion settings; accessory installation explicitly consumes the clicked slot before returning a replaced accessory (runtime verification pending) |
 | Admin testing tools, item browser, coins and stat equipment | `gui/AdminGUI.java`, `player/PlayerStats.java`, `player/PlayerManager.java`, `command/AdminCommand.java`, `item/Rarity.java` | `/sbadmin`: knockback-immune damage dummy, stat-item editor, categorized all-item browser, coin presets/custom amount, flight, health/mana refill | `soloskyblock.admin` permission |
 | Custom items and item metadata | `item/ItemRegistry.java`, `util/ItemTagUtil.java`, item ability/listener classes | Craft, obtain from menus, or `/sbitem <id> [amount] [player]` | Item definitions are in the item registry |
 | AOTE, AOTV and Hyperion teleport | `item/ItemAbilityListener.java`, `item/SkyblockItemRegistry.java`, `player/PlayerManager.java` | Right-click `aote`, `aotv` or `hyperion` | AOTE 8 blocks / AOTV 9 blocks / Hyperion 10 blocks; raycast from eye height then vertical safe-landing search; preserve view angle; ability costs/effects occur only after a successful teleport |
@@ -183,6 +183,7 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 
 ## Known limitations and test status
 
+- Minion accessory installation now updates the clicked inventory slot directly through `InventoryClickEvent` and consumes the new accessory before returning the previously installed one. This is source-reviewed only; verify single-item and stacked fuel, hopper, compactor and Super Compactor installation/replacement on PaperSpigot 1.8.8.
 - No automated workflow or CI status was reported for the latest branch commits at the time this index was created.
 - Phase 1 progression integration on `wabi-test` is newly added and still requires a clean Maven build plus in-game verification on PaperSpigot 1.8.8.
 - Verify XP rates and crop maturity, collection counts, minion partial-collection amounts, custom/vanilla recipe unlocks, quest rewards, and save/reload before balancing.

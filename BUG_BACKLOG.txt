@@ -322,4 +322,163 @@ PATCH ORDER / ACCEPTANCE
   5. Keep all work on wabi-test. Never modify or merge main without explicit
      approval.
 
+
+G. CODE REVIEW FINDINGS — 1 JANUARY 2027
+----------------------------------------
+
+Source reviewed: uploaded "SoloSkyblock_review_wabi-test.txt", against
+wabi-test commit 6bce84950b109650488ca4aad9382da901a475b5.
+Review method: source inspection only; this report does not represent a
+successful Maven build or in-game reproduction. Work is tracked one fix per
+commit; each change remains runtime-unverified until tested on PaperSpigot
+1.8.8.
+
+FIX 1 — Minion accessory duplication
+Priority: CRITICAL
+Status: Code updated on wabi-test; build and runtime verification pending.
+Change: MinionListener now explicitly updates the clicked inventory slot with
+the remaining stack (or null) and consumes the incoming accessory before
+returning a previously installed accessory.
+Retest: Install exactly one coal, enchanted fuel, hopper, compactor and Super
+Compactor. Verify the clicked stack is consumed exactly once. Repeat when
+replacing an already-installed accessory and verify old/new totals.
+
+FIX 2 — Shop buy/sell arbitrage
+Priority: CRITICAL
+Status: Confirmed by source review; queued.
+Finding: 64 cobblestone costs 32 coins but sells for 64; 32 oak logs cost 64
+coins and also sell for 64. Adjust prices and validate all future offers against
+their NPC sell value.
+
+FIX 3 — Corrupt YAML save can overwrite player data
+Priority: CRITICAL
+Status: Confirmed persistence design risk; queued.
+Finding: Islands, minions, progression and storage use direct YAML writes and
+permissive loadConfiguration parsing. Implement safe temp/backup writes and
+fail-closed loading; never save empty state after a failed load.
+
+FIX 4 — Open Ender Chest page not saved on shutdown
+Priority: CRITICAL
+Status: Confirmed from close-only page saving; queued.
+Finding: Save every online player's open storage page before storageManager.save()
+during plugin shutdown. Verify no duplicate or missing items.
+
+FIX 5 — Oak minion can overwrite or harvest player builds
+Priority: CRITICAL
+Status: Confirmed by source review; queued.
+Finding: Planting checks only the base block before writing three blocks, and
+harvesting accepts arbitrary nearby logs. Restrict planting/harvesting to
+validated tree spots and the exact generated tree shape.
+
+FIX 6 — Normal coal is not returned when picking up a minion
+Priority: CRITICAL
+Status: Confirmed by source review; queued.
+Finding: Plain coal is not registered as a custom item. Return Material.COAL
+directly for the "coal" accessory ID.
+
+FIX 7 — Minion chunk checks can force-load chunks
+Priority: HIGH
+Status: Confirmed by source review; queued correction to the earlier chunk patch.
+Finding: MinionManager still calls Location.getChunk() before testing loaded
+state in tickAll, spawnAllLoaded, findEntity and load. Use coordinate-based
+World.isChunkLoaded checks where only observation is needed; retain explicit
+loading only for operations that intentionally require it.
+
+FIX 8 — Minion partial-cycle progress is discarded
+Priority: HIGH
+Status: Confirmed by source review; queued.
+Finding: Catch-up advances lastTickMillis to now even when the elapsed interval
+contains a partial production cycle. Preserve the remainder of the action
+cycle when advancing the timestamp.
+
+FIX 9 — Offline compactors can lose compacted output
+Priority: HIGH
+Status: Confirmed by source review; queued.
+Finding: compactItems removes raw resources without checking whether every
+compacted result was inserted. Ensure output is retained if normal storage
+insertion fails, and verify the storage/collection paths support it.
+
+FIX 10 — Island reset scans millions of blocks synchronously
+Priority: HIGH
+Status: Confirmed performance risk; design review required before implementation.
+Finding: clearArea scans the full configured island volume in one call. Evaluate
+relocation versus an incremental multi-tick clear. Any relocation design must
+also handle old entities, visitors, spawn/Jerry offsets, minions and persistence.
+
+FIX 11 — Placed blocks and dropped items can be farmed for progression
+Priority: HIGH
+Status: Confirmed by source review; queued.
+Finding: Add placed-block provenance and prevent player-dropped items from
+granting duplicate collection credit. Keep legitimate generator/minion/mob
+drops and Timber Axe progression working; prefer durable tracking where needed.
+
+FIX 12 — Custom items can be consumed by vanilla actions
+Priority: HIGH
+Status: Confirmed by source review; queued.
+Finding: Guard custom items against unintended block placement, bucket empty,
+furnace smelting/burning and vanilla crafting, while preserving intentional
+minion placement and explicit custom recipes.
+
+FIX 13 — Invalid island spawn can cause repeated void penalties
+Priority: HIGH
+Status: Confirmed by source review; queued.
+Finding: Validate a solid safe floor before accepting /is setspawn and before
+void rescue. Fall back to the configured bedrock spawn when saved coordinates
+are unsafe.
+
+FIX 14 — Rogue Sword/AOTE speed buffs stack
+Priority: MEDIUM
+Status: Confirmed by source review; queued.
+Finding: Replace anonymous additive buff entries with keyed buffs so reusing an
+ability refreshes its own timer without stacking a second copy.
+
+FIX 15 — Plumber's Sponge can affect water outside the island
+Priority: MEDIUM
+Status: Confirmed by source review; queued.
+Finding: Require an owned island (or admin permission) and bound every drained
+block to the island area.
+
+FIX 16 — Visitors can interact with protected containers
+Priority: MEDIUM
+Status: Confirmed protection gap; queued.
+Finding: Apply the existing island modification permission check to bucket
+filling and interactions with chests, furnaces, hoppers, droppers and dispensers.
+
+FIX 17 — Reforge discards vanilla enchantments
+Priority: MEDIUM
+Status: Confirmed by source review; queued.
+Finding: Preserve existing enchantments when rebuilding a reforged item.
+
+FIX 18 — Timber Axe extra logs do not grant progression
+Priority: MEDIUM
+Status: Confirmed by source review; queued.
+Finding: Record progression for each additional eligible log before breaking it,
+and apply the placed-block provenance guard.
+
+FIX 19 — Generic drop rarity lore prevents matching stacks
+Priority: MEDIUM
+Status: Confirmed by source review; queued.
+Finding: Review and remove the global ItemSpawnEvent lore mutation so otherwise
+identical vanilla items remain stack-compatible. Preserve explicit rarity on
+registered SkyBlock items.
+
+FIX 20 — Jerry protection task runs every tick
+Priority: MEDIUM
+Status: Confirmed performance concern; queued.
+Finding: Reduce the global entity scan frequency from every tick to an
+appropriate periodic interval, then verify Jerry recovery remains reliable.
+
+FIX 21 — Low-priority polish
+Priority: LOW
+Status: Queued.
+Items: Incremental scoreboard line updates; restrict Hyperion damage targets to
+hostile monsters if passive-animal damage is unintended; remove tracked
+floating damage ArmorStands on shutdown; review unused date/time methods and
+the constant mob nameplate level expression.
+
+Patch discipline:
+  Keep one fix per commit, preserve unrelated behavior, update this backlog
+  and docs/FEATURE_INDEX.md, and do not mark a fix tested until the target
+  PaperSpigot 1.8.8 build and in-game regression test pass.
+
 END OF BACKLOG
