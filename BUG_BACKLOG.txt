@@ -570,11 +570,16 @@ protected, with no duplicate Jerries or task errors.
 
 FIX 21 — Low-priority polish
 Priority: LOW
-Status: Queued.
-Items: Incremental scoreboard line updates; restrict Hyperion damage targets to
-hostile monsters if passive-animal damage is unintended; remove tracked
-floating damage ArmorStands on shutdown; review unused date/time methods and
-the constant mob nameplate level expression.
+Status: Partially updated on wabi-test; remaining polish items queued.
+Completed: PlayerManager now diffs desired sidebar lines against the previous
+per-player scoreboard state, changing/removing only entries whose text or score
+changed instead of clearing and rebuilding every line on each update.
+Remaining: Restrict Hyperion damage targets to hostile monsters if passive-
+animal damage is unintended; remove tracked floating damage ArmorStands on
+shutdown; review unused date/time methods and the constant mob nameplate level.
+Retest: Observe the sidebar while purse, bank, minion count, date/time and
+objective text change. Confirm no flicker, stale lines or interference with
+the Tab list and personal/global scoreboard toggles.
 
 Patch discipline:
   Keep one fix per commit, preserve unrelated behavior, update this backlog

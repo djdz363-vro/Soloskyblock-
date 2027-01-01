@@ -36,6 +36,7 @@ public class PlayerManager {
     private final Map<UUID, Long> abilityOverrideUntil = new HashMap<UUID, Long>();
     private final Map<UUID, Map<String, Long>> xpNoticeAmounts = new HashMap<UUID, Map<String, Long>>();
     private final Map<UUID, Long> xpNoticeUntil = new HashMap<UUID, Long>();
+    private final Map<UUID, SidebarState> sidebarStates = new HashMap<UUID, SidebarState>();
 
     private BukkitTask hudTask;
     private long tickCounter = 0L;
@@ -139,11 +140,10 @@ public class PlayerManager {
             obj = board.registerNewObjective("solosb", "dummy");
             obj.setDisplaySlot(DisplaySlot.SIDEBAR);
         }
-        obj.setDisplayName(ColorUtil.color("&e&lSKYBLOCK"));
-        for (String entry : new ArrayList<String>(board.getEntries())) {
-            board.resetScores(entry);
+        String sidebarTitle = ColorUtil.color("&e&lSKYBLOCK");
+        if (!sidebarTitle.equals(obj.getDisplayName())) {
+            obj.setDisplayName(sidebarTitle);
         }
-
         long now = System.currentTimeMillis();
         com.soloskyblock.progression.CalendarMath.SkyblockDate sbDate =
                 com.soloskyblock.progression.CalendarMath.dateAt(now);
@@ -168,12 +168,36 @@ public class PlayerManager {
         lines.add("   ");
         lines.add("&eSoloSkyblock");
 
+        // Update only changed lines. Clearing/re-adding the complete sidebar
+        // every second causes visible flicker and unnecessary scoreboard packets.
+        Map<String, Integer> desired = new LinkedHashMap<String, Integer>();
         int score = lines.size();
         for (String raw : lines) {
             String colored = ColorUtil.color(raw);
             if (colored.length() > 40) colored = colored.substring(0, 40);
-            obj.getScore(colored).setScore(score--);
+            desired.put(colored, score--);
         }
+
+        UUID playerId = player.getUniqueId();
+        SidebarState state = sidebarStates.get(playerId);
+        if (state == null || state.scoreboard != board) {
+            state = new SidebarState(board);
+        }
+
+        for (String oldEntry : state.lines.keySet()) {
+            if (!desired.containsKey(oldEntry)) {
+                board.resetScores(oldEntry);
+            }
+        }
+        for (Map.Entry<String, Integer> entry : desired.entrySet()) {
+            Integer oldScore = state.lines.get(entry.getKey());
+            if (oldScore == null || oldScore.intValue() != entry.getValue().intValue()) {
+                obj.getScore(entry.getKey()).setScore(entry.getValue());
+            }
+        }
+        state.lines.clear();
+        state.lines.putAll(desired);
+        sidebarStates.put(playerId, state);
     }
 
     private void hideSidebarScoreboard(Player player) {
@@ -183,6 +207,12 @@ public class PlayerManager {
         Scoreboard board = player.getScoreboard();
         if (board == null) {
             return;
+        }
+        SidebarState state = sidebarStates.remove(player.getUniqueId());
+        if (state != null && state.scoreboard == board) {
+            for (String entry : state.lines.keySet()) {
+                board.resetScores(entry);
+            }
         }
         Objective objective = board.getObjective("solosb");
         if (objective != null) {
@@ -478,6 +508,7 @@ public class PlayerManager {
         abilityOverrideUntil.remove(uuid);
         xpNoticeAmounts.remove(uuid);
         xpNoticeUntil.remove(uuid);
+        sidebarStates.remove(uuid);
     }
 
     private String getSkyblockDate(Player player) {
@@ -505,6 +536,15 @@ public class PlayerManager {
         boolean isDay = t < 12000L;
         String icon = isDay ? "&e\u2600" : "&b\u263D";
         return String.format("%d:%02d%s %s", h12, min, ampm, icon);
+    }
+
+    private static class SidebarState {
+        final Scoreboard scoreboard;
+        final Map<String, Integer> lines = new LinkedHashMap<String, Integer>();
+
+        SidebarState(Scoreboard scoreboard) {
+            this.scoreboard = scoreboard;
+        }
     }
 
     private static class SpeedBuff {

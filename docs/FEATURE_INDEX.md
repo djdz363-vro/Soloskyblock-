@@ -184,6 +184,7 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 
 ## Known limitations and test status
 
+- Sidebar scoreboards now diff each player's previous lines and scores, removing only stale entries and setting only changed scores. This avoids clearing/rebuilding the entire scoreboard each update. Source-reviewed only; verify no flicker, stale text or Tab-list regressions.
 - Jerry's global protection/recovery scan now runs every 20 ticks (once per second) instead of every tick. This reduces world-entity scans; verify the recovery interval is still fast enough and that Jerry remains safe from fire, void falls and knockback.
 - Removed the global `ItemSpawnEvent` COMMON-lore rewrite so generic vanilla drops preserve native stack metadata; explicit rarity on registered SkyBlock/admin items remains. Source-reviewed only; verify identical vanilla drops merge and custom item rarity remains.
 - Timber Axe extra logs now record Foraging progression before `breakNaturally()`, skip `sb_placed` logs and remain inside island bounds. Source-reviewed only; verify no duplicate XP for the starting block and no reward for placed logs.
