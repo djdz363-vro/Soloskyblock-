@@ -209,7 +209,117 @@ E. FIX / VERIFICATION WORKFLOW
 7. Update this file when a bug is reproduced, fixed, retested, deferred, or
    found to be a duplicate/not a bug. Do not mark an issue fixed based only
    on a successful build or source review.
-8. Do not add features during the feature freeze. This backlog is for fixing
-   existing behavior and documenting test coverage only.
+8. Keep the feature freeze in place. The only authorized next-patch feature
+   work currently queued is the user-requested scope in section F, and it
+   should begin after the user reports the pending runtime test results.
+   Do not add unrelated features.
+
+F. USER-AUTHORIZED NEXT PATCH — ITEM RETENTION AND TEMPORARY AUTO-PICKUP
+------------------------------------------------------------------------
+
+Status: QUEUED; NOT IMPLEMENTED. Start after the user reports the results of
+the current wabi-test regression session.
+
+F1 — Return items left in crafting inventories and custom menus
+Priority: HIGH
+Requested behavior:
+  When a player closes a vanilla crafting interface, the custom crafting
+  table, or any custom menu with real items remaining in its input/storage
+  slots, return those items to the player's inventory instead of dropping
+  them on the ground or deleting them.
+  Apply the same recovery path to temporary menu/container inventories whose
+  contents would otherwise be discarded or ejected when closed.
+  Preserve normal persistent-container behavior: items deliberately stored
+  in a regular chest or other persistent container must remain in that
+  container; do not empty ordinary storage just because it was closed.
+Requirements:
+  - Return the exact ItemStacks, including metadata, custom tags, enchantments,
+    durability and stack amounts.
+  - Distinguish real player-inserted items from custom GUI decoration,
+    buttons, icons, filler panes and plugin-owned display items. Never give
+    decorative menu items to players.
+  - Insert into the player's inventory first. Route only the true overflow
+    into the pickup stash described in F2.
+  - Prevent duplication when close events, crafting events, inventory
+    transactions or plugin shutdown overlap. Each item must be owned by
+    exactly one destination after handling.
+  - Cover vanilla crafting, custom crafting, custom menus, and transient
+    container menus, including shift-click and cursor-held items where
+    applicable.
+Sources:
+  Implementation paths are to be identified during patch work. Update
+  docs/FEATURE_INDEX.md with the actual source paths, command, persistence
+  behavior and test status before considering the feature complete.
+Tests:
+  Close each supported inventory with one item, multiple stacks, partial
+  stacks, metadata-bearing custom items, and a full player inventory. Test
+  relog/server restart with items waiting in the stash. Verify there are no
+  ground drops, deleted items, or duplicates. Also verify normal chest
+  contents remain in the chest.
+
+F2 — Persistent per-player pickup stash and /pickupstash command
+Priority: HIGH
+Requested behavior:
+  Add a persistent per-player stash for items that cannot fit in the player's
+  inventory during F1 recovery or F3 auto-pickup. Players retrieve stored
+  items with /pickupstash.
+Requirements:
+  - Key stash data by player UUID, not player name.
+  - Persist item data safely across relog and server restart, retaining
+    complete ItemStack metadata.
+  - /pickupstash transfers only what fits into the player's inventory.
+    Unclaimed remainder stays in the stash for a later retrieval.
+  - Retrieval must be atomic/idempotent so repeated commands, disconnects,
+    or server restarts cannot duplicate or lose items.
+  - Never drop stash overflow onto the ground. Provide clear feedback for
+    empty stash, successful retrieval and remaining items.
+  - Register the command and permission in plugin.yml and document it in
+    docs/FEATURE_INDEX.md.
+  - Confirm the final command spelling/aliases against existing command
+    conventions; intended primary command is /pickupstash.
+Tests:
+  Test empty, partially claimable and fully claimable stashes; full inventory;
+  mixed stack sizes and custom metadata; relog; server restart; repeated
+  command use; and retrieval that is interrupted by disconnect/shutdown.
+
+F3 — Temporary automatic pickup for block drops
+Priority: MEDIUM
+Requested behavior:
+  When a player breaks a block (for example, a log), send the resulting item
+  drops directly into that player's inventory instead of spawning them on the
+  ground. Route inventory overflow into the same persistent pickup stash
+  from F2 so no block-drop items are lost.
+Scope and lifecycle:
+  This is a temporary convenience behavior until proper SkyBlock levels and
+  progression gating are implemented. Keep the implementation easy to revise
+  or disable when the proper progression rules are introduced.
+Requirements:
+  - Preserve vanilla/custom drop quantities and complete ItemStack metadata.
+  - Respect block-break cancellation, protection, island permissions and
+    other plugins' drop modifications. Do not grant drops when the break is
+    cancelled or the player is not entitled to the drops.
+  - Avoid duplicate drops from both the normal world-drop path and direct
+    inventory insertion.
+  - Send overflow to the F2 stash; do not spill it onto the ground.
+  - Keep non-item behavior such as experience drops unchanged unless the
+    implementation explicitly documents otherwise.
+Tests:
+  Break logs and representative blocks with normal, partial and full
+  inventories. Test custom drops, fortune/silk-touch where supported,
+  cancelled/protected breaks, island permission denial, stash overflow,
+  relog/server restart and interactions with other drop-modifying plugins.
+
+PATCH ORDER / ACCEPTANCE
+  1. First receive and review the user's runtime results for the already
+     committed fixes listed in sections A-C. Do not mix unresolved regressions
+     from that test session into the new feature implementation.
+  2. Implement F1 and F2 together so menu item return always has a safe
+     overflow destination. F3 must reuse the same stash service.
+  3. Add all implemented behavior and actual source paths to
+     docs/FEATURE_INDEX.md before the patch is complete.
+  4. Build and run the full inventory, stash persistence, custom item, block
+     drop and regression tests on the target PaperSpigot 1.8.8 environment.
+  5. Keep all work on wabi-test. Never modify or merge main without explicit
+     approval.
 
 END OF BACKLOG
