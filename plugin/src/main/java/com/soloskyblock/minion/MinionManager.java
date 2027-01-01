@@ -284,7 +284,7 @@ public class MinionManager {
             // Despawning is an intentional cleanup operation: load the minion
             // chunk so reset/pickup can always remove its tracked ArmorStands.
             if (!isChunkLoaded(loc)) {
-                chunk.load();
+                loc.getChunk().load();
             }
             removeEntityById(loc.getWorld(), data.getStandUuid(), loc);
             removeEntityById(loc.getWorld(), data.getHoloNameUuid(), loc);

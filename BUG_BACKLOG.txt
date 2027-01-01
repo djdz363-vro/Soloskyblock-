@@ -404,8 +404,9 @@ enchanted lava bucket, hopper and compactor return paths.
 
 FIX 7 — Minion chunk checks can force-load chunks
 Priority: HIGH
-Status: Code updated on wabi-test; load/unload and server-load regression tests pending.
-Change: MinionManager checks location chunk state through World.isChunkLoaded
+Status: Source compile blocker corrected on wabi-test; Maven build plus load/unload and server-load regression tests pending.
+Change: A compiler scan found an undefined `chunk` variable in the intentional despawn load path. The call now uses `loc.getChunk().load()`. This corrects the source error only; it is not yet a successful full build.
+MinionManager checks location chunk state through World.isChunkLoaded
 using block-coordinate chunk indices in tickAll, spawnAllLoaded, findEntity and
 load-state initialization. MinionData now initializes its loaded marker with
 the same non-loading coordinate check. Explicit chunk acquisition/loading

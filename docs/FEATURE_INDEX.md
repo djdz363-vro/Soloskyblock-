@@ -113,6 +113,8 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 - The normal startup offline-progress path uses the same calculation. The tick loop also detects a loaded chunk whose marker is still false as a fallback.
 - The chunk-reload implementation is code-reviewed but not yet tested in a running PaperSpigot 1.8.8 server. Verify storage-full behavior, hopper sales, fuel, repeated unload/reload, and restart scenarios.
 
+- A compiler scan identified an undefined `chunk` variable in MinionManager's intentional despawn load path; the source now calls `loc.getChunk().load()`. This is a source correction only. A full Maven build and runtime chunk lifecycle tests remain pending.
+
 ### Skills, collections and progression
 
 - Per-player progression is stored in `plugins/SoloSkyblock/data/progression.yml`.
