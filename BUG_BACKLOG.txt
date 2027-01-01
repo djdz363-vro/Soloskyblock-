@@ -526,8 +526,13 @@ visitors are denied, and containers on unrelated worlds are unaffected.
 
 FIX 17 — Reforge discards vanilla enchantments
 Priority: MEDIUM
-Status: Confirmed by source review; queued.
-Finding: Preserve existing enchantments when rebuilding a reforged item.
+Status: Code updated on wabi-test; enchantment-preservation tests pending.
+Change: ReforgeGUI now copies the original ItemStack's vanilla enchantments
+onto the rebuilt reforged ItemStack before placing it back in the player's hand.
+The selected reforge and custom item ID are still applied as before.
+Retest: Reforge custom weapons/armor with one and multiple vanilla enchantments.
+Confirm all enchantments and levels survive while the new reforge stats/lore
+are applied exactly once.
 
 FIX 18 — Timber Axe extra logs do not grant progression
 Priority: MEDIUM

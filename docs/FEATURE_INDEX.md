@@ -183,6 +183,7 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 
 ## Known limitations and test status
 
+- Reforge now copies the original item's vanilla enchantments onto the rebuilt item before replacing the held stack. Source-reviewed only; verify multiple enchantments/levels survive reforging.
 - IslandListener now applies island ownership/admin checks to bucket filling and right-click access to chests, furnaces, hoppers, droppers and dispensers in the island world. Source-reviewed only; verify owner, visitor, admin and unrelated-world behavior with two players.
 - Plumber's Sponge now requires an owned island/admin access and checks every water block against the authorized island bounds; outside-island and visitor use is rejected before cooldown. Source-reviewed only; test center/edge/outside cases.
 - Speed buffs are keyed by ability (`aote`, `rogue`), so repeated casts refresh the same buff instead of stacking duplicates; distinct abilities still combine. Source-reviewed only; verify stat totals and independent expiries.

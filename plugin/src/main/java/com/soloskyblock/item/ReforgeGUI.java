@@ -100,6 +100,9 @@ public final class ReforgeGUI {
         Reforge picked = pool.get(RANDOM.nextInt(pool.size()));
         ItemStack reforged = def.build(hand.getAmount(), picked);
         String oldId = ItemTagUtil.getSkyblockId(hand);
+        // Rebuilding the item applies the new reforge stats/lore; preserve
+        // any vanilla enchantments already on the original item as well.
+        reforged.addUnsafeEnchantments(hand.getEnchantments());
         if (oldId != null) {
             ItemTagUtil.setTag(reforged, "sb_id", oldId);
         }
