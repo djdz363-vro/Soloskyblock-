@@ -30,7 +30,7 @@ public class PlayerManager {
 
     private final SoloSkyblockPlugin plugin;
     private final Map<UUID, Double> manaMap = new HashMap<UUID, Double>();
-    private final Map<UUID, List<SpeedBuff>> speedBuffs = new HashMap<UUID, List<SpeedBuff>>();
+    private final Map<UUID, Map<String, SpeedBuff>> speedBuffs = new HashMap<UUID, Map<String, SpeedBuff>>();
     private final Map<UUID, Map<String, Long>> cooldowns = new HashMap<UUID, Map<String, Long>>();
     private final Map<UUID, String> abilityOverride = new HashMap<UUID, String>();
     private final Map<UUID, Long> abilityOverrideUntil = new HashMap<UUID, Long>();
@@ -415,28 +415,40 @@ public class PlayerManager {
     }
 
     public void addSpeedBuff(UUID uuid, int amount, long durationMs) {
-        List<SpeedBuff> list = speedBuffs.get(uuid);
-        if (list == null) {
-            list = new ArrayList<SpeedBuff>();
-            speedBuffs.put(uuid, list);
+        // Preserve independent behavior for any future unnamed buff callers.
+        addSpeedBuff(uuid, "transient-" + UUID.randomUUID().toString(), amount, durationMs);
+    }
+
+    public void addSpeedBuff(UUID uuid, String key, int amount, long durationMs) {
+        if (uuid == null || key == null || key.isEmpty() || amount == 0 || durationMs <= 0L) {
+            return;
         }
-        list.add(new SpeedBuff(amount, System.currentTimeMillis() + durationMs));
+        Map<String, SpeedBuff> buffs = speedBuffs.get(uuid);
+        if (buffs == null) {
+            buffs = new HashMap<String, SpeedBuff>();
+            speedBuffs.put(uuid, buffs);
+        }
+        // Reusing a key refreshes that ability's timer instead of stacking it.
+        buffs.put(key, new SpeedBuff(amount, System.currentTimeMillis() + durationMs));
     }
 
     private int getActiveSpeedBonus(UUID uuid, long now) {
-        List<SpeedBuff> list = speedBuffs.get(uuid);
-        if (list == null || list.isEmpty()) {
+        Map<String, SpeedBuff> buffs = speedBuffs.get(uuid);
+        if (buffs == null || buffs.isEmpty()) {
             return 0;
         }
         int total = 0;
-        Iterator<SpeedBuff> it = list.iterator();
+        Iterator<Map.Entry<String, SpeedBuff>> it = buffs.entrySet().iterator();
         while (it.hasNext()) {
-            SpeedBuff buff = it.next();
+            SpeedBuff buff = it.next().getValue();
             if (now >= buff.expiresAt) {
                 it.remove();
             } else {
                 total += buff.amount;
             }
+        }
+        if (buffs.isEmpty()) {
+            speedBuffs.remove(uuid);
         }
         return total;
     }

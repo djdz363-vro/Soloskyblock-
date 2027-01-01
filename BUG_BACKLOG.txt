@@ -492,9 +492,15 @@ configured purse penalty is charged no more than once per fall event.
 
 FIX 14 — Rogue Sword/AOTE speed buffs stack
 Priority: MEDIUM
-Status: Confirmed by source review; queued.
-Finding: Replace anonymous additive buff entries with keyed buffs so reusing an
-ability refreshes its own timer without stacking a second copy.
+Status: Code updated on wabi-test; repeated-cast stat tests pending.
+Change: PlayerManager stores speed buffs by ability key. AOTE uses "aote" and
+Rogue Sword uses "rogue"; recasting the same ability refreshes its expiry
+instead of adding another copy. Different abilities continue to contribute
+their separate bonuses. The existing unnamed addSpeedBuff overload remains
+available for independent temporary buffs.
+Retest: Cast Rogue Sword repeatedly before expiry and verify speed remains
++100, then refreshes its 30-second timer. Recast AOTE and verify +50 does not
+stack; verify Rogue Sword and AOTE can coexist and expire independently.
 
 FIX 15 — Plumber's Sponge can affect water outside the island
 Priority: MEDIUM

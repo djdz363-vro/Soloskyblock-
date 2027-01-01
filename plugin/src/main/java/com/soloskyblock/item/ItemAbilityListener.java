@@ -249,7 +249,7 @@ public class ItemAbilityListener implements Listener {
         }
 
         player.setFallDistance(0.0f);
-        plugin.getPlayerManager().addSpeedBuff(player.getUniqueId(), 50, 3000L);
+        plugin.getPlayerManager().addSpeedBuff(player.getUniqueId(), "aote", 50, 3000L);
         NmsUtil.playSoundSafe(player, "ENDERMAN_TELEPORT", 0.85f, 1.0f);
         player.getWorld().playEffect(target, Effect.ENDER_SIGNAL, 0);
         plugin.getPlayerManager().sendAbilityActionBar(player, abilityName, manaCost);
@@ -307,7 +307,7 @@ public class ItemAbilityListener implements Listener {
             player.sendMessage(ColorUtil.color("&cNot enough mana! &7(Need &b50 Mana&7)"));
             return;
         }
-        plugin.getPlayerManager().addSpeedBuff(player.getUniqueId(), 100, 30000L);
+        plugin.getPlayerManager().addSpeedBuff(player.getUniqueId(), "rogue", 100, 30000L);
         NmsUtil.playSoundSafe(player, "NOTE_PLING", 0.8f, 1.8f);
         plugin.getPlayerManager().sendAbilityActionBar(player, "Speed Boost", 50);
     }

@@ -183,6 +183,7 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 
 ## Known limitations and test status
 
+- Speed buffs are keyed by ability (`aote`, `rogue`), so repeated casts refresh the same buff instead of stacking duplicates; distinct abilities still combine. Source-reviewed only; verify stat totals and independent expiries.
 - Safe YAML persistence is implemented for islands, minions, progression and storage. Load failures abort plugin startup and the shutdown save guard prevents overwriting damaged files; backup recovery is manual from the sibling `.bak` file. This is source-reviewed only. Test corrupt syntax, backup rotation, filesystem replace fallback where available, and normal relog/restart persistence on the target server.
 - Open Ender Chest pages are explicitly flushed during `onDisable()` before the final storage save. Source-reviewed only; test server stop with page open for both insertions and removals, then inspect for loss or duplication.
 - Minion accessory installation now updates the clicked inventory slot directly through `InventoryClickEvent` and consumes the new accessory before returning the previously installed one. This is source-reviewed only; verify single-item and stacked fuel, hopper, compactor and Super Compactor installation/replacement on PaperSpigot 1.8.8.
