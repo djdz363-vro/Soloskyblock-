@@ -66,6 +66,12 @@ public final class IslandSchematicLoader {
                     if (blockId == 0) {
                         continue;
                     }
+                    // The scanned source contains one torch on the grassy spawn island
+                    // at (15, 101, 17). The intended layout keeps this island torch-free;
+                    // retain the three torches that belong to the portal island.
+                    if (blockId == 50 && x == 15 && y == 101 && z == 17) {
+                        continue;
+                    }
                     if (Material.getMaterial(blockId) == null) {
                         throw new IOException("Unknown 1.8.x block ID " + blockId
                                 + " at schematic (" + x + "," + y + "," + z + ")");
