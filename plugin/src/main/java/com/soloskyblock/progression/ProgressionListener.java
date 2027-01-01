@@ -45,7 +45,11 @@ public class ProgressionListener implements Listener {
         Material type = event.getBlockPlaced().getType();
         if (type == Material.LOG || type == Material.LOG_2
                 || ProgressionManager.isMiningBlock(type)
-                || ProgressionManager.isCrop(type)) {
+                // Age-based crops must remain eligible for mature-harvest XP.
+                // Whole-block resource crops are still protected from placement farming.
+                || type == Material.PUMPKIN || type == Material.MELON_BLOCK
+                || type == Material.SUGAR_CANE_BLOCK || type == Material.CACTUS
+                || type == Material.BROWN_MUSHROOM || type == Material.RED_MUSHROOM) {
             event.getBlockPlaced().setMetadata("sb_placed", new FixedMetadataValue(plugin, true));
         }
     }

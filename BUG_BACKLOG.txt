@@ -592,6 +592,22 @@ Patch discipline:
   and docs/FEATURE_INDEX.md, and do not mark a fix tested until the target
   PaperSpigot 1.8.8 build and in-game regression test pass.
 
+
+FIX 22 — Planted age-based crops give no Farming XP or harvest quest progress
+Priority: HIGH
+Status: Source updated on wabi-test; Maven build and in-game crop tests pending.
+Finding: ProgressionListener previously tagged every ProgressionManager.isCrop()
+material as player-placed. The normal block-break handler therefore rejected
+wheat, carrots, potatoes, nether wart and cocoa before ProgressionManager could
+check whether the crop was mature and award Farming XP / First Harvest progress.
+Change: Only whole-block resource crops (pumpkin, melon, sugar cane, cactus and
+mushrooms) remain placement-tagged. Age-based crops are left untagged and still
+pass through the existing mature-crop check in ProgressionManager.recordBlockBreak().
+Retest: Plant each age-based crop, wait until mature, harvest it and confirm
+Farming XP plus First Harvest progress. Break immature crops and confirm no
+Farming XP/quest progress. Also verify whole-block placed resources do not grant
+repeat XP and that natural whole-block harvests retain their intended behavior.
+
 END OF BACKLOG
 
 H. USER-AUTHORIZED NEXT FEATURE PATCH — CUSTOM STATION MENUS
