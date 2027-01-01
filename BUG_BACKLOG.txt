@@ -465,10 +465,16 @@ Also test Timber Axe extra logs and note the remaining placed-drop/chest gap.
 
 FIX 12 — Custom items can be consumed by vanilla actions
 Priority: HIGH
-Status: Confirmed by source review; queued.
-Finding: Guard custom items against unintended block placement, bucket empty,
-furnace smelting/burning and vanilla crafting, while preserving intentional
-minion placement and explicit custom recipes.
+Status: Code updated on wabi-test; placement, crafting and furnace tests pending.
+Change: RecipeManager now cancels placement of tagged SkyBlock items except
+items carrying minion_type, blocks use of the enchanted lava bucket as a normal
+bucket, cancels smelting/burning when a custom item is the furnace source/fuel,
+and clears/cancels vanilla 2x2 or 3x3 crafting results that contain custom
+SkyBlock items unless a registered custom recipe matches.
+Retest: Try placing enchanted materials, compactors and hoppers; empty an
+enchanted lava bucket; smelt/burn custom items; and combine custom ingredients
+in both 2x2 and 3x3 vanilla recipes. Confirm minions still place and every
+registered custom recipe still crafts normally.
 
 FIX 13 — Invalid island spawn can cause repeated void penalties
 Priority: HIGH

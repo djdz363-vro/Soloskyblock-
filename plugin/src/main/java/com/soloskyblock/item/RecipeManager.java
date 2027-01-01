@@ -1,5 +1,9 @@
 package com.soloskyblock.item;
 
+import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.event.inventory.FurnaceSmeltEvent;
+import org.bukkit.event.inventory.FurnaceBurnEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
 import com.soloskyblock.SoloSkyblockPlugin;
 import com.soloskyblock.minion.MinionType;
 import com.soloskyblock.util.ItemTagUtil;
@@ -189,12 +193,62 @@ public class RecipeManager implements Listener {
     public void onPrepareCraft(PrepareItemCraftEvent event) {
         CraftingInventory inv = event.getInventory();
         ItemStack[] matrix = inv.getMatrix();
-        if (matrix == null || matrix.length != 9) {
+        if (matrix == null) {
             return;
         }
-        CustomRecipe matched = findMatching(matrix);
+        CustomRecipe matched = matrix.length == 9 ? findMatching(matrix) : null;
         if (matched != null) {
             inv.setResult(matched.result.clone());
+            return;
+        }
+        // Custom SkyBlock items may only be consumed by registered custom
+        // recipes, never by an ordinary 2x2 or 3x3 vanilla recipe.
+        if (containsSkyblockItem(matrix)) {
+            inv.setResult(null);
+        }
+    }
+
+    private boolean containsSkyblockItem(ItemStack[] matrix) {
+        if (matrix == null) {
+            return false;
+        }
+        for (ItemStack stack : matrix) {
+            if (stack != null && stack.getType() != Material.AIR
+                    && ItemTagUtil.getSkyblockId(stack) != null) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onCustomItemPlace(BlockPlaceEvent event) {
+        ItemStack hand = event.getItemInHand();
+        if (ItemTagUtil.getSkyblockId(hand) != null
+                && ItemTagUtil.getTag(hand, "minion_type") == null) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onEnchantedLavaBucketEmpty(PlayerBucketEmptyEvent event) {
+        if ("enchanted_lava_bucket".equals(
+                ItemTagUtil.getSkyblockId(event.getPlayer().getItemInHand()))) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onCustomItemSmelt(FurnaceSmeltEvent event) {
+        if (ItemTagUtil.getSkyblockId(event.getSource()) != null) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onCustomItemBurn(FurnaceBurnEvent event) {
+        if (ItemTagUtil.getSkyblockId(event.getFuel()) != null) {
+            event.setCancelled(true);
         }
     }
 
@@ -205,11 +259,14 @@ public class RecipeManager implements Listener {
         }
         CraftingInventory inv = (CraftingInventory) event.getInventory();
         ItemStack[] matrix = inv.getMatrix();
-        if (matrix == null || matrix.length != 9) {
+        if (matrix == null) {
             return;
         }
-        CustomRecipe matched = findMatching(matrix);
+        CustomRecipe matched = matrix.length == 9 ? findMatching(matrix) : null;
         if (matched == null) {
+            if (containsSkyblockItem(matrix)) {
+                event.setCancelled(true);
+            }
             return;
         }
 
