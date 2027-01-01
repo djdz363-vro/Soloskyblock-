@@ -178,6 +178,15 @@ public class IslandManager {
             return;
         }
 
+        // Close containers and GUIs opened by the owner or visitors before
+        // removing the island's blocks and tile-entity inventories.
+        for (Player viewer : Bukkit.getOnlinePlayers()) {
+            IslandData viewerIsland = getIslandAt(viewer.getLocation());
+            if (viewerIsland != null && viewerIsland.getOwner().equals(data.getOwner())) {
+                viewer.closeInventory();
+            }
+        }
+
         // Remove old minions on this island
         if (plugin.getMinionManager() != null) {
             plugin.getMinionManager().removeAllMinionsForOwner(player.getUniqueId());

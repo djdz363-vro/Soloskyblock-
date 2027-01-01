@@ -10,11 +10,15 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.Chest;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Item;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BookMeta;
 
 import java.util.Arrays;
+import java.util.ArrayList;
 
 /**
  * Generates the iconic Hypixel Skyblock Private Island layout:
@@ -28,15 +32,36 @@ public final class IslandBuilder {
     }
 
     public static void clearArea(World world, IslandData data, int radius, int minY, int maxY) {
+        // A reset is a destructive rebuild. Remove loose drops left in the build
+        // area so previous block/container contents cannot spill into the new island.
+        for (Entity entity : new ArrayList<Entity>(world.getEntities())) {
+            if (entity instanceof Item) {
+                Location dropLocation = entity.getLocation();
+                if (data.isWithinBounds(dropLocation, radius)
+                        && dropLocation.getY() >= minY && dropLocation.getY() <= maxY) {
+                    entity.remove();
+                }
+            }
+        }
+
         int cx = data.getCenterX();
         int cz = data.getCenterZ();
         for (int x = cx - radius; x <= cx + radius; x++) {
             for (int z = cz - radius; z <= cz + radius; z++) {
                 for (int y = minY; y <= maxY; y++) {
-                    Block b = world.getBlockAt(x, y, z);
-                    if (b.getType() != Material.AIR) {
-                        b.setType(Material.AIR, false);
+                    Block block = world.getBlockAt(x, y, z);
+                    if (block.getType() == Material.AIR) {
+                        continue;
                     }
+
+                    // Empty inventories before removing container blocks. This
+                    // prevents chest/dropper/furnace contents becoming loose item
+                    // entities when the reset deletes their tile entities.
+                    BlockState state = block.getState();
+                    if (state instanceof InventoryHolder) {
+                        ((InventoryHolder) state).getInventory().clear();
+                    }
+                    block.setType(Material.AIR, false);
                 }
             }
         }

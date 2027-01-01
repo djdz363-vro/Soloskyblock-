@@ -103,25 +103,27 @@ Retest:
 B. DIRECT PLAYTEST FINDINGS
 ---------------------------
 
-PLAYTEST-BUG-001 — Island restart ejects chest contents onto the ground
+PLAYTEST-BUG-001 — Island reset ejects chest contents onto the ground
 Priority: HIGH
-Status: User-reported; requires a fresh reproduction on wabi-test.
-Affected system: Island reset/restart and chest persistence.
-Reported behavior:
-  After an island restart, chests break and their contents are ejected onto
-  the ground. The items were not necessarily deleted; they appeared as
-  dropped item entities.
-Expected:
-  Chest contents should follow the intended island reset/persistence rules.
-  A restart must not unexpectedly break chests or spill stored items.
-Investigation:
-  Determine whether the reset process removes/replaces chest blocks before
-  safely handling their inventories, and whether dropped items are duplicated
-  or lost. Record the exact expected reset behavior before changing it.
+Status: Code updated on wabi-test; runtime verification pending.
+Affected system: Island reset / container block cleanup.
+Sources:
+  plugin/src/main/java/com/soloskyblock/island/IslandManager.java
+  plugin/src/main/java/com/soloskyblock/island/IslandBuilder.java
+Change:
+  Before rebuilding, resetIsland() closes open inventories for online players
+  currently on that island. IslandBuilder.clearArea() clears inventories from
+  all InventoryHolder block states before removing their blocks, then removes
+  loose Item entities within the reset build bounds so old drops cannot remain
+  on the freshly generated starter island.
+  This follows reset semantics: the old island contents are discarded, not
+  spilled as item entities. Player inventories and bank balances are untouched.
 Retest:
-  Put identifiable items in multiple chests, restart the island, and inspect
-  chest blocks, contents, ground entities, and persistence after another
-  relog/restart. Do not assume the issue is fixed until this passes.
+  Fill multiple normal/double chests and other containers with identifiable
+  items, reset the island, and inspect the old container positions, rebuilt
+  starter chest, dropped Item entities, and player inventory. Also test a
+  visitor with an open container, then relog and restart the server to ensure
+  no item duplication or leakage. Runtime verification is still required.
 
 PLAYTEST-BUG-002 — Aspect of the Void has the wrong item type
 Priority: MEDIUM

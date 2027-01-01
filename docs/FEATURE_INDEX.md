@@ -21,7 +21,7 @@ This is a navigation index, not a replacement for source code. If a detail here 
 
 | Feature | Main implementation locations | Entry point / how to access | Configuration |
 |---|---|---|---|
-| Private Islands, creation, teleport, reset, spawn and biome | `island/IslandManager.java`, `island/IslandData.java`, `island/IslandListener.java`, `command/IslandCommand.java` | `/is`, `/island` | `world.*`, `gameplay.auto-create-on-join`, `gameplay.default-biome` |
+| Private Islands, creation, teleport, reset, spawn and biome | `island/IslandManager.java`, `island/IslandData.java`, `island/IslandListener.java`, `island/IslandBuilder.java`, `command/IslandCommand.java` | `/is`, `/island` | `world.*`, `gameplay.auto-create-on-join`, `gameplay.default-biome`; reset closes island viewers, clears container inventories and removes island-area dropped items |
 | Starter island and portal island generation | `island/IslandManager.java` and island generation helpers | Created with a player's island | `world.island-y`, `world.grid-spacing`, `world.island-radius` |
 | Jerry NPC, menu, move egg and protection | `island/IslandManager.java`, `island/IslandListener.java`, `gui/JerryGUI.java`, `gui/MenuListener.java` | Right-click Jerry; Jerry options from the GUI | Jerry-related gameplay defaults and island settings |
 | Minion placement, tiers, production and offline progress | `minion/MinionManager.java`, `minion/MinionData.java`, `minion/MinionListener.java`, `minion/MinionMath.java` | Place a minion; `/minion <type> [tier] [player]` for admin give | `gameplay.base-minion-slots`, `gameplay.max-minion-slots`, `gameplay.max-offline-hours`; chunk reloads apply capped offline production once |
@@ -97,6 +97,13 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 - The Move Jerry spawn egg is intercepted in `PlayerInteractEvent` before vanilla spawn egg activation.
 - The existing tracked Jerry villager is teleported to the target location, retaining the NPC identity; duplicate tagged Jerries and legacy villagers still named `Move Jerry` in the same island are removed. The spawn egg is cancelled before vanilla can spawn a normal villager.
 - The egg must be used on the top face of a block with two clear blocks above it.
+
+### Island reset and containers
+
+- `IslandManager.resetIsland()` closes inventories for online players currently inside the island before blocks are cleared.
+- `IslandBuilder.clearArea()` empties inventories exposed by `InventoryHolder` block states before replacing those blocks with air, and removes loose dropped Item entities inside the reset bounds.
+- This is destructive reset behavior: container contents and loose island drops are cleared as part of resetting the island. Player inventories and the Personal Bank remain separate.
+- The chest-spill prevention change is code-reviewed but still needs the multi-chest, double-chest, visitor, relog and server-restart regression tests.
 
 ### Minion chunk unload/reload progress
 
