@@ -758,3 +758,26 @@ Change:
   unsafe teleport support surface.
 Source:
   plugin/src/main/java/com/soloskyblock/item/ItemAbilityListener.java
+
+BUILD-ISSUE-004 — Stale PlayerStats defaults test references unimplemented fields
+Priority: BLOCKER
+Status: Test source corrected on wabi-test; clean package/test rerun pending.
+Finding:
+  Main source compilation completed, but test compilation failed in
+  LevelingMathTest.testDefaultProfileStatsMatchScan(). The test referenced
+  fifteen fields (including bonusAttackSpeed, miningSpeed, magicFind,
+  petLuck, trueDefense, ferocity, vitality, mending and fortune stats) that
+  do not exist in PlayerStats or the eight-value StatType enum.
+  It also asserted incorrect defaults for critChance, critDamage and
+  intelligence.
+Change:
+  Replaced the stale profile-scan assertions with a focused test of the
+  PlayerStats fields actually implemented: health, defense, strength, damage,
+  speed, critChance, critDamage, intelligence and max mana. Expected values
+  now match the PlayerStats constructor defaults. No runtime stats were added
+  or changed.
+Source:
+  plugin/src/test/java/com/soloskyblock/LevelingMathTest.java
+Verification:
+  Test source correction committed. Maven test compilation and unit execution
+  still need to be confirmed by the next local `mvn clean package`.

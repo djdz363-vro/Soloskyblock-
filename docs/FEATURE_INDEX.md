@@ -254,3 +254,5 @@ Whenever a feature is changed:
 - The next clean build then exposed a duplicate local `pdata` declaration in `PlayerManager.updateScoreboard(Player)`. The redundant declaration was removed; the method reuses the already loaded player data. Rebuild is pending.
 
 - The next build exposed `STONE_BRICK_STAIRS`, which is not a Material constant in the targeted Spigot 1.8.8 API. That case was removed because the same legacy block is already covered by `SMOOTH_STAIRS`. Rebuild is pending.
+
+- A subsequent build compiled all main sources but failed while compiling the tests: `LevelingMathTest` expected fifteen PlayerStats fields that are not implemented by the current `PlayerStats` class/`StatType` enum, and several expected defaults were incorrect. The stale test was narrowed to the currently implemented stats and their declared defaults; no gameplay stats were added. Rerun `mvn clean package` to verify tests and packaging.

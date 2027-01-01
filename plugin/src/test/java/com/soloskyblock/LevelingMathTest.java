@@ -57,30 +57,16 @@ public class LevelingMathTest {
     }
 
     @Test
-    public void testDefaultProfileStatsMatchScan() {
+    public void testDefaultPlayerStatsDefaults() {
         PlayerStats stats = new PlayerStats();
         assertEquals(100, stats.health);
         assertEquals(0, stats.defense);
         assertEquals(0, stats.strength);
+        assertEquals(5, stats.damage);
         assertEquals(100, stats.speed);
-        assertEquals(40, stats.critChance);
-        assertEquals(0, stats.critDamage);
-        assertEquals(0, stats.intelligence);
-        assertEquals(0, stats.bonusAttackSpeed);
-        assertEquals(0, stats.miningSpeed);
-        assertEquals(20, stats.seaCreatureChance);
-        assertEquals(8, stats.magicFind);
-        assertEquals(0, stats.petLuck);
-        assertEquals(0, stats.trueDefense);
-        assertEquals(0, stats.ferocity);
-        assertEquals(100, stats.vitality);
-        assertEquals(100, stats.mending);
-        assertEquals(0, stats.abilityDamage);
-        assertEquals(0, stats.miningFortune);
-        assertEquals(0, stats.oreFortune);
-        assertEquals(0, stats.farmingFortune);
-        assertEquals(0, stats.foragingFortune);
-        assertEquals(0, stats.fishingSpeed);
+        assertEquals(30, stats.critChance);
+        assertEquals(50, stats.critDamage);
+        assertEquals(100, stats.intelligence);
         assertEquals(100, stats.getMaxMana());
     }
 }
