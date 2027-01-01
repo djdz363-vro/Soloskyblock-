@@ -60,6 +60,9 @@ public final class IslandBuilder {
                     BlockState state = block.getState();
                     if (state instanceof InventoryHolder) {
                         ((InventoryHolder) state).getInventory().clear();
+                        // BlockState is a snapshot; commit the empty inventory
+                        // before the underlying container/tile entity is removed.
+                        state.update(true, false);
                     }
                     block.setType(Material.AIR, false);
                 }
