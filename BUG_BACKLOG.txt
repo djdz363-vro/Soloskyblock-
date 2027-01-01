@@ -1,7 +1,7 @@
 SOLOSKYBLOCK — UNFIXED BUG BACKLOG
 =================================
 
-Last updated: 2026-12-31
+Last updated: 2027-01-01
 Repository: https://github.com/djdz363-vro/Soloskyblock-
 Tracking branch: wabi-test
 Scope: Open bugs and unresolved gameplay issues known from Buffy testing and direct playtesting.
@@ -17,34 +17,28 @@ IMPORTANT BRANCH / VERIFICATION NOTES
 - Code-review findings are not confirmed runtime bugs until reproduced.
 - Direct playtest findings are user-reported observations; retest them on the
   current wabi-test build before closing or changing their status.
-- No fixes are included in this file. This is a tracking document only.
+- This is a tracking document. Code commits may address an issue before its runtime verification is complete.
 
 A. BUFFY TEST FINDINGS
 ----------------------
 
 BUFFY-BUG-001 — Failed AOTE / Hyperion teleport still consumes mana and applies effects
 Priority: HIGH
-Status: Confirmed in game on main commit 3885f5f; not yet rechecked on wabi-test.
+Status: Code updated on wabi-test; PaperSpigot 1.8.8 runtime verification pending.
 Affected abilities: Aspect of the End (AOTE), Hyperion.
 Reported behavior:
-  When the teleport path is blocked, the plugin displays "There are blocks in
-  the way!" and the player does not move, but mana is still consumed. The
-  ability cooldown and visual/status effects are also applied. Buffy's test
-  observed AOTE consuming 50 mana and Hyperion consuming 150 mana.
-Likely location:
-  plugin/src/main/java/com/soloskyblock/item/ItemAbilityListener.java
-Cause reported by Buffy:
-  useAote() and useHyperion() consume mana and/or apply cooldown before
-  findSafeTeleport() has established that a valid destination exists.
-  findSafeTeleport() returns the starting location when blocked, and execution
-  continues as though the teleport succeeded.
-Expected:
-  If no valid movement/teleport occurs, do not consume mana, start cooldown,
-  or show ability effects.
-Suggested fix:
-  Resolve and validate the safe destination first. If the path is blocked and
-  the destination is effectively the starting position, abort before mana
-  consumption, cooldown, sound, particles, action bar, healing, or damage.
+  On the older tested build, a failed/blocked target could consume mana and
+  apply ability cooldown/effects without moving the player.
+Changes on wabi-test:
+  ItemAbilityListener now resolves a block-ray target and a safe vertical
+  landing surface before charging ability resources. It only applies the
+  teleport effects after Player.teleport succeeds; a cancelled teleport
+  refunds mana. A same-position/no-op target is rejected, and Hyperion's cooldown is written only after the successful move.
+  The new ray/landing method is also used by AOTV.
+Retest:
+  For AOTE, Hyperion and AOTV, test blocked columns with no safe landing and
+  valid block-top/floor landings. Verify position, preserved yaw/pitch, mana,
+  cooldown, action bar, particles/sound, Hyperion healing and area damage.
 Retest:
   Test both abilities in blocked and open directions. Verify position, mana,
   cooldown, action bar, particles, sound, healing, and area damage.
@@ -135,30 +129,20 @@ Retest:
 
 PLAYTEST-BUG-002 — Aspect of the Void has the wrong item type
 Priority: MEDIUM
-Status: User-reported; requires verification on wabi-test.
+Status: Code updated on wabi-test; runtime verification pending.
 Affected item: Aspect of the Void (AOTV).
-Reported behavior:
-  AOTV appears as a sword.
-Expected:
-  AOTV should be a shovel.
-Investigation:
-  Check the registered item material and the item creation/display paths so
-  the correct type is used consistently in inventory and menus.
+Changes on wabi-test:
+  Added a registered `aotv` custom item using Material.DIAMOND_SPADE. It is
+  configured as a reforgeable weapon category while retaining the shovel item
+  material. Confirm the item icon and handedness in inventory and GUIs.
 
 PLAYTEST-BUG-003 — Aspect of the Void teleport lore is incorrect
 Priority: MEDIUM
-Status: User-reported; requires verification on wabi-test.
+Status: Code updated on wabi-test; runtime verification pending.
 Affected item: Aspect of the Void (AOTV).
-Reported behavior:
-  Instead of replacing the teleport description with the intended nine-block
-  teleport text, the item displays an extra line resembling
-  "1 out of 4 Transmission Tuners".
-Expected:
-  The lore should describe teleporting 9 blocks ahead. Transmission Tuner
-  progress/text belongs to a future feature and should not appear yet.
-Investigation:
-  Check lore construction and ensure future Transmission Tuner placeholder
-  text is not appended to the current AOTV description.
+Changes on wabi-test:
+  New item lore describes a 9-block Instant Transmission and does not add
+  Transmission Tuner placeholder/progress text.
 
 PLAYTEST-BUG-004 — Soulflow is not being consumed / hidden as intended
 Priority: MEDIUM
@@ -179,16 +163,16 @@ C. PRE-EXISTING ISSUE REQUIRING A BETTER REPRODUCTION
 
 OPEN-ISSUE-001 — Hyperion teleport targeting / through-block behavior
 Priority: MEDIUM
-Status: Previously reported separately; exact reproduction details need to
-be reconfirmed and written down.
+Status: Code updated on wabi-test using the shared raycast/vertical-landing
+resolver; runtime verification pending.
 Note:
-  Keep this separate from BUFFY-BUG-001. BUFFY-BUG-001 concerns mana,
-  cooldown, and effects being applied after a failed/blocked teleport. This
-  pre-existing issue concerns Hyperion's teleport destination/path behavior.
-Next step:
-  Reproduce the targeting problem and record the starting position, viewing
-  direction, obstruction geometry, expected destination, and actual
-  destination. Do not merge the two issues into one bug.
+  Keep this separate from BUFFY-BUG-001. BUFFY-BUG-001 concerns costs and
+  effects on failed movement. This issue concerns the destination selected by
+  Hyperion.
+Retest:
+  Test walls, ledges, floor gaps, low/high aim, diagonal corners and target
+  blocks at multiple heights. Record expected and actual block columns and
+  confirm yaw/pitch are unchanged.
 
 D. TEST NOTES THAT ARE NOT OPEN BUGS
 ------------------------------------

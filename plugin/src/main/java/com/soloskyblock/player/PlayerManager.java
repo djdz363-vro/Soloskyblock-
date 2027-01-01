@@ -385,6 +385,17 @@ public class PlayerManager {
         if (player != null) manaMap.put(player.getUniqueId(), (double) getStats(player).getMaxMana());
     }
 
+    /** Refunds mana when a teleport event cancels an already validated ability move. */
+    public void refundMana(Player player, int amount) {
+        if (player == null || amount <= 0) {
+            return;
+        }
+        UUID uuid = player.getUniqueId();
+        int maxMana = getStats(player).getMaxMana();
+        double current = manaMap.containsKey(uuid) ? manaMap.get(uuid) : maxMana;
+        manaMap.put(uuid, Math.min(maxMana, current + amount));
+    }
+
     public int getCurrentMana(Player player) {
         if (player == null) return 0;
         int max = getStats(player).getMaxMana();

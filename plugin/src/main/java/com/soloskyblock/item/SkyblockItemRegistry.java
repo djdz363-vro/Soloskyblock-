@@ -61,6 +61,15 @@ public class SkyblockItemRegistry {
                         "&7for &a3 seconds&7.")
                 .sellPrice(2500));
 
+        register(new SkyblockItem("aotv", "Aspect of the Void", Material.DIAMOND_SPADE, 0, Rarity.EPIC, "SWORD")
+                .stat(StatType.DAMAGE, 100)
+                .stat(StatType.STRENGTH, 100)
+                .ability("Instant Transmission", "RIGHT CLICK", 50, 0,
+                        "&7Teleport &a9 blocks &7ahead of",
+                        "&7you and gain &a+50 &fSpeed",
+                        "&7for &a3 seconds&7.")
+                .sellPrice(5000));
+
         register(new SkyblockItem("hyperion", "Hyperion", Material.IRON_SWORD, 0, Rarity.MYTHIC, "SWORD")
                 .stat(StatType.DAMAGE, 260)
                 .stat(StatType.STRENGTH, 150)

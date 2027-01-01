@@ -28,6 +28,7 @@ This is a navigation index, not a replacement for source code. If a detail here 
 | Minion GUI, fuel, upgrades, shipping and collection | `minion/MinionGUI.java`, `minion/MinionListener.java`, `gui/MenuListener.java` | Interact with a placed minion | Item and minion settings |
 | Admin testing tools, item browser, coins and stat equipment | `gui/AdminGUI.java`, `player/PlayerStats.java`, `player/PlayerManager.java`, `command/AdminCommand.java`, `item/Rarity.java` | `/sbadmin`: knockback-immune damage dummy, stat-item editor, categorized all-item browser, coin presets/custom amount, flight, health/mana refill | `soloskyblock.admin` permission |
 | Custom items and item metadata | `item/ItemRegistry.java`, `util/ItemTagUtil.java`, item ability/listener classes | Craft, obtain from menus, or `/sbitem <id> [amount] [player]` | Item definitions are in the item registry |
+| AOTE, AOTV and Hyperion teleport | `item/ItemAbilityListener.java`, `item/SkyblockItemRegistry.java`, `player/PlayerManager.java` | Right-click `aote`, `aotv` or `hyperion` | AOTE 8 blocks / AOTV 9 blocks / Hyperion 10 blocks; raycast from eye height then vertical safe-landing search; preserve view angle; ability costs/effects occur only after a successful teleport |
 | Crafting recipes and categorized Recipe Book | `item/RecipeManager.java`, `gui/RecipeViewerGUI.java`, `gui/MenuListener.java`, `item/SkyblockItemRegistry.java` | Browse categories; items without recipes appear as locked display entries | Recipe definitions in code |
 | Merchant shop and selling | `gui/ShopGUI.java`, `gui/MenuListener.java` | `/shop` or menu shortcut | Shop item/pricing definitions in code |
 | Reforge | `gui/ReforgeGUI.java`, `gui/MenuListener.java` | `/reforge` or menu shortcut | Reforge definitions in code |
@@ -91,10 +92,6 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 - The normal respawn listener sets the player's island spawn and restores the menu star.
 - These behaviors have been added to the branch but still require an in-game test on the target server.
 
-### AOTE and Hyperion teleportation
-
-- Both abilities trace the teleport path in small increments and check the player's width and height at each step. Teleport stops before the first solid obstruction; a blocked path does not consume mana or start Hyperion's cooldown.
-
 ### Move Jerry
 
 - The Move Jerry spawn egg is intercepted in `PlayerInteractEvent` before vanilla spawn egg activation.
@@ -130,6 +127,17 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 - A short-lived invisible marker ArmorStand displays the final damage above a mob hit by a player.
 - Dropped generic vanilla items default to COMMON; registered SkyBlock items retain their configured rarity.
 
+### AOTE / AOTV / Hyperion teleport
+
+- All three abilities use a voxel raycast from the player's eye position along the look vector.
+- The first solid block cell touched by the ray determines the landing column. If no block is touched before the ability's range limit, the endpoint column is used.
+- A vertical downward search selects the first safe full-block landing surface. The player must have two-block clearance; liquids, hazards, slabs, stairs, fences, panes, doors, gates, signs, plates, and unauthorized private-island destinations are rejected. A same-position landing is considered a failed attempt.
+- The player's yaw and pitch are preserved at the landing point.
+- AOTE range is 8 blocks, AOTV range is 9 blocks, and Hyperion range is 10 blocks.
+- AOTE and AOTV cost 50 mana and grant +50 Speed for 3 seconds. Hyperion costs 150 mana and retains its heal and area damage.
+- Mana is refunded when a teleport event cancels the move. Hyperion's 500 ms cooldown is set only after a successful teleport. Failed target resolution does not charge mana, start cooldown, heal, damage, or display ability effects.
+- Runtime verification remains pending on PaperSpigot 1.8.8. In particular, test walls, floor gaps, high/low aim, block corners, stairs/slabs, private-island boundaries, and teleport-event cancellation.
+
 ### Skyblock Menu star
 
 - Slot 9 is hotbar index 8.
@@ -160,6 +168,7 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 - Phase 1 progression integration on `wabi-test` is newly added and still requires a clean Maven build plus in-game verification on PaperSpigot 1.8.8.
 - Verify XP rates and crop maturity, collection counts, minion partial-collection amounts, custom/vanilla recipe unlocks, quest rewards, and save/reload before balancing.
 - Verify the XP action-bar override with rapid repeated XP gains, disabled HUD settings, player reconnect and server restart.
+- Raycast teleport changes for AOTE/AOTV/Hyperion have code-review coverage only; in-game verification of targeting, landing clearance, view preservation, private-island restrictions, and failure costs is still required.
 - The current Calendar event schedule is informational only; event gameplay and rewards are not implemented.
 - Bags, Pets, multi-profile support, Wardrobe storage, Jerry's Workshop transfer and non-island warps remain unavailable.
 - A successful Maven build and in-game test of the newest changes have not yet been confirmed.

@@ -80,6 +80,9 @@ public class ItemAbilityListener implements Listener {
         if ("aote".equals(id)) {
             event.setCancelled(true);
             useAote(player);
+        } else if ("aotv".equals(id)) {
+            event.setCancelled(true);
+            useAotv(player);
         } else if ("hyperion".equals(id)) {
             event.setCancelled(true);
             useHyperion(player);
@@ -213,37 +216,71 @@ public class ItemAbilityListener implements Listener {
     }
 
     private void useAote(Player player) {
-        Location target = findSafeTeleport(player, 8);
+        useInstantTransmission(player, 8, 50, "Instant Transmission");
+    }
+
+    private void useAotv(Player player) {
+        useInstantTransmission(player, 9, 50, "Instant Transmission");
+    }
+
+    /**
+     * Shared AOTE/AOTV movement: raycast from the player's eyes, select the block
+     * touched by the ray (or the maximum-range column), then cast vertically down
+     * to find a safe full-block surface. Player view yaw/pitch are preserved.
+     */
+    private void useInstantTransmission(Player player, int range, int manaCost, String abilityName) {
+        Location target = findSafeTeleport(player, range);
         if (target == null) {
-            player.sendMessage(ColorUtil.color("&cThere is no clear path ahead to teleport."));
+            player.sendMessage(ColorUtil.color("&cNo safe landing block found in that direction."));
             return;
         }
-        if (!plugin.getPlayerManager().consumeMana(player, 50)) {
-            player.sendMessage(ColorUtil.color("&cNot enough mana! &7(Need &b50 Mana&7)"));
+        if (plugin.getPlayerManager().getCurrentMana(player) < manaCost) {
+            player.sendMessage(ColorUtil.color("&cNot enough mana! &7(Need &b" + manaCost + " Mana&7)"));
             return;
         }
-        player.teleport(target);
+        if (!plugin.getPlayerManager().consumeMana(player, manaCost)) {
+            player.sendMessage(ColorUtil.color("&cNot enough mana! &7(Need &b" + manaCost + " Mana&7)"));
+            return;
+        }
+        if (!player.teleport(target)) {
+            plugin.getPlayerManager().refundMana(player, manaCost);
+            player.sendMessage(ColorUtil.color("&cTeleportation was cancelled. No mana was consumed."));
+            return;
+        }
+
         player.setFallDistance(0.0f);
         plugin.getPlayerManager().addSpeedBuff(player.getUniqueId(), 50, 3000L);
         NmsUtil.playSoundSafe(player, "ENDERMAN_TELEPORT", 0.85f, 1.0f);
         player.getWorld().playEffect(target, Effect.ENDER_SIGNAL, 0);
-        plugin.getPlayerManager().sendAbilityActionBar(player, "Instant Transmission", 50);
+        plugin.getPlayerManager().sendAbilityActionBar(player, abilityName, manaCost);
     }
 
     private void useHyperion(Player player) {
+        // Resolve landing first. A blocked/no-ground attempt must not spend mana,
+        // set a cooldown, heal, damage nearby entities, or play ability effects.
         Location target = findSafeTeleport(player, 10);
         if (target == null) {
-            player.sendMessage(ColorUtil.color("&cThere is no clear path ahead to teleport."));
+            player.sendMessage(ColorUtil.color("&cNo safe landing block found in that direction."));
             return;
         }
-        if (!checkAndSetCooldown(player, "hyperion", 500L, false)) {
+        if (!isCooldownReady(player, "hyperion", 500L, false)) {
+            return;
+        }
+        if (plugin.getPlayerManager().getCurrentMana(player) < 150) {
+            player.sendMessage(ColorUtil.color("&cNot enough mana! &7(Need &b150 Mana&7)"));
             return;
         }
         if (!plugin.getPlayerManager().consumeMana(player, 150)) {
             player.sendMessage(ColorUtil.color("&cNot enough mana! &7(Need &b150 Mana&7)"));
             return;
         }
-        player.teleport(target);
+        if (!player.teleport(target)) {
+            plugin.getPlayerManager().refundMana(player, 150);
+            player.sendMessage(ColorUtil.color("&cTeleportation was cancelled. No mana was consumed."));
+            return;
+        }
+        // Start the cooldown only after the teleport and mana charge have succeeded.
+        plugin.getPlayerManager().setCooldown(player.getUniqueId(), "hyperion", System.currentTimeMillis());
         player.setFallDistance(0.0f);
 
         // Wither Impact explosion visual + damage nearby monsters
@@ -414,26 +451,208 @@ public class ItemAbilityListener implements Listener {
     }
 
     private Location findSafeTeleport(Player player, int maxBlocks) {
-        Location start = player.getLocation().clone();
-        Vector direction = start.getDirection().normalize();
+        Location eye = player.getEyeLocation().clone();
+        Vector direction = eye.getDirection();
         if (direction.lengthSquared() < 0.0001) {
             return null;
         }
+        direction.normalize();
 
-        Location lastSafe = null;
-        for (double distance = 0.10; distance <= maxBlocks; distance += 0.10) {
-            Location candidate = start.clone().add(direction.clone().multiply(distance));
-            if (!hasClearPlayerSpace(candidate)) {
-                break;
-            }
-            lastSafe = candidate;
+        RayBlockHit hit = rayTraceFirstSolidBlock(eye, direction, maxBlocks);
+        Location rayEnd = eye.clone().add(direction.clone().multiply(hit == null ? maxBlocks : hit.distance));
+
+        // If a block is touched, use the middle of that exact block's column.
+        // Otherwise, use the centre of the maximum-range column.
+        int targetX = hit == null ? floor(rayEnd.getX()) : hit.block.getX();
+        int targetZ = hit == null ? floor(rayEnd.getZ()) : hit.block.getZ();
+        double centerX = targetX + 0.5;
+        double centerZ = targetZ + 0.5;
+
+        // The second ray is vertical (90 degrees to the ground). It starts at
+        // the eye-ray's height and searches downward for the first safe surface.
+        int scanStartY = Math.min(eye.getWorld().getMaxHeight() - 2, floor(rayEnd.getY()));
+        if (hit != null) {
+            scanStartY = Math.max(scanStartY, hit.block.getY());
         }
-        if (lastSafe == null || lastSafe.distanceSquared(start) < 0.09) {
+        Location landing = findSafeLanding(player, centerX, centerZ, scanStartY, eye.getYaw(), eye.getPitch());
+        if (landing == null || landing.distanceSquared(player.getLocation()) < 0.09) {
             return null;
         }
-        lastSafe.setYaw(start.getYaw());
-        lastSafe.setPitch(start.getPitch());
-        return lastSafe;
+        return landing;
+    }
+
+    /**
+     * Amanatides-Woo voxel traversal. Returns the first solid block cell touched
+     * by the eye ray, including a block touched exactly at a voxel edge/corner.
+     */
+    private RayBlockHit rayTraceFirstSolidBlock(Location origin, Vector direction, double maxDistance) {
+        World world = origin.getWorld();
+        int blockX = floor(origin.getX());
+        int blockY = floor(origin.getY());
+        int blockZ = floor(origin.getZ());
+
+        int stepX = direction.getX() > 0.0 ? 1 : (direction.getX() < 0.0 ? -1 : 0);
+        int stepY = direction.getY() > 0.0 ? 1 : (direction.getY() < 0.0 ? -1 : 0);
+        int stepZ = direction.getZ() > 0.0 ? 1 : (direction.getZ() < 0.0 ? -1 : 0);
+
+        double tMaxX = firstBoundaryDistance(origin.getX(), direction.getX(), blockX, stepX);
+        double tMaxY = firstBoundaryDistance(origin.getY(), direction.getY(), blockY, stepY);
+        double tMaxZ = firstBoundaryDistance(origin.getZ(), direction.getZ(), blockZ, stepZ);
+        double tDeltaX = stepX == 0 ? Double.POSITIVE_INFINITY : Math.abs(1.0 / direction.getX());
+        double tDeltaY = stepY == 0 ? Double.POSITIVE_INFINITY : Math.abs(1.0 / direction.getY());
+        double tDeltaZ = stepZ == 0 ? Double.POSITIVE_INFINITY : Math.abs(1.0 / direction.getZ());
+
+        double distance = 0.0;
+        int maxSteps = (int) Math.ceil(maxDistance * 3.0) + 16;
+        for (int step = 0; step < maxSteps && distance <= maxDistance; step++) {
+            Block block = world.getBlockAt(blockX, blockY, blockZ);
+            if (block.getType().isSolid()) {
+                return new RayBlockHit(block, distance);
+            }
+
+            // Process one axis at a time so rays exactly on voxel edges still
+            // check each cell the line touches.
+            if (tMaxX <= tMaxY && tMaxX <= tMaxZ) {
+                distance = tMaxX;
+                blockX += stepX;
+                tMaxX += tDeltaX;
+            } else if (tMaxY <= tMaxZ) {
+                distance = tMaxY;
+                blockY += stepY;
+                tMaxY += tDeltaY;
+            } else {
+                distance = tMaxZ;
+                blockZ += stepZ;
+                tMaxZ += tDeltaZ;
+            }
+        }
+        return null;
+    }
+
+    private double firstBoundaryDistance(double origin, double direction, int block, int step) {
+        if (step > 0) {
+            return (block + 1.0 - origin) / direction;
+        }
+        if (step < 0) {
+            return (origin - block) / -direction;
+        }
+        return Double.POSITIVE_INFINITY;
+    }
+
+    private int floor(double value) {
+        return (int) Math.floor(value);
+    }
+
+    private Location findSafeLanding(Player player, double x, double z, int startY, float yaw, float pitch) {
+        World world = player.getWorld();
+        int blockX = floor(x);
+        int blockZ = floor(z);
+        int maxY = Math.min(startY, world.getMaxHeight() - 2);
+
+        for (int y = maxY; y >= 0; y--) {
+            Block ground = world.getBlockAt(blockX, y, blockZ);
+            if (!isSafeTeleportFloor(ground)) {
+                continue;
+            }
+
+            Location candidate = new Location(world, blockX + 0.5, y + 1.01, blockZ + 0.5, yaw, pitch);
+            if (!hasClearPlayerSpace(candidate)) {
+                continue;
+            }
+
+            IslandData destinationIsland = plugin.getIslandManager().getIslandAt(candidate);
+            if (destinationIsland != null
+                    && !destinationIsland.getOwner().equals(player.getUniqueId())
+                    && !destinationIsland.isAllowVisitors()
+                    && !player.hasPermission("soloskyblock.admin")) {
+                player.sendMessage(ColorUtil.color("&cThat landing spot is on a private island."));
+                return null;
+            }
+            return candidate;
+        }
+        return null;
+    }
+
+    private boolean isSafeTeleportFloor(Block block) {
+        if (block == null || !block.getType().isSolid() || block.isLiquid()) {
+            return false;
+        }
+        Material type = block.getType();
+        // Legacy Material.isSolid() also includes fences, panes, signs, gates,
+        // stairs, slabs and other partial collision shapes. They are not safe
+        // full-height landing platforms for a player-sized teleport.
+        switch (type) {
+            case CACTUS:
+            case FIRE:
+            case LAVA:
+            case STATIONARY_LAVA:
+            case STEP:
+            case WOOD_STEP:
+            case STONE_SLAB2:
+            case COBBLESTONE_STAIRS:
+            case WOOD_STAIRS:
+            case BRICK_STAIRS:
+            case STONE_BRICK_STAIRS:
+            case NETHER_BRICK_STAIRS:
+            case SANDSTONE_STAIRS:
+            case SPRUCE_WOOD_STAIRS:
+            case BIRCH_WOOD_STAIRS:
+            case JUNGLE_WOOD_STAIRS:
+            case ACACIA_STAIRS:
+            case DARK_OAK_STAIRS:
+            case SMOOTH_STAIRS:
+            case QUARTZ_STAIRS:
+            case RED_SANDSTONE_STAIRS:
+            case FENCE:
+            case NETHER_FENCE:
+            case IRON_FENCE:
+            case COBBLE_WALL:
+            case SPRUCE_FENCE:
+            case BIRCH_FENCE:
+            case JUNGLE_FENCE:
+            case DARK_OAK_FENCE:
+            case ACACIA_FENCE:
+            case FENCE_GATE:
+            case SPRUCE_FENCE_GATE:
+            case BIRCH_FENCE_GATE:
+            case JUNGLE_FENCE_GATE:
+            case DARK_OAK_FENCE_GATE:
+            case ACACIA_FENCE_GATE:
+            case THIN_GLASS:
+            case STAINED_GLASS_PANE:
+            case SIGN_POST:
+            case WALL_SIGN:
+            case WOODEN_DOOR:
+            case IRON_DOOR_BLOCK:
+            case SPRUCE_DOOR:
+            case BIRCH_DOOR:
+            case JUNGLE_DOOR:
+            case ACACIA_DOOR:
+            case DARK_OAK_DOOR:
+            case TRAP_DOOR:
+            case IRON_TRAPDOOR:
+            case STONE_PLATE:
+            case GOLD_PLATE:
+            case IRON_PLATE:
+            case WOOD_PLATE:
+            case DAYLIGHT_DETECTOR:
+            case DAYLIGHT_DETECTOR_INVERTED:
+            case CAKE_BLOCK:
+            case BED_BLOCK:
+            case SOIL:
+            case CHEST:
+            case TRAPPED_CHEST:
+            case ENDER_CHEST:
+            case HOPPER:
+            case CAULDRON:
+            case BREWING_STAND:
+            case ENCHANTMENT_TABLE:
+            case PISTON_EXTENSION:
+            case PISTON_MOVING_PIECE:
+                return false;
+            default:
+                return true;
+        }
     }
 
     private boolean hasClearPlayerSpace(Location feetLocation) {
@@ -446,10 +665,14 @@ public class ItemAbilityListener implements Listener {
         for (double xOffset : horizontal) {
             for (double zOffset : horizontal) {
                 for (double height : heights) {
-                    int x = (int) Math.floor(feetLocation.getX() + xOffset);
-                    int y = (int) Math.floor(feetLocation.getY() + height);
-                    int z = (int) Math.floor(feetLocation.getZ() + zOffset);
-                    if (world.getBlockAt(x, y, z).getType().isSolid()) {
+                    int x = floor(feetLocation.getX() + xOffset);
+                    int y = floor(feetLocation.getY() + height);
+                    int z = floor(feetLocation.getZ() + zOffset);
+                    Block space = world.getBlockAt(x, y, z);
+                    Material type = space.getType();
+                    if (type.isSolid() || space.isLiquid()
+                            || type == Material.FIRE || type == Material.CACTUS
+                            || type == Material.WEB || type == Material.PORTAL) {
                         return false;
                     }
                 }
@@ -458,19 +681,35 @@ public class ItemAbilityListener implements Listener {
         return true;
     }
 
+    private static final class RayBlockHit {
+        private final Block block;
+        private final double distance;
+
+        private RayBlockHit(Block block, double distance) {
+            this.block = block;
+            this.distance = distance;
+        }
+    }
+
     private boolean checkAndSetCooldown(Player player, String key, long cooldownMs, boolean notify) {
-        long now = System.currentTimeMillis();
-        long last = plugin.getPlayerManager().getCooldown(player.getUniqueId(), key);
-        long elapsed = now - last;
-        if (elapsed < cooldownMs) {
-            if (notify) {
-                double rem = (cooldownMs - elapsed) / 1000.0;
-                player.sendMessage(ColorUtil.color("&cAbility is on cooldown for &e"
-                        + String.format(java.util.Locale.US, "%.1f", rem) + "s&c!"));
-            }
+        if (!isCooldownReady(player, key, cooldownMs, notify)) {
             return false;
         }
-        plugin.getPlayerManager().setCooldown(player.getUniqueId(), key, now);
+        plugin.getPlayerManager().setCooldown(player.getUniqueId(), key, System.currentTimeMillis());
         return true;
+    }
+
+    private boolean isCooldownReady(Player player, String key, long cooldownMs, boolean notify) {
+        long elapsed = System.currentTimeMillis()
+                - plugin.getPlayerManager().getCooldown(player.getUniqueId(), key);
+        if (elapsed >= cooldownMs) {
+            return true;
+        }
+        if (notify) {
+            double remaining = (cooldownMs - elapsed) / 1000.0;
+            player.sendMessage(ColorUtil.color("&cAbility is on cooldown for &e"
+                    + String.format(java.util.Locale.US, "%.1f", remaining) + "s&c!"));
+        }
+        return false;
     }
 }

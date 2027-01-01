@@ -37,12 +37,15 @@ This implementation currently provides the Starter account only. It does not imp
 
 | Item ID | Name | Rarity | Ability / Stats |
 | --- | --- | --- | --- |
-| `aote` | Aspect of the End | RARE | Instant Transmission (8-block teleport + 50 Speed for 3s, 50 Mana) |
-| `hyperion` | Hyperion | MYTHIC | Wither Impact (10-block blink, AoE damage + heal, 150 Mana) |
+| `aote` | Aspect of the End | RARE | Instant Transmission (8-block raycast + vertical safe-landing check, 50 Speed for 3s, 50 Mana) |
+| `aotv` | Aspect of the Void | EPIC | Diamond shovel; Instant Transmission (9-block raycast + vertical safe-landing check, 50 Speed for 3s, 50 Mana) |
+| `hyperion` | Hyperion | MYTHIC | Wither Impact (10-block raycast + vertical safe-landing check, AoE damage + heal, 150 Mana) |
 | `rogue_sword` | Rogue Sword | COMMON | Speed Boost (+100 Speed for 30s, 50 Mana) |
 | `asotj` | Aspect of the Jerry | COMMON | Parley (villager sound) |
 | `farm_suit_helmet` / `chestplate` / `leggings` / `boots` | Farm Suit | COMMON | Defense & Speed |
 | `lapis_helmet` / `chestplate` / `leggings` / `boots` | Lapis Armor | UNCOMMON | Health, Defense & Intelligence |
+
+Teleport abilities raycast from the player's eyes. The first solid block touched by the ray is used as the landing column; if the ray reaches its range limit without hitting a block, its endpoint column is used. A vertical check searches down for a safe full-block surface. The player's yaw and pitch are preserved. Slabs/stairs, fences, panes, signs, doors, gates, plates, liquids, hazards, obstructed headroom, and private islands without visitor access are rejected. A destination that resolves back to the player's current position is treated as a failed attempt. No mana, cooldown, healing, damage, or visuals are applied unless the player actually moves.
 
 ## Tools & Island Utilities
 
