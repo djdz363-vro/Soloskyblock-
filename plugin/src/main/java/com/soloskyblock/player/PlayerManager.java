@@ -64,7 +64,6 @@ public class PlayerManager {
     private void tickPlayers() {
         tickCounter++;
         boolean doActionBar = plugin.getConfig().getBoolean("gameplay.enable-action-bar", true);
-        boolean doScoreboard = plugin.getConfig().getBoolean("gameplay.enable-scoreboard", true);
         long now = System.currentTimeMillis();
 
         for (Player player : Bukkit.getOnlinePlayers()) {
@@ -106,10 +105,10 @@ public class PlayerManager {
                 }
             }
 
-            // Refresh Tab stats and the sidebar every second.
+            // Refresh Tab stats and the sidebar every second. updateScoreboard
+            // also removes our sidebar objective when the global or personal toggle is off.
             if (tickCounter % 2 == 0) {
-                if (doScoreboard && pdata.isScoreboardEnabled()) updateScoreboard(player);
-                else updateTabListFor(player);
+                updateScoreboard(player);
             }
         }
     }
@@ -118,6 +117,16 @@ public class PlayerManager {
         if (player == null || !player.isOnline()) {
             return;
         }
+        com.soloskyblock.progression.SkyblockPlayerData pdata =
+                plugin.getProgressionManager().getData(player);
+        boolean scoreboardEnabled = plugin.getConfig().getBoolean("gameplay.enable-scoreboard", true)
+                && pdata.isScoreboardEnabled();
+        if (!scoreboardEnabled) {
+            hideSidebarScoreboard(player);
+            updateTabListFor(player);
+            return;
+        }
+
         Scoreboard board = getOrCreateScoreboard(player);
         updateTabList(board);
         IslandData island = plugin.getIslandManager().getIsland(player.getUniqueId());
@@ -164,6 +173,20 @@ public class PlayerManager {
             String colored = ColorUtil.color(raw);
             if (colored.length() > 40) colored = colored.substring(0, 40);
             obj.getScore(colored).setScore(score--);
+        }
+    }
+
+    private void hideSidebarScoreboard(Player player) {
+        if (player == null) {
+            return;
+        }
+        Scoreboard board = player.getScoreboard();
+        if (board == null) {
+            return;
+        }
+        Objective objective = board.getObjective("solosb");
+        if (objective != null) {
+            objective.unregister();
         }
     }
 

@@ -112,6 +112,7 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 - Four quests have event-backed objectives: Skyblock Basics, First Harvest, Mining Starter and Minion Helper. Quest rewards are marked complete before payout so the same objective cannot grant a reward twice.
 - Custom stacked crafting is cancelled by `RecipeManager` and recorded there manually. Vanilla crafting is recorded by `ProgressionListener`; the two paths must not both award the same craft.
 - Minion collection progress is based on the number of items actually inserted into the player's inventory, not the amount originally stored in the minion.
+- Ground-item collection progress uses the pickup event's remaining stack count, so partial pickups only add the amount actually collected.
 - A short XP action-bar message temporarily replaces Health/Defense/Mana for about 1.4 seconds; the normal HUD returns automatically. Global and personal action-bar settings still apply.
 - Calendar and event countdowns are deterministic/informational. This phase does not run event gameplay or spawn special event mobs.
 
@@ -119,7 +120,7 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 
 - Global Ender Chest pages 1-3 have persistent storage in `plugins/SoloSkyblock/data/storage.yml`; pages 4-6 remain locked. Storage slots are 0-44; the bottom navigation row is protected.
 - Bags, pet ownership/equipment/leveling, additional profile creation, Wardrobe storage and non-island Fast Travel destinations are not implemented. Their menu entries explain the current limitation and must not be treated as functional systems.
-- Personal Settings can toggle the existing Action Bar and Scoreboard. Pet-related settings have no visible gameplay effect until pet gameplay exists.
+- Personal Settings can toggle the existing Action Bar and Scoreboard. Disabling the Scoreboard unregisters Wabi's sidebar objective while retaining the Tab stat teams. Pet-related settings have no visible gameplay effect until pet gameplay exists.
 - Profile and menu tooltips display only stats actually computed by the current `PlayerStats`; additional Fakepixel stats are not fabricated.
 - The Recipe Book reference target of 642 belongs to Fakepixel. SoloSkyblock unlock progress counts only the project's tracked recipes. The progression category overview routes into the existing Wabi recipe viewer; the category taxonomies are not identical.
 

@@ -52,7 +52,10 @@ public class ProgressionListener implements Listener {
         Item item = event.getItem();
         ItemStack stack = item.getItemStack();
         if (stack != null) {
-            plugin.getProgressionManager().recordPickup(event.getPlayer(), stack);
+            int pickedUp = Math.max(0, stack.getAmount() - event.getRemaining());
+            if (pickedUp > 0) {
+                plugin.getProgressionManager().recordPickup(event.getPlayer(), stack, pickedUp);
+            }
         }
     }
 

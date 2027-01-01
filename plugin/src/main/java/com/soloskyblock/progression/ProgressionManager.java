@@ -407,10 +407,15 @@ public class ProgressionManager {
     }
 
     public void recordPickup(Player player, ItemStack stack) {
-        if (player == null || stack == null) {
+        recordPickup(player, stack, stack == null ? 0L : stack.getAmount());
+    }
+
+    /** Records only the quantity actually picked up when an item stack splits. */
+    public void recordPickup(Player player, ItemStack stack, long amount) {
+        if (player == null || stack == null || amount <= 0L) {
             return;
         }
-        recordCollectedItem(player, stack, stack.getAmount());
+        recordCollectedItem(player, stack, amount);
     }
 
     // ---- Load / Save ----
