@@ -356,10 +356,18 @@ negative and verify no offer in the current Sell All resource set is profitable.
 
 FIX 3 — Corrupt YAML save can overwrite player data
 Priority: CRITICAL
-Status: Confirmed persistence design risk; queued.
-Finding: Islands, minions, progression and storage use direct YAML writes and
-permissive loadConfiguration parsing. Implement safe temp/backup writes and
-fail-closed loading; never save empty state after a failed load.
+Status: Code updated on wabi-test; build and corruption/recovery tests pending.
+Change: Added util/SafeYaml.java. All four persistent stores now use strict
+YamlConfiguration.load(File), temp-file saves, a previous-file .bak backup,
+and atomic replace with a non-atomic fallback for unsupported filesystems.
+SoloSkyblockPlugin tracks dataLoaded, disables itself on a load exception, and
+skips every data save during shutdown if all stores did not load successfully.
+The main data file is left untouched on a parse/load failure; backup recovery
+is currently a manual restore from the .bak file as stated in the startup log.
+Retest: Back up plugins/SoloSkyblock/data/, corrupt each YAML file in turn,
+restart and confirm the plugin disables, the bad file remains byte-for-byte
+untouched, no empty data is saved on disable, and a restored .bak loads.
+Also verify normal saves rotate the prior file into .bak and survive restart.
 
 FIX 4 — Open Ender Chest page not saved on shutdown
 Priority: CRITICAL

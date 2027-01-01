@@ -49,6 +49,7 @@ public class SoloSkyblockPlugin extends JavaPlugin {
     private IslandListener islandListener;
     private BukkitTask autoSaveTask;
     private BukkitTask jerryProtectionTask;
+    private boolean dataLoaded;
 
     @Override
     public void onEnable() {
@@ -59,20 +60,31 @@ public class SoloSkyblockPlugin extends JavaPlugin {
         getLogger().info("Enabling SoloSkyblock v" + getDescription().getVersion()
                 + " (NMS: " + (NmsUtil.getNmsVersion().isEmpty() ? "pure-bukkit" : NmsUtil.getNmsVersion()) + ")");
 
-        // Initialize managers in dependency order
-        this.itemRegistry = new SkyblockItemRegistry();
-        this.islandManager = new IslandManager(this);
-        this.minionManager = new MinionManager(this);
-        this.playerManager = new PlayerManager(this);
-        this.progressionManager = new ProgressionManager(this);
-        this.storageManager = new StorageManager(this);
+        // Initialize managers and load every persisted data file before enabling gameplay.
+        // Strict SafeYaml failures abort startup so damaged files are never overwritten.
+        try {
+            this.itemRegistry = new SkyblockItemRegistry();
+            this.islandManager = new IslandManager(this);
+            this.minionManager = new MinionManager(this);
+            this.playerManager = new PlayerManager(this);
+            this.progressionManager = new ProgressionManager(this);
+            this.storageManager = new StorageManager(this);
 
-        // Create/load dedicated void world
-        this.islandManager.initWorld();
+            // Create/load dedicated void world and persistent island/minion state.
+            this.islandManager.initWorld();
+            this.islandManager.load();
+            this.minionManager.load();
 
-        // Load persisted islands and working minions (with offline catch-up)
-        this.islandManager.load();
-        this.minionManager.load();
+            // All four persistent stores loaded successfully.
+            this.dataLoaded = true;
+        } catch (RuntimeException ex) {
+            this.dataLoaded = false;
+            getLogger().log(java.util.logging.Level.SEVERE,
+                    "SoloSkyblock could not load persistent data safely. The plugin will be disabled without saving data. "
+                            + "Check the error above and restore the affected .bak file if available.", ex);
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
 
         // Register custom stacked crafting recipes after item & minion managers are ready
         this.recipeManager = new RecipeManager(this);
@@ -159,19 +171,25 @@ public class SoloSkyblockPlugin extends JavaPlugin {
         }
         if (minionManager != null) {
             minionManager.stopTask();
-            minionManager.save();
+            if (dataLoaded) {
+                minionManager.save();
+            }
             minionManager.despawnAll();
         }
-        if (islandManager != null) {
-            islandManager.save();
+        if (dataLoaded) {
+            if (islandManager != null) {
+                islandManager.save();
+            }
+            if (progressionManager != null) {
+                progressionManager.save();
+            }
+            if (storageManager != null) {
+                storageManager.save();
+            }
+        } else {
+            getLogger().severe("Persistent data loading did not complete; skipped all data saves to protect existing files.");
         }
-        if (progressionManager != null) {
-            progressionManager.save();
-        }
-        if (storageManager != null) {
-            storageManager.save();
-        }
-        getLogger().info("SoloSkyblock disabled cleanly.");
+        getLogger().info("SoloSkyblock disabled.");
     }
 
     @Override

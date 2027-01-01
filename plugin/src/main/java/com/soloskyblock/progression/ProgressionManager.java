@@ -1,5 +1,6 @@
 package com.soloskyblock.progression;
 
+import com.soloskyblock.util.SafeYaml;
 import com.soloskyblock.SoloSkyblockPlugin;
 import com.soloskyblock.island.IslandData;
 import com.soloskyblock.util.ColorUtil;
@@ -425,7 +426,7 @@ public class ProgressionManager {
         if (!dataFile.exists()) {
             return;
         }
-        YamlConfiguration cfg = YamlConfiguration.loadConfiguration(dataFile);
+        YamlConfiguration cfg = SafeYaml.load(dataFile);
         ConfigurationSection players = cfg.getConfigurationSection("players");
         if (players == null) {
             return;
@@ -518,7 +519,7 @@ public class ProgressionManager {
             if (parent != null && !parent.exists()) {
                 parent.mkdirs();
             }
-            cfg.save(dataFile);
+            SafeYaml.save(cfg, dataFile);
         } catch (IOException ex) {
             plugin.getLogger().severe("Failed to save progression.yml: " + ex.getMessage());
         }

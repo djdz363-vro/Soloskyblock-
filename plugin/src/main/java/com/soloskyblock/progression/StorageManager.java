@@ -1,5 +1,6 @@
 package com.soloskyblock.progression;
 
+import com.soloskyblock.util.SafeYaml;
 import com.soloskyblock.SoloSkyblockPlugin;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -73,7 +74,7 @@ public class StorageManager {
         if (!dataFile.exists()) {
             return;
         }
-        YamlConfiguration cfg = YamlConfiguration.loadConfiguration(dataFile);
+        YamlConfiguration cfg = SafeYaml.load(dataFile);
         ConfigurationSection players = cfg.getConfigurationSection("players");
         if (players == null) {
             return;
@@ -140,7 +141,7 @@ public class StorageManager {
             if (parent != null && !parent.exists()) {
                 parent.mkdirs();
             }
-            cfg.save(dataFile);
+            SafeYaml.save(cfg, dataFile);
         } catch (IOException ex) {
             plugin.getLogger().severe("Failed to save storage.yml: " + ex.getMessage());
         }

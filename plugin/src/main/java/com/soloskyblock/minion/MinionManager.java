@@ -1,5 +1,6 @@
 package com.soloskyblock.minion;
 
+import com.soloskyblock.util.SafeYaml;
 import com.soloskyblock.SoloSkyblockPlugin;
 import com.soloskyblock.island.IslandData;
 import com.soloskyblock.util.ColorUtil;
@@ -864,7 +865,7 @@ public class MinionManager {
         if (!dataFile.exists()) {
             return;
         }
-        YamlConfiguration cfg = YamlConfiguration.loadConfiguration(dataFile);
+        YamlConfiguration cfg = SafeYaml.load(dataFile);
         ConfigurationSection section = cfg.getConfigurationSection("minions");
         if (section == null) {
             return;
@@ -949,7 +950,7 @@ public class MinionManager {
             if (parent != null && !parent.exists()) {
                 parent.mkdirs();
             }
-            cfg.save(dataFile);
+            SafeYaml.save(cfg, dataFile);
         } catch (IOException ex) {
             plugin.getLogger().severe("Failed to save minions.yml: " + ex.getMessage());
         }

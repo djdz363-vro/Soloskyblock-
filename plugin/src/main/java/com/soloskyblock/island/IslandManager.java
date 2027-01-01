@@ -1,5 +1,6 @@
 package com.soloskyblock.island;
 
+import com.soloskyblock.util.SafeYaml;
 
 import java.util.ArrayList;
 import com.soloskyblock.SoloSkyblockPlugin;
@@ -559,7 +560,7 @@ public class IslandManager {
         if (!dataFile.exists()) {
             return;
         }
-        YamlConfiguration cfg = YamlConfiguration.loadConfiguration(dataFile);
+        YamlConfiguration cfg = SafeYaml.load(dataFile);
         this.nextGridIndex = cfg.getInt("next-grid-index", 0);
         ConfigurationSection section = cfg.getConfigurationSection("islands");
         if (section == null) {
@@ -657,7 +658,7 @@ public class IslandManager {
             if (parent != null && !parent.exists()) {
                 parent.mkdirs();
             }
-            cfg.save(dataFile);
+            SafeYaml.save(cfg, dataFile);
         } catch (IOException ex) {
             plugin.getLogger().severe("Failed to save islands.yml: " + ex.getMessage());
         }
