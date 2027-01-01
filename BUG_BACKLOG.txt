@@ -560,9 +560,13 @@ rarity/lore and AdminGUI item-browser rarity remain intact.
 
 FIX 20 — Jerry protection task runs every tick
 Priority: MEDIUM
-Status: Confirmed performance concern; queued.
-Finding: Reduce the global entity scan frequency from every tick to an
-appropriate periodic interval, then verify Jerry recovery remains reliable.
+Status: Code updated on wabi-test; Jerry safety/recovery tests pending.
+Change: The global Jerry protection task now runs once per second (20 ticks)
+instead of every tick. It continues to clear fire/fall state, zero velocity and
+return tracked Jerry NPCs to their saved anchors.
+Retest: Test Jerry after moving him, taking environmental damage, and falling
+below the void threshold. Confirm he returns to the saved location and remains
+protected, with no duplicate Jerries or task errors.
 
 FIX 21 — Low-priority polish
 Priority: LOW

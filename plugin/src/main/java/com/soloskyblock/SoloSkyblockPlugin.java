@@ -140,7 +140,7 @@ public class SoloSkyblockPlugin extends JavaPlugin {
             public void run() {
                 islandManager.recoverJerriesFromVoid();
             }
-        }, 1L, 1L);
+        }, 20L, 20L);
 
         long saveMinutes = Math.max(1L, getConfig().getLong("gameplay.auto-save-minutes", 5L));
         long saveTicks = saveMinutes * 60L * 20L;
