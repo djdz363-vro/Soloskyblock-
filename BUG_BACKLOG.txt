@@ -592,3 +592,85 @@ Patch discipline:
   PaperSpigot 1.8.8 build and in-game regression test pass.
 
 END OF BACKLOG
+
+H. USER-AUTHORIZED NEXT FEATURE PATCH — CUSTOM STATION MENUS
+------------------------------------------------------------
+
+Status: QUEUED; NOT IMPLEMENTED. This work must wait until the user has
+reported the current wabi-test regression test results and explicitly approved
+starting the next feature patch. Keep the existing feature freeze otherwise.
+
+Requested scope:
+  Add custom SkyBlock-style menu interfaces for:
+  - Crafting Table
+  - Furnace
+  - Anvil
+  - Brewing Stand
+
+Initial implementation boundary:
+  - Build the custom menu/interface only.
+  - Do not silently implement new crafting, smelting, anvil-combination,
+    brewing, potion, or XP mechanics as part of this menu-only task.
+  - Existing recipe processing and existing systems must remain unchanged
+    unless separately approved.
+  - Brewing XP / Alchemy progression is explicitly deferred. Decide later
+    whether brewing should award XP, how much, and under which rules.
+  - Custom menus must distinguish player-inserted real items from GUI
+    decorations and must follow the item-retention / pickup-stash safeguards
+    planned in section F.
+
+Hypixel reference check (January 1, 2027):
+  - Crafting uses a distinct SkyBlock crafting menu rather than the vanilla
+    crafting-table interface. The SkyBlock Menu provides access to it.
+  - Brewing Stand uses a custom UI with bottle slots, an ingredient slot and
+    a brewing progress display; Hypixel brewing also has custom rules and
+    Alchemy-level duration scaling. Only the menu is in scope initially.
+  - Anvil has a custom SkyBlock interface and supports SkyBlock-specific
+    item modifiers in addition to combining enchanted books/items.
+  - Furnace: the sources checked for this planning note confirm furnace
+    functionality and Furnace+ furniture, but did not establish that the
+    ordinary furnace has a distinct custom SkyBlock GUI. Treat a custom
+    furnace interface as the user's requested design choice, not as a
+    verified Hypixel parity requirement.
+  - Enchantment Table is another station with a dedicated SkyBlock interface.
+    It is a reasonable candidate for a later custom-menu pass.
+  - Experimentation Table is a separate custom interactive station/minigame,
+    not simply a vanilla station menu; defer it as a separate feature.
+  - Wardrobe, Accessory Bag, Storage/Ender Chest, Recipe Book, Reforge,
+    Auction House, Bazaar and other SkyBlock systems are custom GUIs, but
+    they are broader gameplay menus rather than basic crafting stations.
+    Review current SoloSkyblock implementation before treating any as
+    missing; do not duplicate already-existing menus.
+
+Candidate follow-up station/menu work (not yet authorized):
+  1. Enchantment Table menu.
+  2. Experimentation Table (separate scope; requires its own gameplay design).
+  3. Any additional station discovered during a later feature-by-feature
+     comparison with the current project.
+
+Research references:
+  - Hypixel SkyBlock Wiki, Crafting:
+    https://hypixelskyblock.minecraft.wiki/w/Crafting
+  - Hypixel SkyBlock Wiki, Brewing / Potions:
+    https://hypixelskyblock.minecraft.wiki/w/Potions
+  - Hypixel SkyBlock Wiki, Anvil:
+    https://hypixelskyblock.minecraft.wiki/w/Anvil
+  - Hypixel SkyBlock Wiki, Enchantment Table:
+    https://hypixelskyblock.minecraft.wiki/w/Enchantment_Table
+  - Hypixel SkyBlock Wiki, Experimentation Table:
+    https://hypixelskyblock.minecraft.wiki/w/Experimentation_Table
+  - Hypixel SkyBlock Wiki, Wardrobe:
+    https://hypixelskyblock.minecraft.wiki/w/Wardrobe
+
+Acceptance / safety:
+  - Keep all work on wabi-test; never modify or merge main without explicit
+    approval.
+  - Before implementation, inspect existing menu holders/listeners and the
+    section F item-retention plan so closing a custom station cannot delete,
+    duplicate or drop real items unexpectedly.
+  - Document every implemented menu, source path, command/access point,
+    interaction behavior and known limitation in docs/FEATURE_INDEX.md.
+  - Build for Java 8 / Spigot 1.8.8 and run menu interaction, shift-click,
+    cursor, close/reopen, disconnect and shutdown tests on the target server.
+  - Mark menu-only interfaces as menu-only; do not claim station mechanics
+    or XP progression are implemented until separately built and tested.
