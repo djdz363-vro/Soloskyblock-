@@ -707,3 +707,25 @@ Acceptance / safety:
     cursor, close/reopen, disconnect and shutdown tests on the target server.
   - Mark menu-only interfaces as menu-only; do not claim station mechanics
     or XP progression are implemented until separately built and tested.
+
+G. BUILD-BLOCKING SOURCE ERROR FOUND DURING LOCAL VERIFICATION
+--------------------------------------------------------------
+
+BUILD-ISSUE-001 — IslandManager class closed before remaining methods
+Priority: BLOCKER
+Status: Source corrected on wabi-test; clean Maven build must be rerun locally.
+Finding:
+  The first local clean package attempt against wabi-test commit
+  fc158260e416c7893029689ce6370d62186c82a2 failed during javac compilation.
+  IslandManager.java contained an extra closing brace immediately after
+  isSpawnHazard(Material), closing IslandManager before getOrCreateIsland()
+  and the remaining methods. This caused cascading "class, interface, or enum
+  expected" errors from line 173 onward.
+Change:
+  Removed the single extra closing brace. No method logic was changed.
+Source:
+  plugin/src/main/java/com/soloskyblock/island/IslandManager.java
+Verification:
+  Source-level correction committed. Maven build and runtime tests are still
+  pending; do not install or test a JAR until "mvn clean package" reports
+  BUILD SUCCESS.

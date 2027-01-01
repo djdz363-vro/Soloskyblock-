@@ -168,7 +168,6 @@ public class IslandManager {
                 || material == Material.LAVA
                 || material == Material.STATIONARY_LAVA;
     }
-    }
 
     public IslandData getOrCreateIsland(Player player) {
         IslandData existing = islands.get(player.getUniqueId());
