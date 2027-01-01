@@ -405,13 +405,15 @@ enchanted lava bucket, hopper and compactor return paths.
 FIX 7 — Minion chunk checks can force-load chunks
 Priority: HIGH
 Status: Code updated on wabi-test; load/unload and server-load regression tests pending.
-Change: MinionManager now checks location chunk state through World.isChunkLoaded
+Change: MinionManager checks location chunk state through World.isChunkLoaded
 using block-coordinate chunk indices in tickAll, spawnAllLoaded, findEntity and
-load-state initialization. The explicit chunk acquisition/load remains only in
-operations that intentionally spawn or remove minion entities.
-Retest: Watch server chunk load/unload events with distant minions. Confirm the
-minion task does not load inactive chunks every half second, visuals still
-spawn when a chunk is genuinely loaded, and reset/pickup removes old stands.
+load-state initialization. MinionData now initializes its loaded marker with
+the same non-loading coordinate check. Explicit chunk acquisition/loading
+remains only in operations that intentionally spawn or remove minion entities.
+Retest: Watch server chunk load/unload events with distant minions. Confirm
+constructing/loading minion data and the periodic task do not load inactive
+chunks, visuals still spawn when a chunk is genuinely loaded, and reset/pickup
+removes old stands.
 
 FIX 8 — Minion partial-cycle progress is discarded
 Priority: HIGH

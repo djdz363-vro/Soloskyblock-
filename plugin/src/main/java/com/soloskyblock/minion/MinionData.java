@@ -41,7 +41,9 @@ public class MinionData {
         this.tier = MinionMath.clampTier(tier);
         this.location = location;
         this.lastTickMillis = System.currentTimeMillis();
-        this.chunkLoaded = location != null && location.getWorld() != null && location.getChunk().isLoaded();
+        this.chunkLoaded = location != null && location.getWorld() != null
+                && location.getWorld().isChunkLoaded(
+                        location.getBlockX() >> 4, location.getBlockZ() >> 4);
     }
 
     public UUID getId() {
