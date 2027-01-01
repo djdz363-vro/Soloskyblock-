@@ -25,6 +25,7 @@ public class MinionData {
     private double storedCoins = 0.0;
     private long totalResources = 0L;
     private long lastTickMillis;
+    private transient boolean chunkLoaded;
     private String statusText = "§aWorking!";
 
     // Non-persisted runtime entity handles
@@ -40,6 +41,7 @@ public class MinionData {
         this.tier = MinionMath.clampTier(tier);
         this.location = location;
         this.lastTickMillis = System.currentTimeMillis();
+        this.chunkLoaded = location != null && location.getWorld() != null && location.getChunk().isLoaded();
     }
 
     public UUID getId() {
@@ -128,6 +130,14 @@ public class MinionData {
 
     public void setLastTickMillis(long lastTickMillis) {
         this.lastTickMillis = lastTickMillis;
+    }
+
+    public boolean isChunkLoaded() {
+        return chunkLoaded;
+    }
+
+    public void setChunkLoaded(boolean chunkLoaded) {
+        this.chunkLoaded = chunkLoaded;
     }
 
     public String getStatusText() {

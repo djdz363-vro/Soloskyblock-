@@ -328,8 +328,21 @@ public class MinionManager {
         long now = System.currentTimeMillis();
         for (MinionData data : minions.values()) {
             Location loc = data.getLocation();
-            if (loc == null || loc.getWorld() == null || !loc.getChunk().isLoaded()) {
+            if (loc == null || loc.getWorld() == null) {
                 continue;
+            }
+            Chunk chunk = loc.getChunk();
+            if (!chunk.isLoaded()) {
+                // The poll is a fallback if a platform unloads a chunk without
+                // delivering the expected unload callback to this plugin.
+                data.setChunkLoaded(false);
+                continue;
+            }
+            // Safety net in case a platform misses a chunk-load callback: catch up
+            // exactly once before resuming normal minion animation/actions.
+            if (!data.isChunkLoaded()) {
+                catchUpAfterChunkLoad(data, now);
+                data.setChunkLoaded(true);
             }
             // Re-spawn visuals if missing
             if (data.getStandUuid() == null || findEntity(loc.getWorld(), data.getStandUuid(), loc) == null) {
@@ -349,6 +362,66 @@ public class MinionManager {
                 performAction(data, standEnt instanceof ArmorStand ? (ArmorStand) standEnt : null);
             }
         }
+    }
+
+    /**
+     * Called after a minion's containing chunk has loaded. Progress accumulated
+     * while the chunk was unloaded is calculated with the same time cap and
+     * action-cycle math used when loading minions after a server restart.
+     */
+    public void handleChunkLoad(Chunk chunk) {
+        if (chunk == null) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        boolean changed = false;
+        for (MinionData data : minions.values()) {
+            if (!isInChunk(data, chunk) || data.isChunkLoaded()) {
+                continue;
+            }
+            catchUpAfterChunkLoad(data, now);
+            data.setChunkLoaded(true);
+            changed = true;
+        }
+        if (changed) {
+            save();
+        }
+    }
+
+    /** Records an unload transition without advancing lastTickMillis. */
+    public void handleChunkUnload(Chunk chunk) {
+        if (chunk == null) {
+            return;
+        }
+        for (MinionData data : minions.values()) {
+            if (isInChunk(data, chunk)) {
+                data.setChunkLoaded(false);
+            }
+        }
+    }
+
+    private boolean isInChunk(MinionData data, Chunk chunk) {
+        Location loc = data == null ? null : data.getLocation();
+        return loc != null && loc.getWorld() != null
+                && loc.getWorld().getUID().equals(chunk.getWorld().getUID())
+                && (loc.getBlockX() >> 4) == chunk.getX()
+                && (loc.getBlockZ() >> 4) == chunk.getZ();
+    }
+
+    private void catchUpAfterChunkLoad(MinionData data, long now) {
+        long elapsed = Math.max(0L, now - data.getLastTickMillis());
+        int maxOfflineHours = plugin.getConfig().getInt("gameplay.max-offline-hours", 48);
+        int offlineProduced = MinionMath.computeOfflineItems(
+                elapsed, data.getEffectiveActionSeconds(), maxOfflineHours);
+
+        if (offlineProduced > 0) {
+            int added = addResource(data, offlineProduced);
+            data.setStatusText(added < offlineProduced ? "&cInventory Full!" : "&aWorking!");
+            updateHolograms(data);
+        }
+        // Consume the elapsed window even when storage is full; otherwise the
+        // same blocked production interval would be recalculated on every reload.
+        data.setLastTickMillis(now);
     }
 
     @SuppressWarnings("deprecation")
@@ -839,6 +912,9 @@ public class MinionManager {
                     addResource(data, offlineProduced);
                 }
                 data.setLastTickMillis(now);
+                data.setChunkLoaded(data.getLocation() != null
+                        && data.getLocation().getWorld() != null
+                        && data.getLocation().getChunk().isLoaded());
 
                 minions.put(id, data);
             } catch (Exception ex) {

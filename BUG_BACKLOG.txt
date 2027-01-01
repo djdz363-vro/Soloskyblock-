@@ -77,23 +77,28 @@ Retest:
 
 BUFFY-BUG-004 — Minion progress may be lost after a chunk unloads and reloads
 Priority: MEDIUM
-Status: Found by code review only; not tested in game.
+Status: Code fixed on wabi-test; runtime verification pending.
 Affected system: Minion production / elapsed-time tracking.
-Likely location:
+Source:
   plugin/src/main/java/com/soloskyblock/minion/MinionManager.java
-Reported cause:
-  tickAll() skips a minion while its chunk is unloaded without updating
-  lastTickMillis. When the chunk loads again, only one action is performed
-  and lastTickMillis is reset to now, losing the remaining elapsed time.
-Expected:
-  Elapsed time should be accounted for up to the configured offline cap when
-  the minion becomes active again.
-Suggested fix:
-  Apply the offline-progress calculation (including the configured cap) when
-  a minion's chunk becomes active again, then update lastTickMillis.
+  plugin/src/main/java/com/soloskyblock/minion/MinionData.java
+  plugin/src/main/java/com/soloskyblock/minion/MinionListener.java
+Change:
+  MinionListener now records successful chunk unload/load events. MinionData
+  keeps a transient loaded-state marker. On chunk reload, MinionManager
+  calculates elapsed production using the existing MinionMath offline
+  calculation and the configured gameplay.max-offline-hours cap, adds the
+  resulting items through the existing storage/compactor/hopper pipeline,
+  and advances lastTickMillis. The tick loop also detects unloaded chunks
+  as a fallback and catches up once when they are next active.
+  Startup offline progress continues to use the same calculation. The loaded
+  marker is runtime-only and is not persisted.
 Retest:
-  Compare production before unload, while unloaded, and after reload. Check
-  the cap and ensure time is not counted twice.
+  Compare production before unload, while unloaded, and after reload. Test
+  normal storage, full storage, Budget Hopper, fuel speed, repeated
+  unload/reload, plugin restart during unload, and the configured time cap.
+  Ensure elapsed time is not counted twice. Runtime test is still required.
+
 
 B. DIRECT PLAYTEST FINDINGS
 ---------------------------

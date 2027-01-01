@@ -24,7 +24,7 @@ This is a navigation index, not a replacement for source code. If a detail here 
 | Private Islands, creation, teleport, reset, spawn and biome | `island/IslandManager.java`, `island/IslandData.java`, `island/IslandListener.java`, `command/IslandCommand.java` | `/is`, `/island` | `world.*`, `gameplay.auto-create-on-join`, `gameplay.default-biome` |
 | Starter island and portal island generation | `island/IslandManager.java` and island generation helpers | Created with a player's island | `world.island-y`, `world.grid-spacing`, `world.island-radius` |
 | Jerry NPC, menu, move egg and protection | `island/IslandManager.java`, `island/IslandListener.java`, `gui/JerryGUI.java`, `gui/MenuListener.java` | Right-click Jerry; Jerry options from the GUI | Jerry-related gameplay defaults and island settings |
-| Minion placement, tiers, production and offline progress | `minion/MinionManager.java`, `minion/MinionData.java`, `minion/MinionListener.java` | Place a minion; `/minion <type> [tier] [player]` for admin give | `gameplay.base-minion-slots`, `gameplay.max-minion-slots`, `gameplay.max-offline-hours` |
+| Minion placement, tiers, production and offline progress | `minion/MinionManager.java`, `minion/MinionData.java`, `minion/MinionListener.java`, `minion/MinionMath.java` | Place a minion; `/minion <type> [tier] [player]` for admin give | `gameplay.base-minion-slots`, `gameplay.max-minion-slots`, `gameplay.max-offline-hours`; chunk reloads apply capped offline production once |
 | Minion GUI, fuel, upgrades, shipping and collection | `minion/MinionGUI.java`, `minion/MinionListener.java`, `gui/MenuListener.java` | Interact with a placed minion | Item and minion settings |
 | Admin testing tools, item browser, coins and stat equipment | `gui/AdminGUI.java`, `player/PlayerStats.java`, `player/PlayerManager.java`, `command/AdminCommand.java`, `item/Rarity.java` | `/sbadmin`: knockback-immune damage dummy, stat-item editor, categorized all-item browser, coin presets/custom amount, flight, health/mana refill | `soloskyblock.admin` permission |
 | Custom items and item metadata | `item/ItemRegistry.java`, `util/ItemTagUtil.java`, item ability/listener classes | Craft, obtain from menus, or `/sbitem <id> [amount] [player]` | Item definitions are in the item registry |
@@ -97,6 +97,13 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 - The Move Jerry spawn egg is intercepted in `PlayerInteractEvent` before vanilla spawn egg activation.
 - The existing tracked Jerry villager is teleported to the target location, retaining the NPC identity; duplicate tagged Jerries and legacy villagers still named `Move Jerry` in the same island are removed. The spawn egg is cancelled before vanilla can spawn a normal villager.
 - The egg must be used on the top face of a block with two clear blocks above it.
+
+### Minion chunk unload/reload progress
+
+- Minion chunks record unload/load transitions through `MinionListener`; the runtime-only loaded marker is held in `MinionData`.
+- When a minion's chunk becomes active, `MinionManager` uses `MinionMath.computeOfflineItems()` and the configured `gameplay.max-offline-hours` cap to catch up production once, then advances `lastTickMillis`.
+- The normal startup offline-progress path uses the same calculation. The tick loop also detects a loaded chunk whose marker is still false as a fallback.
+- The chunk-reload implementation is code-reviewed but not yet tested in a running PaperSpigot 1.8.8 server. Verify storage-full behavior, hopper sales, fuel, repeated unload/reload, and restart scenarios.
 
 ### Skills, collections and progression
 
