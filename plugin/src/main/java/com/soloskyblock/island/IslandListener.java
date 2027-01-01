@@ -1,5 +1,6 @@
 package com.soloskyblock.island;
 
+import org.bukkit.event.player.PlayerBucketFillEvent;
 
 import org.bukkit.block.BlockFace;
 import org.bukkit.event.block.Action;
@@ -143,6 +144,44 @@ public class IslandListener implements Listener {
         if (!canModify(player, loc)) {
             event.setCancelled(true);
             player.sendMessage(ColorUtil.color("&cYou cannot use buckets outside your Private Island!"));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBucketFill(PlayerBucketFillEvent event) {
+        Player player = event.getPlayer();
+        Block clicked = event.getBlockClicked();
+        World islandWorld = plugin.getIslandManager().getIslandWorld();
+        if (clicked == null || islandWorld == null || !islandWorld.equals(clicked.getWorld())) {
+            return;
+        }
+        if (!canModify(player, clicked.getLocation())) {
+            event.setCancelled(true);
+            player.sendMessage(ColorUtil.color("&cYou cannot use buckets on another player's island!"));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onProtectedContainerInteract(PlayerInteractEvent event) {
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getClickedBlock() == null) {
+            return;
+        }
+        Block block = event.getClickedBlock();
+        Material type = block.getType();
+        if (type != Material.CHEST && type != Material.TRAPPED_CHEST
+                && type != Material.FURNACE && type != Material.BURNING_FURNACE
+                && type != Material.HOPPER && type != Material.DROPPER
+                && type != Material.DISPENSER) {
+            return;
+        }
+        World islandWorld = plugin.getIslandManager().getIslandWorld();
+        if (islandWorld == null || !islandWorld.equals(block.getWorld())) {
+            return;
+        }
+        Player player = event.getPlayer();
+        if (!canModify(player, block.getLocation())) {
+            event.setCancelled(true);
+            player.sendMessage(ColorUtil.color("&cYou cannot access containers on another player's island!"));
         }
     }
 

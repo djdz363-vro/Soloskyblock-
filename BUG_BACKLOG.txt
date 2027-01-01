@@ -515,9 +515,14 @@ authorized island bounds should be removed.
 
 FIX 16 — Visitors can interact with protected containers
 Priority: MEDIUM
-Status: Confirmed protection gap; queued.
-Finding: Apply the existing island modification permission check to bucket
-filling and interactions with chests, furnaces, hoppers, droppers and dispensers.
+Status: Code updated on wabi-test; multi-player permission tests pending.
+Change: IslandListener now applies the existing canModify() ownership/admin
+check to bucket filling and right-click access for normal/trapped chests,
+furnaces, hoppers, droppers and dispensers in the island world. Non-island
+world interactions are unchanged.
+Retest: Join with a second player and try every protected container and bucket
+filling on the owner's island. Verify the owner/admin remains able to use them,
+visitors are denied, and containers on unrelated worlds are unaffected.
 
 FIX 17 — Reforge discards vanilla enchantments
 Priority: MEDIUM
