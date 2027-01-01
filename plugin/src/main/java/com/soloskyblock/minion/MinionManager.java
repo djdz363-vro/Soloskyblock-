@@ -443,13 +443,23 @@ public class MinionManager {
                     continue;
                 }
                 if (type == MinionType.OAK) {
-                    // Tree minion works directly on the plane at minion feet level (baseY + 1)
-                    Block b = world.getBlockAt(baseX + dx, baseY + 1, baseZ + dz);
-                    if (b.getType() == Material.LOG) {
-                        harvestTargets.add(b);
-                    } else if (b.getType() == Material.AIR && (Math.abs(dx) == 2 || Math.abs(dz) == 2)
-                            && (dx % 2 == 0 && dz % 2 == 0)) {
-                        placeTargets.add(b);
+                    // Oak minions only use the designated outer tree spots. Validate
+                    // the complete three-block column before planting or harvesting.
+                    boolean treeSpot = (dx % 2 == 0 && dz % 2 == 0)
+                            && (Math.abs(dx) == 2 || Math.abs(dz) == 2);
+                    if (treeSpot) {
+                        Block trunk = world.getBlockAt(baseX + dx, baseY + 1, baseZ + dz);
+                        Block upperTrunk = world.getBlockAt(baseX + dx, baseY + 2, baseZ + dz);
+                        Block canopy = world.getBlockAt(baseX + dx, baseY + 3, baseZ + dz);
+                        if (trunk.getType() == Material.LOG
+                                && upperTrunk.getType() == Material.LOG
+                                && canopy.getType() == Material.LEAVES) {
+                            harvestTargets.add(trunk);
+                        } else if (trunk.getType() == Material.AIR
+                                && upperTrunk.getType() == Material.AIR
+                                && canopy.getType() == Material.AIR) {
+                            placeTargets.add(trunk);
+                        }
                     }
                 } else if (type == MinionType.WHEAT) {
                     Block soil = world.getBlockAt(baseX + dx, baseY, baseZ + dz);
