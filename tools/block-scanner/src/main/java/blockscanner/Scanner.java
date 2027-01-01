@@ -3,6 +3,7 @@ package blockscanner;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
+import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
@@ -10,11 +11,11 @@ import net.minecraft.util.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.EmptyChunk;
 
+import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.DataOutputStream;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.zip.GZIPOutputStream;
@@ -174,15 +175,30 @@ public final class Scanner {
         for (NBTTagCompound tag : tileEntities.values()) tiles.appendTag(tag);
         root.setTag("TileEntities", tiles);
 
-        // MCEdit's legacy format requires a named root compound: "Schematic".
-        // CompressedStreamTools writes an empty root name, so write the NBT header
-        // explicitly and let NBTTagCompound serialize the compound payload.
+        // CompressedStreamTools is the public 1.8.9 NBT serialization API.
+        // It writes an empty root name; MCEdit's legacy schematic format requires
+        // the same compound payload under the named root "Schematic".
+        ByteArrayOutputStream serialized = new ByteArrayOutputStream();
+        DataOutputStream nbtOut = new DataOutputStream(serialized);
+        try {
+            CompressedStreamTools.write(root, nbtOut);
+        } finally {
+            nbtOut.close();
+        }
+
+        byte[] unnamedRoot = serialized.toByteArray();
+        if (unnamedRoot.length < 4 || unnamedRoot[0] != 10
+                || unnamedRoot[1] != 0 || unnamedRoot[2] != 0) {
+            throw new IOException("Unexpected NBT root encoding from Minecraft");
+        }
+
         DataOutputStream out = new DataOutputStream(
                 new GZIPOutputStream(new FileOutputStream(file)));
         try {
             out.writeByte(10); // TAG_Compound
             out.writeUTF("Schematic");
-            root.write(out);
+            // Keep the serialized compound payload and its TAG_End terminator.
+            out.write(unnamedRoot, 3, unnamedRoot.length - 3);
         } finally {
             out.close();
         }
