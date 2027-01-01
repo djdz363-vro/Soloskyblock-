@@ -576,8 +576,9 @@ per-player scoreboard state, changing/removing only entries whose text or score
 changed instead of clearing and rebuilding every line on each update.
 Completed: Hyperion's Wither Impact damage now targets Bukkit Monster entities
 only, excluding passive animals and neutral creatures.
-Remaining: Remove tracked floating damage ArmorStands on shutdown; review
-unused date/time methods and the constant mob nameplate level.
+Completed: PlayerListener tracks temporary floating damage ArmorStands and
+SoloSkyblockPlugin removes any remaining indicators during onDisable().
+Remaining: Review unused date/time methods and the constant mob nameplate level.
 Retest: Observe the sidebar while purse, bank, minion count, date/time and
 objective text change. Confirm no flicker, stale lines or interference with
 the Tab list and personal/global scoreboard toggles.

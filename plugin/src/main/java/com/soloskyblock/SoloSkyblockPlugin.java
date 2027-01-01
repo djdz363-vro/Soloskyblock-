@@ -50,6 +50,7 @@ public class SoloSkyblockPlugin extends JavaPlugin {
     private ProgressionManager progressionManager;
     private StorageManager storageManager;
     private IslandListener islandListener;
+    private PlayerListener playerListener;
     private BukkitTask autoSaveTask;
     private BukkitTask jerryProtectionTask;
     private boolean dataLoaded;
@@ -99,7 +100,8 @@ public class SoloSkyblockPlugin extends JavaPlugin {
         pm.registerEvents(new MinionListener(this), this);
         pm.registerEvents(new ItemAbilityListener(this), this);
         pm.registerEvents(this.recipeManager, this);
-        pm.registerEvents(new PlayerListener(this), this);
+        this.playerListener = new PlayerListener(this);
+        pm.registerEvents(this.playerListener, this);
         pm.registerEvents(new ProgressionListener(this), this);
         pm.registerEvents(new MenuListener(this), this);
         pm.registerEvents(new AdminGUI(this), this);
@@ -171,6 +173,9 @@ public class SoloSkyblockPlugin extends JavaPlugin {
         }
         if (playerManager != null) {
             playerManager.stopTask();
+        }
+        if (playerListener != null) {
+            playerListener.removeDamageIndicators();
         }
         if (minionManager != null) {
             minionManager.stopTask();

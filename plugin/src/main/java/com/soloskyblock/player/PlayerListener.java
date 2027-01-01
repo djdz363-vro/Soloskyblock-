@@ -1,5 +1,7 @@
 package com.soloskyblock.player;
 
+import java.util.Set;
+import java.util.HashSet;
 
 import org.bukkit.Location;
 import org.bukkit.entity.ArmorStand;
@@ -37,6 +39,7 @@ import java.util.Iterator;
 public class PlayerListener implements Listener {
 
     private final SoloSkyblockPlugin plugin;
+    private final Set<ArmorStand> damageIndicators = new HashSet<ArmorStand>();
 
     public PlayerListener(SoloSkyblockPlugin plugin) {
         this.plugin = plugin;
@@ -255,13 +258,27 @@ public class PlayerListener implements Listener {
                 indicator.setCustomName(ColorUtil.color("&c-"+amount));
                 indicator.setCustomNameVisible(true);
                 indicator.setRemoveWhenFarAway(false);
+                damageIndicators.add(indicator);
                 Bukkit.getScheduler().runTaskLater(plugin,new Runnable(){
                     @Override public void run(){
                         if(indicator.isValid())indicator.remove();
+                        damageIndicators.remove(indicator);
                     }
                 },20L);
             }
         });
+    }
+
+    /**
+     * Removes temporary floating damage ArmorStands during plugin shutdown.
+     */
+    public void removeDamageIndicators() {
+        for (ArmorStand indicator : damageIndicators) {
+            if (indicator != null && indicator.isValid()) {
+                indicator.remove();
+            }
+        }
+        damageIndicators.clear();
     }
 
 }

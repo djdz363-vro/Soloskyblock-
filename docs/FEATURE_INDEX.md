@@ -184,6 +184,7 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 
 ## Known limitations and test status
 
+- Floating damage ArmorStands are now tracked by PlayerListener, removed from the tracking set after their normal one-second lifetime, and force-removed on plugin shutdown. Source-reviewed only; stop/restart immediately after a mob hit and confirm no invisible stand remains.
 - Sidebar scoreboards now diff each player's previous lines and scores, removing only stale entries and setting only changed scores. This avoids clearing/rebuilding the entire scoreboard each update. Source-reviewed only; verify no flicker, stale text or Tab-list regressions.
 - Hyperion's Wither Impact damage loop now targets `Monster` entities only; passive animals and neutral creatures are excluded. Source-reviewed only; test hostile mobs, farm animals, villagers and Jerry.
 - Jerry's global protection/recovery scan now runs every 20 ticks (once per second) instead of every tick. This reduces world-entity scans; verify the recovery interval is still fast enough and that Jerry remains safe from fire, void falls and knockback.
