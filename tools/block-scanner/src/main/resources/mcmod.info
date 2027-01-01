@@ -1,0 +1,1 @@
+[{"modid":"blockscanner","name":"Block Scanner","description":"Scan an area and save it as a schematic. Press K.","version":"${version}","mcversion":"${mcversion}"}]
