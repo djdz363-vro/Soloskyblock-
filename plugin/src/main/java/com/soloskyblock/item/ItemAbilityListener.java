@@ -338,21 +338,24 @@ public class ItemAbilityListener implements Listener {
     }
 
     private void usePlumbersSponge(Player player, Block origin) {
-        if (!checkAndSetCooldown(player, "plumbers_sponge", 1000L, true)) {
+        IslandData island = plugin.getIslandManager().getIslandAt(origin.getLocation());
+        if (island == null || (!island.getOwner().equals(player.getUniqueId())
+                && !player.hasPermission("soloskyblock.admin"))) {
+            player.sendMessage(ColorUtil.color("&cYou can only use this on your own island!"));
             return;
         }
-        IslandData island = plugin.getIslandManager().getIslandAt(origin.getLocation());
-        if (island != null && !island.getOwner().equals(player.getUniqueId()) && !player.hasPermission("soloskyblock.admin")) {
-            player.sendMessage(ColorUtil.color("&cYou can only use this on your own island!"));
+        if (!checkAndSetCooldown(player, "plumbers_sponge", 1000L, true)) {
             return;
         }
         int drained = 0;
         World world = origin.getWorld();
+        int islandRadius = plugin.getIslandManager().getIslandRadius();
         for (int dx = -5; dx <= 5; dx++) {
             for (int dy = -5; dy <= 5; dy++) {
                 for (int dz = -5; dz <= 5; dz++) {
                     Block b = world.getBlockAt(origin.getX() + dx, origin.getY() + dy, origin.getZ() + dz);
-                    if (b.getType() == Material.WATER || b.getType() == Material.STATIONARY_WATER) {
+                    if ((b.getType() == Material.WATER || b.getType() == Material.STATIONARY_WATER)
+                            && island.isWithinBounds(b.getLocation(), islandRadius)) {
                         b.setType(Material.AIR, false);
                         drained++;
                     }

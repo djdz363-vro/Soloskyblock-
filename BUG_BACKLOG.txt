@@ -504,9 +504,14 @@ stack; verify Rogue Sword and AOTE can coexist and expire independently.
 
 FIX 15 — Plumber's Sponge can affect water outside the island
 Priority: MEDIUM
-Status: Confirmed by source review; queued.
-Finding: Require an owned island (or admin permission) and bound every drained
-block to the island area.
+Status: Code updated on wabi-test; island-boundary tests pending.
+Change: Plumber's Sponge now requires the origin to be inside an island owned
+by the player (or admin access), and each candidate water block is checked
+against that same island's horizontal bounds before removal. Unauthorized or
+outside-island attempts are rejected before starting the cooldown.
+Retest: Try the sponge outside any island, on another player's island, and
+within two blocks of each edge of your own island. Only water inside the
+authorized island bounds should be removed.
 
 FIX 16 — Visitors can interact with protected containers
 Priority: MEDIUM
