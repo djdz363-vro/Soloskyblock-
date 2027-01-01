@@ -320,10 +320,10 @@ public class IslandManager {
             }
         }
         // Refresh visible chunks so player sees updated foliage color
-        int minChunkX = (cx - 24) >> 4;
-        int maxChunkX = (cx + 24) >> 4;
-        int minChunkZ = (cz - 24) >> 4;
-        int maxChunkZ = (cz + 32) >> 4;
+        int minChunkX = (cx - 16) >> 4;
+        int maxChunkX = (cx + 16) >> 4;
+        int minChunkZ = (cz - 16) >> 4;
+        int maxChunkZ = (cz + 48) >> 4;
         for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
             for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
                 islandWorld.refreshChunk(chunkX, chunkZ);
@@ -643,6 +643,9 @@ public class IslandManager {
                 data.setJerryOffsetX(sec.getDouble("jerry.x", -2.5));
                 data.setJerryOffsetY(sec.getDouble("jerry.y", 1.0));
                 data.setJerryOffsetZ(sec.getDouble("jerry.z", 2.5));
+                data.setPortalOffsetX(sec.getDouble("portal.x", 0.5));
+                data.setPortalOffsetY(sec.getDouble("portal.y", 2.5));
+                data.setPortalOffsetZ(sec.getDouble("portal.z", 22.5));
                 String jerryId = sec.getString("jerry.uuid", null);
                 if (jerryId != null && !jerryId.isEmpty()) {
                     UUID jUuid = UUID.fromString(jerryId);
@@ -697,6 +700,9 @@ public class IslandManager {
             cfg.set(path + ".jerry.x", data.getJerryOffsetX());
             cfg.set(path + ".jerry.y", data.getJerryOffsetY());
             cfg.set(path + ".jerry.z", data.getJerryOffsetZ());
+            cfg.set(path + ".portal.x", data.getPortalOffsetX());
+            cfg.set(path + ".portal.y", data.getPortalOffsetY());
+            cfg.set(path + ".portal.z", data.getPortalOffsetZ());
             cfg.set(path + ".jerry.uuid", data.getJerryUuid() == null ? "" : data.getJerryUuid().toString());
             cfg.set(path + ".biome", data.getBiome().name());
             cfg.set(path + ".coins", data.getCoins());

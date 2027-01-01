@@ -104,6 +104,15 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 - The existing tracked Jerry villager is teleported to the target location, retaining the NPC identity; duplicate tagged Jerries and legacy villagers still named `Move Jerry` in the same island are removed. The spawn egg is cancelled before vanilla can spawn a normal villager.
 - The egg must be used on the top face of a block with two clear blocks above it.
 
+### Scanned starter island layout
+
+- New islands created after this update use the bundled plugin resource starter-island.schematic, exported by Block Scanner 0.1.1, instead of the former hand-built terrain, tree, minion-pad and portal-island geometry. IslandSchematicLoader reads legacy Alpha NBT Blocks and Data arrays and applies block metadata without physics updates.
+- Source dimensions are 28 × 256 × 60, with 2,787 non-air blocks and one empty chest tile entity. The two landmasses and the intentional void gap between them are retained. The captured file contains four torches (one on the grassy spawn island and three around the portal island) and six log blocks; the known missing tree logs are not fabricated or patched by the importer.
+- Placement anchor: source grass-surface coordinate (14, 100, 14) maps to (island center X, configured island Y, island center Z); the captured bedrock at source (14, 98, 14) remains two blocks below that surface. The plugin still adds its functional starter chest and item kit on the grassy island, and still creates Jerry and the starter Cobblestone Minion.
+- The portal hologram offset is stored per island. New scanned islands use portal center offset (-0.5, 3.0, 36.5); existing saved islands without these YAML keys retain their former portal offset (0.5, 2.5, 22.5), avoiding a surprise hologram relocation for players whose old island is not automatically rebuilt.
+- plugin/pom.xml treats .schematic as a non-filtered binary resource so Maven resource filtering cannot alter the compressed NBT file.
+- Verification status: source and resource added to wabi-test; runtime build/import has not yet been tested. Test a new island and an island reset on PaperSpigot 1.8.8 / Minecraft 1.8.9: spawn safety, portal and hologram alignment, Jerry, starter chest contents, starter minion support, the intentional inter-island gap, torch/log details, biome updates, and relog/restart persistence. Existing island terrain is not automatically migrated; new creations and resets use the scanned layout.
+
 ### Island reset and containers
 
 - `IslandManager.resetIsland()` closes inventories opened by online players inside the old island, removes the owner's tracked minions/Jerry/portal holograms, and teleports online visitors to their own islands.

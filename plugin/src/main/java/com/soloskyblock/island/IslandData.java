@@ -37,6 +37,12 @@ public class IslandData {
     private double jerryOffsetZ = 2.5;
     private UUID jerryUuid;
 
+    // Portal hologram position relative to (centerX, baseY, centerZ).
+    // Defaults preserve the older procedural layout for already-saved islands.
+    private double portalOffsetX = 0.5;
+    private double portalOffsetY = 2.5;
+    private double portalOffsetZ = 22.5;
+
     private Biome biome = Biome.PLAINS;
     private double coins = 0.0;
     private double bankCoins = 0.0;
@@ -290,8 +296,33 @@ public class IslandData {
         return IslandGrid.isWithinBounds(loc.getBlockX(), loc.getBlockZ(), centerX, centerZ, radius);
     }
 
+    public double getPortalOffsetX() {
+        return portalOffsetX;
+    }
+
+    public void setPortalOffsetX(double portalOffsetX) {
+        this.portalOffsetX = portalOffsetX;
+    }
+
+    public double getPortalOffsetY() {
+        return portalOffsetY;
+    }
+
+    public void setPortalOffsetY(double portalOffsetY) {
+        this.portalOffsetY = portalOffsetY;
+    }
+
+    public double getPortalOffsetZ() {
+        return portalOffsetZ;
+    }
+
+    public void setPortalOffsetZ(double portalOffsetZ) {
+        this.portalOffsetZ = portalOffsetZ;
+    }
+
     public Location getPortalCenter(World world) {
-        return new Location(world, centerX + 0.5, baseY + 2.5, centerZ + 22.5);
+        return new Location(world, centerX + portalOffsetX, baseY + portalOffsetY,
+                centerZ + portalOffsetZ);
     }
 
     public String getOwnerDisplayName() {
