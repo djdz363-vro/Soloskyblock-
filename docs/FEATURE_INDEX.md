@@ -3,7 +3,7 @@
 > **Branch:** `block-scanner`  
 > **Purpose:** Fast lookup of implemented features, their source files, configuration, commands, and known limitations.  
 > **Last reviewed:** 2027-01-01  
-> **Important:** This document describes `wabi-test`, not necessarily `main`. Update it whenever a feature is added, changed, removed, or its status changes.
+> **Important:** This document describes `block-scanner`, based on `wabi-test`; the plugin features listed below are inherited from that development baseline. Update it whenever a feature is added, changed, removed, or its status changes.
 
 This is a navigation index, not a replacement for source code. If a detail here conflicts with the implementation, the source code is authoritative.
 
@@ -21,7 +21,7 @@ This is a navigation index, not a replacement for source code. If a detail here 
 
 | Feature | Main implementation locations | Entry point / how to access | Configuration |
 |---|---|---|---|
-| Block Scanner client utility | `tools/block-scanner/BlockScanner.zip` (source: `BlockScanner/src/main/java/blockscanner/`); `tools/block-scanner/README.md` | Install the Forge 1.8.9 client mod; press **K**; select two corners; scan and save `.schematic` | Build from `tools/block-scanner/BlockScanner/` using `./gradlew --no-daemon clean build`; output `build/libs/blockscanner-1.0.0.jar`; GitHub Actions artifact workflow at `.github/workflows/block-scanner.yml` |
+| Block Scanner client utility | `tools/block-scanner/src/main/java/blockscanner/`, `tools/block-scanner/src/main/resources/mcmod.info`, `tools/block-scanner/build.gradle.kts`, `tools/block-scanner/README.md` | Install Forge 1.8.9 client mod; press **K**; select two corners; scan and save `.schematic` | Run Gradle 8.8/JDK 17 from `tools/block-scanner/`; output `build/libs/blockscanner-1.0.0.jar`; GitHub Actions artifact `BlockScanner-1.0.0` via `.github/workflows/block-scanner.yml` |
 | Private Islands, creation, teleport, reset, spawn and biome | `island/IslandManager.java`, `island/IslandData.java`, `island/IslandListener.java`, `island/IslandBuilder.java`, `command/IslandCommand.java` | `/is`, `/island` | `world.*`, `gameplay.auto-create-on-join`, `gameplay.default-biome`; reset closes island viewers, clears container inventories and removes island-area dropped items |
 | Starter island and portal island generation | `island/IslandManager.java` and island generation helpers | Created with a player's island | `world.island-y`, `world.grid-spacing`, `world.island-radius` |
 | Jerry NPC, menu, move egg and protection | `island/IslandManager.java`, `island/IslandListener.java`, `gui/JerryGUI.java`, `gui/MenuListener.java`, `SoloSkyblockPlugin.java` | Right-click Jerry; Jerry options from the GUI | Jerry recovery/protection scan runs once per second (20 ticks) |
@@ -60,9 +60,9 @@ Plugin implementation paths above are relative to `plugin/src/main/java/com/solo
 
 ### Block Scanner client utility
 
-- This is a separate client-side Forge 1.8.9 mod, not part of the server plugin JAR. The source is packaged in `tools/block-scanner/BlockScanner.zip`; its project README is `tools/block-scanner/README.md`.
+- This is a separate client-side Forge 1.8.9 mod, not part of the server plugin JAR. The Java source and Gradle build are committed directly under `tools/block-scanner/`; see `tools/block-scanner/README.md` for installation and build instructions.
 - Press **K** in the Forge client. Select two corners, optionally scan Y=0..255, let the client load the target chunks, then save an MCEdit `.schematic` under `.minecraft/schematics/`.
-- Captures block IDs/metadata and tile-entity NBT. It does not force-load chunks or send scan data to the server. The scanner treats only Minecraft's `EmptyChunk` placeholder as an unavailable chunk so loaded all-air chunks can be recorded.
+- Captures block IDs/metadata and tile-entity NBT. It does not force-load chunks or send scan data to the server. The scanner treats only Minecraft's `EmptyChunk` placeholder as an unavailable chunk so loaded all-air chunks can be recorded. The empty-chunk handling fix is source-reviewed but still requires an in-game test.
 - Limits: each horizontal dimension is at most 1,024 blocks and the full scan at most 4,000,000 block positions. The legacy schematic byte arrays do not preserve modded block IDs above 255.
 - **Not implemented:** free-standing entity/NPC export, server-side NPC actions, custom menu GUI capture, and server/plugin behavior. Those require separate entity and GUI capture formats; a schematic alone is only a block-layout snapshot.
 - **Build status:** a local build could not download Gradle because the sandbox had no DNS/network access. The branch adds `.github/workflows/block-scanner.yml` to build the mod on GitHub Actions and publish the remapped JAR as an artifact. Do not mark runtime compatibility as verified until the workflow and an in-game Forge 1.8.9 test pass.
