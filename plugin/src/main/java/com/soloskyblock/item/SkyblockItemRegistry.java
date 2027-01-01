@@ -67,7 +67,9 @@ public class SkyblockItemRegistry {
                 .ability("Instant Transmission", "RIGHT CLICK", 50, 0,
                         "&7Teleport &a9 blocks &7ahead of",
                         "&7you and gain &a+50 &fSpeed",
-                        "&7for &a3 seconds&7.")
+                        "&7for &a3 seconds&7.",
+                        "&eSneak + right-click &7to Etherwarp",
+                        "&7up to &a57 blocks &7(180 Mana).")
                 .sellPrice(5000));
 
         register(new SkyblockItem("hyperion", "Hyperion", Material.IRON_SWORD, 0, Rarity.MYTHIC, "SWORD")

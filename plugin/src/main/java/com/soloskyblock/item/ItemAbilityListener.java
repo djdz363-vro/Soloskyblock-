@@ -79,13 +79,19 @@ public class ItemAbilityListener implements Listener {
         }
 
         if ("aote".equals(id)) {
-            event.setCancelled(true);
+            if (!prepareTeleportWeapon(event)) {
+                return;
+            }
             useAote(player);
         } else if ("aotv".equals(id)) {
-            event.setCancelled(true);
+            if (!prepareTeleportWeapon(event)) {
+                return;
+            }
             useAotv(player);
         } else if ("hyperion".equals(id)) {
-            event.setCancelled(true);
+            if (!prepareTeleportWeapon(event)) {
+                return;
+            }
             useHyperion(player);
         } else if ("rogue_sword".equals(id)) {
             event.setCancelled(true);
@@ -231,91 +237,138 @@ public class ItemAbilityListener implements Listener {
         }
     }
 
+
     private void useAote(Player player) {
         useInstantTransmission(player, 8, 50, "Instant Transmission");
     }
 
     private void useAotv(Player player) {
-        useInstantTransmission(player, 9, 50, "Instant Transmission");
+        if (player.isSneaking()) {
+            useEtherwarp(player);
+        } else {
+            useInstantTransmission(player, 9, 50, "Instant Transmission");
+        }
     }
 
     /**
-     * Shared AOTE/AOTV movement: raycast from the player's eyes, select the block
-     * touched by the ray (or the maximum-range column), then cast vertically down
-     * to find a safe full-block surface. Player view yaw/pitch are preserved.
+     * Shared AOTE/AOTV movement. Unlike the old vertical-ground search, the
+     * transmission ray finds the furthest player-sized clear position along
+     * the crosshair. A supporting floor is not required.
      */
     private void useInstantTransmission(Player player, int range, int manaCost, String abilityName) {
-        Location target = findSafeTeleport(player, range);
-        if (target == null) {
-            player.sendMessage(ColorUtil.color("&cNo safe landing block found in that direction."));
+        Transmission.Spot spot = aim(player, range);
+        if (spot == null) {
+            player.sendMessage(ColorUtil.color("&cThere are blocks in the way!"));
             return;
         }
-        if (plugin.getPlayerManager().getCurrentMana(player) < manaCost) {
-            player.sendMessage(ColorUtil.color("&cNot enough mana! &7(Need &b" + manaCost + " Mana&7)"));
+        if (!canTeleportTo(player, spot)) {
+            player.sendMessage(ColorUtil.color("&cThat landing spot is on a private island."));
             return;
         }
         if (!plugin.getPlayerManager().consumeMana(player, manaCost)) {
             player.sendMessage(ColorUtil.color("&cNot enough mana! &7(Need &b" + manaCost + " Mana&7)"));
             return;
         }
-        if (!player.teleport(target)) {
+        if (!teleportToSpot(player, spot)) {
             plugin.getPlayerManager().refundMana(player, manaCost);
             player.sendMessage(ColorUtil.color("&cTeleportation was cancelled. No mana was consumed."));
             return;
         }
 
-        player.setFallDistance(0.0f);
+        if (spot.blocked) {
+            player.sendMessage(ColorUtil.color("&cThere are blocks in the way!"));
+        }
         plugin.getPlayerManager().addSpeedBuff(player.getUniqueId(), "aote", 50, 3000L);
         NmsUtil.playSoundSafe(player, "ENDERMAN_TELEPORT", 0.85f, 1.0f);
-        player.getWorld().playEffect(target, Effect.ENDER_SIGNAL, 0);
+        player.getWorld().playEffect(player.getLocation(), Effect.ENDER_SIGNAL, 0);
         plugin.getPlayerManager().sendAbilityActionBar(player, abilityName, manaCost);
     }
 
+    /**
+     * Sneak-right-click AOTV Etherwarp. It targets the first safe solid block
+     * touched by the ray (up to 57 blocks) and requires two clear body blocks.
+     */
+    private void useEtherwarp(Player player) {
+        Location eye = player.getEyeLocation();
+        Vector direction = eye.getDirection();
+        Transmission.Spot spot = Transmission.etherwarp(grid(player.getWorld()),
+                eye.getX(), eye.getY(), eye.getZ(),
+                direction.getX(), direction.getY(), direction.getZ(), 57.0);
+        if (spot == null) {
+            player.sendMessage(ColorUtil.color("&cYou can't teleport there!"));
+            return;
+        }
+
+        Block landingFloor = player.getWorld().getBlockAt(
+                floor(spot.x), floor(spot.y) - 1, floor(spot.z));
+        if (!isSafeTeleportFloor(landingFloor)) {
+            player.sendMessage(ColorUtil.color("&cYou can't teleport there!"));
+            return;
+        }
+        if (!canTeleportTo(player, spot)) {
+            player.sendMessage(ColorUtil.color("&cThat landing spot is on a private island."));
+            return;
+        }
+        if (!plugin.getPlayerManager().consumeMana(player, 180)) {
+            player.sendMessage(ColorUtil.color("&cNot enough mana! &7(Need &b180 Mana&7)"));
+            return;
+        }
+        if (!teleportToSpot(player, spot)) {
+            plugin.getPlayerManager().refundMana(player, 180);
+            player.sendMessage(ColorUtil.color("&cTeleportation was cancelled. No mana was consumed."));
+            return;
+        }
+
+        NmsUtil.playSoundSafe(player, "ENDERMAN_TELEPORT", 0.85f, 1.0f);
+        player.getWorld().playEffect(player.getLocation(), Effect.ENDER_SIGNAL, 0);
+        plugin.getPlayerManager().sendAbilityActionBar(player, "Ether Transmission", 180);
+    }
+
+    /**
+     * Wither Impact remains usable even when there is no new teleport column
+     * (for example, repeatedly aiming at the block directly beneath the player).
+     * In that case the implosion is centred on the player's current position.
+     */
     private void useHyperion(Player player) {
-        // Resolve landing first. A blocked/no-ground attempt must not spend mana,
-        // set a cooldown, heal, damage nearby entities, or play ability effects.
-        Location target = findSafeTeleport(player, 10);
-        if (target == null) {
-            player.sendMessage(ColorUtil.color("&cNo safe landing block found in that direction."));
-            return;
-        }
         if (!isCooldownReady(player, "hyperion", 500L, false)) {
-            return;
-        }
-        if (plugin.getPlayerManager().getCurrentMana(player) < 150) {
-            player.sendMessage(ColorUtil.color("&cNot enough mana! &7(Need &b150 Mana&7)"));
             return;
         }
         if (!plugin.getPlayerManager().consumeMana(player, 150)) {
             player.sendMessage(ColorUtil.color("&cNot enough mana! &7(Need &b150 Mana&7)"));
             return;
         }
-        if (!player.teleport(target)) {
-            plugin.getPlayerManager().refundMana(player, 150);
-            player.sendMessage(ColorUtil.color("&cTeleportation was cancelled. No mana was consumed."));
-            return;
-        }
-        // Start the cooldown only after the teleport and mana charge have succeeded.
-        plugin.getPlayerManager().setCooldown(player.getUniqueId(), "hyperion", System.currentTimeMillis());
-        player.setFallDistance(0.0f);
+        plugin.getPlayerManager().setCooldown(
+                player.getUniqueId(), "hyperion", System.currentTimeMillis());
 
-        // Wither Impact explosion visual + damage nearby monsters
-        NmsUtil.playSoundSafe(target, "EXPLODE", 0.8f, 1.2f);
-        NmsUtil.playSoundSafe(target, "ZOMBIE_REMEDY", 0.5f, 1.8f);
-        target.getWorld().playEffect(target, Effect.EXPLOSION_LARGE, 0);
+        Location center = player.getLocation().clone();
+        Transmission.Spot spot = aim(player, 10);
+        if (spot != null) {
+            if (!canTeleportTo(player, spot)) {
+                player.sendMessage(ColorUtil.color("&cThat landing spot is on a private island."));
+            } else if (teleportToSpot(player, spot)) {
+                center = player.getLocation().clone();
+                if (spot.blocked) {
+                    player.sendMessage(ColorUtil.color("&cThere are blocks in the way!"));
+                }
+            }
+        }
+
+        NmsUtil.playSoundSafe(center, "EXPLODE", 0.8f, 1.2f);
+        NmsUtil.playSoundSafe(center, "ZOMBIE_REMEDY", 0.5f, 1.8f);
+        center.getWorld().playEffect(center, Effect.EXPLOSION_LARGE, 0);
 
         double heal = Math.min(player.getMaxHealth(), player.getHealth() + 4.0);
         player.setHealth(heal);
 
         int hits = 0;
-        for (Entity e : target.getWorld().getNearbyEntities(target, 6.0, 5.0, 6.0)) {
-            if (e instanceof Monster && !plugin.getIslandManager().isJerry(e)) {
-                LivingEntity le = (LivingEntity) e;
-                le.damage(40.0, player);
+        for (Entity entity : center.getWorld().getNearbyEntities(center, 6.0, 5.0, 6.0)) {
+            if (entity instanceof Monster && !plugin.getIslandManager().isJerry(entity)) {
+                ((LivingEntity) entity).damage(40.0, player);
                 hits++;
             }
         }
-        plugin.getPlayerManager().sendAbilityActionBar(player, "Wither Impact" + (hits > 0 ? " (" + hits + " hits)" : ""), 150);
+        plugin.getPlayerManager().sendAbilityActionBar(
+                player, "Wither Impact" + (hits > 0 ? " (" + hits + " hits)" : ""), 150);
     }
 
     private void useRogueSword(Player player) {
@@ -469,127 +522,113 @@ public class ItemAbilityListener implements Listener {
         return false;
     }
 
-    private Location findSafeTeleport(Player player, int maxBlocks) {
-        Location eye = player.getEyeLocation().clone();
+
+    private boolean prepareTeleportWeapon(PlayerInteractEvent event) {
+        Player player = event.getPlayer();
+        if (event.getAction() == Action.RIGHT_CLICK_BLOCK
+                && event.getClickedBlock() != null
+                && !player.isSneaking()
+                && isUsable(event.getClickedBlock().getType())) {
+            return false;
+        }
+        event.setCancelled(true);
+        // Bukkit 1.8 can deliver duplicate click paths for one physical input.
+        // This short guard is separate from Hyperion's actual ability cooldown.
+        return checkAndSetCooldown(player, "teleport_input", 50L, false);
+    }
+
+    private Transmission.Spot aim(Player player, int range) {
+        Location feet = player.getLocation();
+        Location eye = player.getEyeLocation();
         Vector direction = eye.getDirection();
-        if (direction.lengthSquared() < 0.0001) {
-            return null;
-        }
-        direction.normalize();
-
-        RayBlockHit hit = rayTraceFirstSolidBlock(eye, direction, maxBlocks);
-        Location rayEnd = eye.clone().add(direction.clone().multiply(hit == null ? maxBlocks : hit.distance));
-
-        // If a block is touched, use the middle of that exact block's column.
-        // Otherwise, use the centre of the maximum-range column.
-        int targetX = hit == null ? floor(rayEnd.getX()) : hit.block.getX();
-        int targetZ = hit == null ? floor(rayEnd.getZ()) : hit.block.getZ();
-        double centerX = targetX + 0.5;
-        double centerZ = targetZ + 0.5;
-
-        // The second ray is vertical (90 degrees to the ground). It starts at
-        // the eye-ray's height and searches downward for the first safe surface.
-        int scanStartY = Math.min(eye.getWorld().getMaxHeight() - 2, floor(rayEnd.getY()));
-        if (hit != null) {
-            scanStartY = Math.max(scanStartY, hit.block.getY());
-        }
-        Location landing = findSafeLanding(player, centerX, centerZ, scanStartY, eye.getYaw(), eye.getPitch());
-        if (landing == null || landing.distanceSquared(player.getLocation()) < 0.09) {
-            return null;
-        }
-        return landing;
+        return Transmission.instant(grid(player.getWorld()),
+                feet.getX(), feet.getY(), feet.getZ(),
+                eye.getY() - feet.getY(),
+                direction.getX(), direction.getY(), direction.getZ(), range);
     }
 
-    /**
-     * Amanatides-Woo voxel traversal. Returns the first solid block cell touched
-     * by the eye ray, including a block touched exactly at a voxel edge/corner.
-     */
-    private RayBlockHit rayTraceFirstSolidBlock(Location origin, Vector direction, double maxDistance) {
-        World world = origin.getWorld();
-        int blockX = floor(origin.getX());
-        int blockY = floor(origin.getY());
-        int blockZ = floor(origin.getZ());
-
-        int stepX = direction.getX() > 0.0 ? 1 : (direction.getX() < 0.0 ? -1 : 0);
-        int stepY = direction.getY() > 0.0 ? 1 : (direction.getY() < 0.0 ? -1 : 0);
-        int stepZ = direction.getZ() > 0.0 ? 1 : (direction.getZ() < 0.0 ? -1 : 0);
-
-        double tMaxX = firstBoundaryDistance(origin.getX(), direction.getX(), blockX, stepX);
-        double tMaxY = firstBoundaryDistance(origin.getY(), direction.getY(), blockY, stepY);
-        double tMaxZ = firstBoundaryDistance(origin.getZ(), direction.getZ(), blockZ, stepZ);
-        double tDeltaX = stepX == 0 ? Double.POSITIVE_INFINITY : Math.abs(1.0 / direction.getX());
-        double tDeltaY = stepY == 0 ? Double.POSITIVE_INFINITY : Math.abs(1.0 / direction.getY());
-        double tDeltaZ = stepZ == 0 ? Double.POSITIVE_INFINITY : Math.abs(1.0 / direction.getZ());
-
-        double distance = 0.0;
-        int maxSteps = (int) Math.ceil(maxDistance * 3.0) + 16;
-        for (int step = 0; step < maxSteps && distance <= maxDistance; step++) {
-            Block block = world.getBlockAt(blockX, blockY, blockZ);
-            if (block.getType().isSolid()) {
-                return new RayBlockHit(block, distance);
+    private Transmission.Grid grid(final World world) {
+        return new Transmission.Grid() {
+            @Override
+            public boolean passable(int x, int y, int z) {
+                if (y < 0 || y >= world.getMaxHeight()
+                        || !world.isChunkLoaded(x >> 4, z >> 4)) {
+                    return false;
+                }
+                Material type = world.getBlockAt(x, y, z).getType();
+                if (type == Material.WEB || type == Material.PORTAL
+                        || type == Material.FIRE || type == Material.CACTUS
+                        || type == Material.WATER || type == Material.STATIONARY_WATER
+                        || type == Material.LAVA || type == Material.STATIONARY_LAVA) {
+                    return false;
+                }
+                if (!type.isSolid()) {
+                    return true;
+                }
+                switch (type) {
+                    case SIGN_POST:
+                    case WALL_SIGN:
+                    case STANDING_BANNER:
+                    case WALL_BANNER:
+                    case STONE_PLATE:
+                    case WOOD_PLATE:
+                    case GOLD_PLATE:
+                    case IRON_PLATE:
+                        return true;
+                    default:
+                        return false;
+                }
             }
-
-            // Process one axis at a time so rays exactly on voxel edges still
-            // check each cell the line touches.
-            if (tMaxX <= tMaxY && tMaxX <= tMaxZ) {
-                distance = tMaxX;
-                blockX += stepX;
-                tMaxX += tDeltaX;
-            } else if (tMaxY <= tMaxZ) {
-                distance = tMaxY;
-                blockY += stepY;
-                tMaxY += tDeltaY;
-            } else {
-                distance = tMaxZ;
-                blockZ += stepZ;
-                tMaxZ += tDeltaZ;
-            }
-        }
-        return null;
+        };
     }
 
-    private double firstBoundaryDistance(double origin, double direction, int block, int step) {
-        if (step > 0) {
-            return (block + 1.0 - origin) / direction;
+    private boolean canTeleportTo(Player player, Transmission.Spot spot) {
+        Location destination = new Location(player.getWorld(), spot.x, spot.y, spot.z);
+        IslandData island = plugin.getIslandManager().getIslandAt(destination);
+        return island == null
+                || island.getOwner().equals(player.getUniqueId())
+                || island.isAllowVisitors()
+                || player.hasPermission("soloskyblock.admin");
+    }
+
+    private boolean teleportToSpot(Player player, Transmission.Spot spot) {
+        if (player.isInsideVehicle()) {
+            player.leaveVehicle();
         }
-        if (step < 0) {
-            return (origin - block) / -direction;
+        if (!SmoothTeleport.teleport(player, spot.x, spot.y, spot.z)) {
+            return false;
         }
-        return Double.POSITIVE_INFINITY;
+        player.setFallDistance(0.0f);
+        return true;
+    }
+
+    private boolean isUsable(Material type) {
+        switch (type) {
+            case CHEST:
+            case TRAPPED_CHEST:
+            case ENDER_CHEST:
+            case WORKBENCH:
+            case FURNACE:
+            case BURNING_FURNACE:
+            case HOPPER:
+            case DROPPER:
+            case DISPENSER:
+            case ANVIL:
+            case ENCHANTMENT_TABLE:
+            case WOODEN_DOOR:
+            case FENCE_GATE:
+            case TRAP_DOOR:
+            case LEVER:
+            case STONE_BUTTON:
+            case WOOD_BUTTON:
+                return true;
+            default:
+                return false;
+        }
     }
 
     private int floor(double value) {
         return (int) Math.floor(value);
-    }
-
-    private Location findSafeLanding(Player player, double x, double z, int startY, float yaw, float pitch) {
-        World world = player.getWorld();
-        int blockX = floor(x);
-        int blockZ = floor(z);
-        int maxY = Math.min(startY, world.getMaxHeight() - 2);
-
-        for (int y = maxY; y >= 0; y--) {
-            Block ground = world.getBlockAt(blockX, y, blockZ);
-            if (!isSafeTeleportFloor(ground)) {
-                continue;
-            }
-
-            Location candidate = new Location(world, blockX + 0.5, y + 1.01, blockZ + 0.5, yaw, pitch);
-            if (!hasClearPlayerSpace(candidate)) {
-                continue;
-            }
-
-            IslandData destinationIsland = plugin.getIslandManager().getIslandAt(candidate);
-            if (destinationIsland != null
-                    && !destinationIsland.getOwner().equals(player.getUniqueId())
-                    && !destinationIsland.isAllowVisitors()
-                    && !player.hasPermission("soloskyblock.admin")) {
-                player.sendMessage(ColorUtil.color("&cThat landing spot is on a private island."));
-                return null;
-            }
-            return candidate;
-        }
-        return null;
     }
 
     private boolean isSafeTeleportFloor(Block block) {
@@ -673,41 +712,6 @@ public class ItemAbilityListener implements Listener {
         }
     }
 
-    private boolean hasClearPlayerSpace(Location feetLocation) {
-        World world = feetLocation.getWorld();
-        if (world == null) {
-            return false;
-        }
-        double[] horizontal = {-0.29, 0.29};
-        double[] heights = {0.0, 0.90, 1.70};
-        for (double xOffset : horizontal) {
-            for (double zOffset : horizontal) {
-                for (double height : heights) {
-                    int x = floor(feetLocation.getX() + xOffset);
-                    int y = floor(feetLocation.getY() + height);
-                    int z = floor(feetLocation.getZ() + zOffset);
-                    Block space = world.getBlockAt(x, y, z);
-                    Material type = space.getType();
-                    if (type.isSolid() || space.isLiquid()
-                            || type == Material.FIRE || type == Material.CACTUS
-                            || type == Material.WEB || type == Material.PORTAL) {
-                        return false;
-                    }
-                }
-            }
-        }
-        return true;
-    }
-
-    private static final class RayBlockHit {
-        private final Block block;
-        private final double distance;
-
-        private RayBlockHit(Block block, double distance) {
-            this.block = block;
-            this.distance = distance;
-        }
-    }
 
     private boolean checkAndSetCooldown(Player player, String key, long cooldownMs, boolean notify) {
         if (!isCooldownReady(player, key, cooldownMs, notify)) {

@@ -24,25 +24,32 @@ A. BUFFY TEST FINDINGS
 
 BUFFY-BUG-001 — Failed AOTE / Hyperion teleport still consumes mana and applies effects
 Priority: HIGH
-Status: Code updated on wabi-test; PaperSpigot 1.8.8 runtime verification pending.
-Affected abilities: Aspect of the End (AOTE), Hyperion.
-Reported behavior:
-  On the older tested build, a failed/blocked target could consume mana and
-  apply ability cooldown/effects without moving the player.
+Status: Teleport resolver replaced on wabi-test; PaperSpigot 1.8.8 runtime verification pending.
+Affected abilities: AOTE, AOTV and Hyperion.
+Original behavior:
+  On the older tested build, failed/blocked targets could consume mana and
+  apply ability effects without moving the player.
 Changes on wabi-test:
-  ItemAbilityListener now resolves a block-ray target and a safe vertical
-  landing surface before charging ability resources. It only applies the
-  teleport effects after Player.teleport succeeds; a cancelled teleport
-  refunds mana. A same-position/no-op target is rejected, and Hyperion's cooldown is written only after the successful move.
-  The new ray/landing method is also used by AOTV.
+  Replaced the vertical-only ground search with the pure Transmission ray
+  resolver. AOTE/AOTV now select a player-sized clear position along the
+  crosshair, including in open air, and do not spend mana if no valid movement
+  position exists or a teleport event cancels the move. SmoothTeleport uses
+  1.8 relative rotation flags and checks PlayerTeleportEvent cancellation.
+  Hyperion's Wither Impact can execute at the player's current position when
+  no new teleport position is available; its 150-mana cost and 500 ms cooldown
+  apply to the cast, not only to successful movement.
+  A 50 ms interaction debounce suppresses duplicate click events separately
+  from Hyperion's gameplay cooldown.
 Retest:
-  For AOTE, Hyperion and AOTV, test blocked columns with no safe landing and
-  valid block-top/floor landings. Verify position, preserved yaw/pitch, mana,
-  cooldown, action bar, particles/sound, Hyperion healing and area damage.
-Retest:
-  Test both abilities in blocked and open directions. Verify position, mana,
-  cooldown, action bar, particles, sound, healing, and area damage.
-
+  On PaperSpigot 1.8.8, test AOTE/AOTV horizontally and vertically while
+  airborne, on the ground, and while falling. Test walls, ceilings, diagonal
+  corners, narrow gaps, liquids, web, portal, fire, cactus, world-height
+  boundaries, unloaded-chunk edges, and private-island visitor permissions.
+  Verify camera yaw/pitch, position, fall distance, mana, Speed buff and
+  cancellation/refund behavior. For Hyperion, repeat right-clicks while
+  targeting the block directly below the player; confirm the implosion,
+  healing, damage, mana and 500 ms cooldown work even when the no-op target
+  prevents movement. Confirm rapid duplicate input is not processed twice.
 BUFFY-BUG-002 — Shop drops the full purchase stack instead of only overflow
 Priority: HIGH
 Status: Not present in current wabi-test source; runtime retest pending.
@@ -165,18 +172,45 @@ Next step:
 C. PRE-EXISTING ISSUE REQUIRING A BETTER REPRODUCTION
 ----------------------------------------------------
 
-OPEN-ISSUE-001 — Hyperion teleport targeting / through-block behavior
-Priority: MEDIUM
-Status: Code updated on wabi-test using the shared raycast/vertical-landing
-resolver; runtime verification pending.
-Note:
-  Keep this separate from BUFFY-BUG-001. BUFFY-BUG-001 concerns costs and
-  effects on failed movement. This issue concerns the destination selected by
-  Hyperion.
+OPEN-ISSUE-001 — Teleport target selection / through-block behavior
+Priority: HIGH
+Status: Shared ray resolver replaced on wabi-test; runtime verification pending.
+Finding:
+  The old vertical landing resolver could not teleport into open air and made
+  destination selection depend on finding a safe block beneath the eye-ray
+  column. The user also reported that repeatedly targeting the block directly
+  beneath the player with Hyperion produced errors after the initial cast.
+Change:
+  The old resolver has been replaced by Transmission.instant(), which
+  evaluates player clearance along the full 3D ray and permits airborne
+  destinations while stopping at the first collision. Hyperion now keeps the
+  Wither Impact cast valid at the current position when the ray produces no
+  new destination. AOTV sneak-right-click Etherwarp is also included from the
+  supplied TeleportWeapons reference.
 Retest:
-  Test walls, ledges, floor gaps, low/high aim, diagonal corners and target
-  blocks at multiple heights. Record expected and actual block columns and
-  confirm yaw/pitch are unchanged.
+  Test walls, ledges, floor gaps, low/high aim, diagonal corners, open air,
+  repeated same-block Hyperion casts, Etherwarp at 57 blocks and beyond,
+  low ceilings, unsafe surfaces, and view-angle preservation. Record expected
+  and actual destinations. Do not close until the PaperSpigot 1.8.8 runtime
+  tests pass.
+
+PLAYTEST-BUG-006 — AOTE cannot teleport in open air / Hyperion no-op target errors
+Priority: HIGH
+Status: Code updated on wabi-test; runtime verification pending.
+Reported behavior:
+  AOTE was unable to teleport while airborne. Hyperion worked on the first
+  click when repeatedly targeting the block directly beneath the player, but
+  later attempts returned an error.
+Change:
+  Ported the supplied TeleportWeapons movement resolver and smooth 1.8
+  rotation handling into SoloSkyblock. AOTE/AOTV can target clear positions
+  without floor support. Hyperion now performs Wither Impact at the current
+  position when the aim ray cannot produce a different destination.
+Retest:
+  Reproduce both reports on the freshly built wabi-test JAR. Verify airborne
+  AOTE movement, then activate Hyperion repeatedly on the same block beneath
+  the player, waiting at least 500 ms between casts. Check mana, cooldown,
+  healing, damage and server console for errors.
 
 D. TEST NOTES THAT ARE NOT OPEN BUGS
 ------------------------------------

@@ -29,7 +29,7 @@ This is a navigation index, not a replacement for source code. If a detail here 
 | Admin testing tools, item browser, coins and stat equipment | `gui/AdminGUI.java`, `player/PlayerStats.java`, `player/PlayerManager.java`, `command/AdminCommand.java`, `item/Rarity.java`, `item/SkyblockItemRegistry.java` | `/sbadmin`: categorized browser includes vanilla materials and registered custom SkyBlock items; stat-item editor, coin presets/custom amount, flight, health/mana refill | `soloskyblock.admin` permission |
 | Custom items and item metadata | `item/ItemRegistry.java`, `util/ItemTagUtil.java`, `item/RecipeManager.java`, item ability/listener classes | Craft, obtain from menus, or `/sbitem <id> [amount] [player]` | Custom items are guarded from unintended vanilla placement, bucket use, furnace use and recipes; minion placement/custom recipes remain allowed (runtime verification pending) |
 | Timber Axe / Jungle Axe / Treecapitator progression | `item/ItemAbilityListener.java`, `progression/ProgressionManager.java` | Break a connected log tree with a Jungle Axe or Treecapitator | Extra natural logs grant Foraging progression; player-placed logs are excluded; search stays within island bounds (runtime verification pending) |
-| AOTE, AOTV and Hyperion teleport | `item/ItemAbilityListener.java`, `item/SkyblockItemRegistry.java`, `player/PlayerManager.java` | Right-click `aote`, `aotv` or `hyperion` | AOTE 8 blocks / AOTV 9 blocks / Hyperion 10 blocks; raycast from eye height then vertical safe-landing search; preserve view angle; ability costs/effects occur only after a successful teleport |
+| AOTE, AOTV and Hyperion teleport | `item/ItemAbilityListener.java`, `item/Transmission.java`, `item/SmoothTeleport.java`, `item/SkyblockItemRegistry.java`, `player/PlayerManager.java`, `item/TransmissionTest.java` | Right-click `aote`, `aotv` or `hyperion`; sneak + right-click AOTV for Etherwarp | Player-sized ray traversal: AOTE 8 blocks, AOTV 9 blocks, Hyperion 10 blocks; supports airborne movement, stops at collisions and preserves camera rotation; AOTV Etherwarp targets a safe block up to 57 blocks with 2-block headroom; Hyperion still implodes at the player's position if no new teleport position is available. Unit tests added; PaperSpigot 1.8.8 runtime verification pending |
 | Crafting recipes and categorized Recipe Book | `item/RecipeManager.java`, `gui/RecipeViewerGUI.java`, `gui/MenuListener.java`, `item/SkyblockItemRegistry.java` | Browse categories; items without recipes appear as locked display entries | Recipe definitions in code |
 | Merchant shop and selling | `gui/ShopGUI.java`, `gui/MenuListener.java` | `/shop` or menu shortcut | Current cobblestone and oak-log buy prices exceed their Sell All value; verify all offers after price changes |
 | Reforge | `gui/ReforgeGUI.java`, `gui/MenuListener.java` | `/reforge` or menu shortcut | Reforge definitions in code |
@@ -153,16 +153,12 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 - Dropped generic vanilla items default to COMMON; registered SkyBlock items retain their configured rarity.
 
 ### AOTE / AOTV / Hyperion teleport
-
-- All three abilities use a voxel raycast from the player's eye position along the look vector.
-- The first solid block cell touched by the ray determines the landing column. If no block is touched before the ability's range limit, the endpoint column is used.
-- A vertical downward search selects the first safe full-block landing surface. The player must have two-block clearance; liquids, hazards, slabs, stairs, fences, panes, doors, gates, signs, plates, and unauthorized private-island destinations are rejected. A same-position landing is considered a failed attempt.
-- The player's yaw and pitch are preserved at the landing point.
-- AOTE range is 8 blocks, AOTV range is 9 blocks, and Hyperion range is 10 blocks.
-- AOTE and AOTV cost 50 mana and grant +50 Speed for 3 seconds. Hyperion costs 150 mana and retains its heal and area damage.
-- Mana is refunded when a teleport event cancels the move. Hyperion's 500 ms cooldown is set only after a successful teleport. Failed target resolution does not charge mana, start cooldown, heal, damage, or display ability effects.
-- Runtime verification remains pending on PaperSpigot 1.8.8. In particular, test walls, floor gaps, high/low aim, block corners, stairs/slabs, private-island boundaries, and teleport-event cancellation.
-
+- `Transmission.instant()` follows the crosshair through passable blocks and returns the furthest player-sized position within the item's range. It checks the full 1.8-block player height and does not require a supporting floor, so AOTE and normal AOTV Instant Transmission work while airborne.
+- AOTE remains 8 blocks / 50 mana; AOTV remains 9 blocks / 50 mana. Both retain the +50 Speed buff for 3 seconds. AOTV now supports sneak + right-click Etherwarp: the first safe solid block hit within 57 blocks is selected, with two clear body blocks required (180 mana).
+- The grid treats unloaded chunks and world-height limits as non-passable, and rejects liquids, fire, cactus, webs and portals as traversal space. Destination checks continue to enforce private-island visitor permissions. Etherwarp additionally rejects unsafe partial-block/hazard landing surfaces.
+- `SmoothTeleport` uses 1.8 relative rotation flags to preserve the camera. A `PlayerTeleportEvent` is fired before the NMS move; cancelled or modified destinations are rejected. If the 1.8 NMS method is unavailable, normal Bukkit teleportation is used.
+- Hyperion remains 10 blocks / 150 mana with its 500 ms cooldown, healing and hostile-mob damage. Its Wither Impact now still executes at the player's current position when no new teleport destination exists; this prevents repeated same-block/no-op targeting from aborting the entire ability. The short 50 ms interaction debounce only suppresses duplicate click events.
+- Unit coverage: airborne open-space movement, collision stop-short behavior, no-op rejection, body collision, Etherwarp headroom and range. **Verification status:** Java 8 source compatibility and pure geometry smoke tests checked; full Maven build and PaperSpigot 1.8.8 in-game regression tests remain pending.
 ### Skyblock Menu star
 
 - Slot 9 is hotbar index 8.
