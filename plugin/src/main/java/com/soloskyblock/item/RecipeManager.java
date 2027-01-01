@@ -251,6 +251,20 @@ public class RecipeManager implements Listener {
             event.setCursor(cursor);
         }
 
+        // The custom crafting event is cancelled to consume stacked ingredients safely.
+        // Record the completed recipe manually; the monitor listener ignores cancelled events.
+        if (event.getWhoClicked() instanceof Player && plugin.getProgressionManager() != null) {
+            Player crafter = (Player) event.getWhoClicked();
+            String recipeKey = ItemTagUtil.getSkyblockId(matched.result);
+            if (recipeKey == null) {
+                String minionTypeForRecipe = ItemTagUtil.getTag(matched.result, "minion_type");
+                if (minionTypeForRecipe != null) {
+                    recipeKey = "minion_" + minionTypeForRecipe.toLowerCase(java.util.Locale.US);
+                }
+            }
+            plugin.getProgressionManager().recordCraft(crafter, matched.result.clone(), recipeKey);
+        }
+
         // Record minion craft bonus slot if applicable
         if (event.getWhoClicked() instanceof Player) {
             String minionType = ItemTagUtil.getTag(matched.result, "minion_type");

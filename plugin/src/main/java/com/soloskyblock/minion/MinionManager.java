@@ -597,14 +597,23 @@ public class MinionManager {
                 continue;
             }
             Map<Integer, ItemStack> overflow = player.getInventory().addItem(stack.clone());
+            int collectedNow;
             if (overflow.isEmpty()) {
+                collectedNow = stack.getAmount();
                 itemsCollected += stack.getAmount();
                 it.remove();
             } else {
                 ItemStack left = overflow.values().iterator().next();
-                itemsCollected += (stack.getAmount() - left.getAmount());
+                collectedNow = stack.getAmount() - left.getAmount();
+                itemsCollected += collectedNow;
                 stack.setAmount(left.getAmount());
+                if (plugin.getProgressionManager() != null && collectedNow > 0) {
+                    plugin.getProgressionManager().recordMinionCollect(player, stack, collectedNow);
+                }
                 break;
+            }
+            if (plugin.getProgressionManager() != null && collectedNow > 0) {
+                plugin.getProgressionManager().recordMinionCollect(player, stack, collectedNow);
             }
         }
 

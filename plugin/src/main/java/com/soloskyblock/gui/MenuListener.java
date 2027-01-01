@@ -16,6 +16,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 
@@ -63,12 +64,46 @@ public class MenuListener implements Listener {
             } else if (slot == ReforgeGUI.SLOT_CLOSE) {
                 player.closeInventory();
             }
+        } else if (holder instanceof ProgressionHolder) {
+            ProgressionHolder progressionHolder = (ProgressionHolder) holder;
+            boolean storagePage = progressionHolder.getScreen() == ProgressionHolder.Screen.STORAGE_PAGE;
+            // Storage page slots 0-44 are real inventory slots. Its navigation row is protected.
+            if (!storagePage || (slot >= 45 && slot < 54)) {
+                event.setCancelled(true);
+            }
+            ProgressionMenuGUI.handleClick(plugin, player, progressionHolder, slot);
+        }
+    }
+
+    @EventHandler
+    public void onProgressionInventoryClose(InventoryCloseEvent event) {
+        InventoryHolder holder = event.getInventory().getHolder();
+        if (holder instanceof ProgressionHolder
+                && ((ProgressionHolder) holder).getScreen() == ProgressionHolder.Screen.STORAGE_PAGE
+                && event.getPlayer() instanceof Player) {
+            StorageGUI.saveOpenPage(plugin, (Player) event.getPlayer(),
+                    (ProgressionHolder) holder, event.getInventory());
         }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onGuiDrag(InventoryDragEvent event) {
         InventoryHolder holder = event.getInventory().getHolder();
+        if (holder instanceof ProgressionHolder) {
+            ProgressionHolder progressionHolder = (ProgressionHolder) holder;
+            if (progressionHolder.getScreen() != ProgressionHolder.Screen.STORAGE_PAGE) {
+                event.setCancelled(true);
+            } else {
+                int topSize = event.getView().getTopInventory().getSize();
+                for (Integer rawSlot : event.getRawSlots()) {
+                    if (rawSlot != null && rawSlot >= 0 && rawSlot < topSize && rawSlot >= 45) {
+                        event.setCancelled(true);
+                        return;
+                    }
+                }
+            }
+            return;
+        }
         if (holder instanceof SkyblockMenuGUI.MenuHolder
                 || holder instanceof JerryGUI.JerryHolder
                 || holder instanceof ShopGUI.ShopHolder
@@ -87,29 +122,58 @@ public class MenuListener implements Listener {
         }
         switch (holder.getType()) {
             case MAIN:
-                if (slot == 20) {
+                if (slot == 10) {
                     SkyblockMenuGUI.openMinionList(plugin, player, island);
-                } else if (slot == 21) {
-                    RecipeViewerGUI.openCategories(plugin, player);
-                } else if (slot == 22) {
-                    SkyblockMenuGUI.openBank(plugin, player, island);
-                } else if (slot == 23) {
+                } else if (slot == 11) {
                     ShopGUI.open(plugin, player);
-                } else if (slot == 24) {
+                } else if (slot == 12) {
                     ReforgeGUI.open(plugin, player);
+                } else if (slot == 15) {
+                    JerryGUI.open(plugin, player, island);
+                } else if (slot == 16) {
+                    player.closeInventory();
+                    plugin.getIslandManager().teleportHome(player);
+                } else if (slot == 13) {
+                    player.sendMessage(ColorUtil.color("&eYour SkyBlock Profile &7- use your profile item to review the stats shown in this menu."));
+                } else if (slot == 19) {
+                    SkillsGUI.open(plugin, player);
+                } else if (slot == 20) {
+                    CollectionGUI.open(plugin, player);
+                } else if (slot == 21) {
+                    RecipeBookGUI.open(plugin, player);
+                } else if (slot == 22) {
+                    ProgressionMenuGUI.openLeveling(plugin, player);
+                } else if (slot == 23) {
+                    ProgressionMenuGUI.openQuests(plugin, player);
+                } else if (slot == 24) {
+                    ProgressionMenuGUI.openCalendar(plugin, player);
+                } else if (slot == 25) {
+                    StorageGUI.openMenu(plugin, player);
+                } else if (slot == 26) {
+                    SkyblockMenuGUI.openResetConfirm(player, island);
+                } else if (slot == 29) {
+                    ProgressionMenuGUI.openBags(plugin, player);
                 } else if (slot == 30) {
-                    SkyblockMenuGUI.openSettings(plugin, player, island);
+                    ProgressionMenuGUI.openPets(plugin, player);
                 } else if (slot == 31) {
                     player.openWorkbench(null, true);
                 } else if (slot == 32) {
-                    JerryGUI.open(plugin, player, island);
-                } else if (slot == 39) {
-                    player.closeInventory();
-                    plugin.getIslandManager().teleportHome(player);
-                } else if (slot == 41) {
-                    SkyblockMenuGUI.openResetConfirm(player, island);
+                    player.sendMessage(ColorUtil.color("&cWardrobe storage is not available in this phase."));
+                } else if (slot == 33) {
+                    plugin.applyPendingBankInterest(player, island);
+                    SkyblockMenuGUI.openBank(plugin, player, island);
+                } else if (slot == 38) {
+                    player.sendMessage(ColorUtil.color("&cJerry's Workshop event is not active on this server."));
+                } else if (slot == 45) {
+                    SkyblockMenuGUI.openSettings(plugin, player, island);
+                } else if (slot == 47) {
+                    ProgressionMenuGUI.openFastTravel(plugin, player);
+                } else if (slot == 48) {
+                    ProgressionMenuGUI.openProfiles(plugin, player);
                 } else if (slot == 49) {
                     player.closeInventory();
+                } else if (slot == 50) {
+                    ProgressionMenuGUI.openSettings(plugin, player);
                 }
                 break;
 

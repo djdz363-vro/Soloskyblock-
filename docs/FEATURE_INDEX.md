@@ -2,7 +2,7 @@
 
 > **Branch:** `wabi-test`  
 > **Purpose:** Fast lookup of implemented features, their source files, configuration, commands, and known limitations.  
-> **Last reviewed:** 2026-12-30  
+> **Last reviewed:** 2027-01-01  
 > **Important:** This document describes `wabi-test`, not necessarily `main`. Update it whenever a feature is added, changed, removed, or its status changes.
 
 This is a navigation index, not a replacement for source code. If a detail here conflicts with the implementation, the source code is authoritative.
@@ -39,6 +39,13 @@ This is a navigation index, not a replacement for source code. If a detail here 
 | Action bar, sidebar scoreboard and Tab player stats | `player/PlayerManager.java`, `player/PlayerStats.java`, `player/PlayerListener.java` | Automatic; Tab lists online players with health, defense, mana and strength | `gameplay.enable-action-bar`, `gameplay.enable-scoreboard` (sidebar only) |
 | Floating damage indicators and default rarity | `player/PlayerListener.java`, `item/Rarity.java` | Floating damage text appears above mobs hit by players; generic vanilla drops default to COMMON | No separate setting |
 | Island persistence and scheduled saving | `island/IslandManager.java`, `minion/MinionManager.java`, `SoloSkyblockPlugin.java` | Automatic | `gameplay.auto-save-minutes` |
+| Skills and skill XP | `progression/SkillType.java`, `progression/SkillMath.java`, `progression/ProgressionManager.java`, `progression/ProgressionListener.java`, `gui/SkillsGUI.java` | Main menu slot 19; `/skills [skill]` | `progression.skill-xp-base`, `progression.skill-max-level`, per-action XP values |
+| Collections and tiers | `progression/CollectionCatalog.java`, `progression/CollectionMath.java`, `progression/ProgressionManager.java`, `gui/CollectionGUI.java` | Main menu slot 20; `/collection` | `progression.skyblock-xp-per-collection-tier` |
+| SkyBlock XP, levels and quests | `progression/LevelingMath.java`, `progression/QuestCatalog.java`, `progression/SkyblockPlayerData.java`, `progression/ProgressionManager.java`, `gui/ProgressionMenuGUI.java` | Main menu slots 22-23; `/quests` | `progression.skyblock-xp-per-skill-level`, `progression.coins-per-skill-level` |
+| Recipe unlock tracking | `progression/RecipeCatalog.java`, `progression/ProgressionManager.java`, `gui/RecipeBookGUI.java`, existing `item/RecipeManager.java` and `gui/RecipeViewerGUI.java` | Main menu slot 21; `/recipes` | Recipe definitions in code; reference counts are not implemented recipes |
+| Calendar and recurring event schedule | `progression/CalendarMath.java`, `gui/ProgressionMenuGUI.java`, `player/PlayerManager.java` | Main menu slot 24 | Deterministic 20-minute SkyBlock day and recurring informational schedule |
+| Global Ender Chest storage | `progression/StorageManager.java`, `gui/StorageGUI.java`, `gui/ProgressionHolder.java` | Main menu slot 25; `/storage` | Three pages currently unlocked; data in `plugins/SoloSkyblock/data/storage.yml` |
+| Fakepixel-style main menu integration | `gui/SkyblockMenuGUI.java`, `gui/MenuListener.java`, `gui/ProgressionHolder.java` | Nether Star, `/sb`, `/menu` | Wabi's Bank, Minions, Merchant, Reforge, Jerry, island teleport/reset and Island Settings remain available in their remapped slots |
 
 Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless otherwise stated.
 
@@ -58,6 +65,13 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 | `/sbcoins <give|take|set> <amount> [player]` | Admin Purse management | `soloskyblock.admin` |
 | `/sbitem <id> [amount] [player]` | Give custom item | `soloskyblock.admin` |
 | `/minion <type> [tier] [player]` | Give minion item | `soloskyblock.admin` |
+
+| `/skills [skill]` | View skill XP, level progress and skill details | `soloskyblock.player` |
+| `/collection` | View collections and collection tiers | `soloskyblock.player` |
+| `/recipes` | Open the progression Recipe Book overview and Wabi's live recipe viewer | `soloskyblock.player` |
+| `/warp [destination]` | Open Fast Travel; Private Island warp is supported, other destinations remain unavailable | `soloskyblock.player` |
+| `/storage` | Open global Ender Chest storage | `soloskyblock.player` |
+| `/bags`, `/pets`, `/profiles`, `/viewsettings`, `/quests` | Open corresponding Phase 1 menus; entries marked unavailable remain placeholders | `soloskyblock.player` |
 
 ## Important current behavior
 
@@ -86,6 +100,28 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 - The Move Jerry spawn egg is intercepted in `PlayerInteractEvent` before vanilla spawn egg activation.
 - The existing tracked Jerry villager is teleported to the target location, retaining the NPC identity; duplicate tagged Jerries and legacy villagers still named `Move Jerry` in the same island are removed. The spawn egg is cancelled before vanilla can spawn a normal villager.
 - The egg must be used on the top face of a block with two clear blocks above it.
+
+### Skills, collections and progression
+
+- Per-player progression is stored in `plugins/SoloSkyblock/data/progression.yml`.
+- Active skill XP sources: mature crop harvests (Farming), stone/ore blocks (Mining), logs (Foraging), hostile monster kills (Combat), successful fishing catches (Fishing), and crafting (Carpentry).
+- Enchanting, Alchemy, Runecrafting, Social, Dungeoneering and Taming are listed in the skill menu but have no gameplay XP source in this phase. Do not describe them as active.
+- Skill XP uses the configurable quadratic threshold `base * (level + 1)^2`; default base is 50 and max level is 50.
+- Skill level-ups award configurable SkyBlock XP and Purse coins. Collection tier-ups award SkyBlock XP. SkyBlock Leveling uses a separate overall XP total.
+- Collection tracking currently covers the 77 catalog entries; the seven Boss entries are non-trackable placeholders.
+- Four quests have event-backed objectives: Skyblock Basics, First Harvest, Mining Starter and Minion Helper. Quest rewards are marked complete before payout so the same objective cannot grant a reward twice.
+- Custom stacked crafting is cancelled by `RecipeManager` and recorded there manually. Vanilla crafting is recorded by `ProgressionListener`; the two paths must not both award the same craft.
+- Minion collection progress is based on the number of items actually inserted into the player's inventory, not the amount originally stored in the minion.
+- A short XP action-bar message temporarily replaces Health/Defense/Mana for about 1.4 seconds; the normal HUD returns automatically. Global and personal action-bar settings still apply.
+- Calendar and event countdowns are deterministic/informational. This phase does not run event gameplay or spawn special event mobs.
+
+### Storage and Phase 1 placeholders
+
+- Global Ender Chest pages 1-3 have persistent storage in `plugins/SoloSkyblock/data/storage.yml`; pages 4-6 remain locked. Storage slots are 0-44; the bottom navigation row is protected.
+- Bags, pet ownership/equipment/leveling, additional profile creation, Wardrobe storage and non-island Fast Travel destinations are not implemented. Their menu entries explain the current limitation and must not be treated as functional systems.
+- Personal Settings can toggle the existing Action Bar and Scoreboard. Pet-related settings have no visible gameplay effect until pet gameplay exists.
+- Profile and menu tooltips display only stats actually computed by the current `PlayerStats`; additional Fakepixel stats are not fabricated.
+- The Recipe Book reference target of 642 belongs to Fakepixel. SoloSkyblock unlock progress counts only the project's tracked recipes. The progression category overview routes into the existing Wabi recipe viewer; the category taxonomies are not identical.
 
 ### Tab list and damage feedback
 
@@ -120,6 +156,11 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 ## Known limitations and test status
 
 - No automated workflow or CI status was reported for the latest branch commits at the time this index was created.
+- Phase 1 progression integration on `wabi-test` is newly added and still requires a clean Maven build plus in-game verification on PaperSpigot 1.8.8.
+- Verify XP rates and crop maturity, collection counts, minion partial-collection amounts, custom/vanilla recipe unlocks, quest rewards, and save/reload before balancing.
+- Verify the XP action-bar override with rapid repeated XP gains, disabled HUD settings, player reconnect and server restart.
+- The current Calendar event schedule is informational only; event gameplay and rewards are not implemented.
+- Bags, Pets, multi-profile support, Wardrobe storage, Jerry's Workshop transfer and non-island warps remain unavailable.
 - A successful Maven build and in-game test of the newest changes have not yet been confirmed.
 - Test death/respawn behavior on the exact server fork in use. Keep Inventory and instant respawn must be tested together with island spawn restoration and the Nether Star.
 - The Bank is a simplified Starter-tier implementation, not a complete reproduction of every Hypixel Bank feature.

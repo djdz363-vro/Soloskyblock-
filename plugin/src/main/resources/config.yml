@@ -59,6 +59,21 @@ gameplay:
   # Auto-save interval in minutes
   auto-save-minutes: 5
 
+# Fakepixel-style Phase 1 progression defaults.
+progression:
+  # XP needed for skill level L -> L+1 = base * (L + 1)^2.
+  skill-xp-base: 50
+  skill-max-level: 50
+  skyblock-xp-per-skill-level: 5
+  skyblock-xp-per-collection-tier: 4
+  coins-per-skill-level: 25.0
+  farming-xp-per-crop: 1
+  mining-xp-per-block: 1
+  foraging-xp-per-log: 2
+  combat-xp-per-kill: 4
+  fishing-xp-per-catch: 5
+  carpentry-xp-per-craft: 5
+
 messages:
   prefix: "&e&lSKYBLOCK &8» &r"
   welcome: "&aWelcome to your Private Island! Use &e/is &aor right-click your &aSkyblock Menu&a."

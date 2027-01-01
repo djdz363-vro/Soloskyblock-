@@ -17,6 +17,7 @@ import org.bukkit.scoreboard.Scoreboard;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -33,6 +34,8 @@ public class PlayerManager {
     private final Map<UUID, Map<String, Long>> cooldowns = new HashMap<UUID, Map<String, Long>>();
     private final Map<UUID, String> abilityOverride = new HashMap<UUID, String>();
     private final Map<UUID, Long> abilityOverrideUntil = new HashMap<UUID, Long>();
+    private final Map<UUID, Map<String, Long>> xpNoticeAmounts = new HashMap<UUID, Map<String, Long>>();
+    private final Map<UUID, Long> xpNoticeUntil = new HashMap<UUID, Long>();
 
     private BukkitTask hudTask;
     private long tickCounter = 0L;
@@ -66,6 +69,7 @@ public class PlayerManager {
 
         for (Player player : Bukkit.getOnlinePlayers()) {
             UUID uuid = player.getUniqueId();
+            com.soloskyblock.progression.SkyblockPlayerData pdata = plugin.getProgressionManager().getData(player);
             int bonusSpeed = getActiveSpeedBonus(uuid, now);
             PlayerStats stats = PlayerStats.compute(player, plugin.getItemRegistry(), bonusSpeed);
 
@@ -81,24 +85,30 @@ public class PlayerManager {
             mana = Math.min(maxMana, mana + Math.max(1.0, maxMana * 0.01));
             manaMap.put(uuid, mana);
 
-            if (doActionBar) {
-                int displayHp = (int) Math.round((player.getHealth() / Math.max(1.0, player.getMaxHealth())) * stats.health);
-                int displayMaxHp = stats.health;
-                String middle;
-                Long until = abilityOverrideUntil.get(uuid);
-                if (until != null && now < until && abilityOverride.containsKey(uuid)) {
-                    middle = abilityOverride.get(uuid);
+            if (doActionBar && pdata.isActionBarEnabled()) {
+                String xpNotice = getXpNotice(uuid, now);
+                if (xpNotice != null) {
+                    // Temporarily replace Health/Defense/Mana with the recent XP gain.
+                    NmsUtil.sendActionBar(player, ColorUtil.color(xpNotice));
                 } else {
-                    middle = "&a" + stats.defense + "\u2748 Defense";
+                    int displayHp = (int) Math.round((player.getHealth() / Math.max(1.0, player.getMaxHealth())) * stats.health);
+                    int displayMaxHp = stats.health;
+                    String middle;
+                    Long until = abilityOverrideUntil.get(uuid);
+                    if (until != null && now < until && abilityOverride.containsKey(uuid)) {
+                        middle = abilityOverride.get(uuid);
+                    } else {
+                        middle = "&a" + stats.defense + "\u2748 Defense";
+                    }
+                    String bar = ColorUtil.color("&c" + displayHp + "/" + displayMaxHp + "\u2764     "
+                            + middle + "     &b" + ((int) Math.floor(mana)) + "/" + maxMana + "\u270E Mana");
+                    NmsUtil.sendActionBar(player, bar);
                 }
-                String bar = ColorUtil.color("&c" + displayHp + "/" + displayMaxHp + "\u2764     "
-                        + middle + "     &b" + ((int) Math.floor(mana)) + "/" + maxMana + "\u270E Mana");
-                NmsUtil.sendActionBar(player, bar);
             }
 
             // Refresh Tab stats and the sidebar every second.
             if (tickCounter % 2 == 0) {
-                if (doScoreboard) updateScoreboard(player);
+                if (doScoreboard && pdata.isScoreboardEnabled()) updateScoreboard(player);
                 else updateTabListFor(player);
             }
         }
@@ -125,8 +135,13 @@ public class PlayerManager {
             board.resetScores(entry);
         }
 
-        String dateStr = getSkyblockDate(player);
-        String timeStr = getSkyblockTime(player);
+        long now = System.currentTimeMillis();
+        com.soloskyblock.progression.CalendarMath.SkyblockDate sbDate =
+                com.soloskyblock.progression.CalendarMath.dateAt(now);
+        String dateStr = sbDate.formatDate();
+        String timeStr = sbDate.formatTime();
+        com.soloskyblock.progression.SkyblockPlayerData pdata = plugin.getProgressionManager().getData(player);
+        String objectiveText = plugin.getProgressionManager().getCurrentObjectiveText(pdata);
         int placed = plugin.getMinionManager().getMinionsByOwner(player.getUniqueId()).size();
         int maxSlots = plugin.getMinionManager().getMaxMinionSlots(player.getUniqueId());
 
@@ -140,8 +155,7 @@ public class PlayerManager {
         lines.add("  ");
         lines.add("&fMinions: &e" + placed + "&7/&e" + maxSlots);
         lines.add("&fObjective");
-        lines.add("&eBuild & grow your");
-        lines.add("&ePrivate Island!");
+        lines.add("&e" + objectiveText);
         lines.add("   ");
         lines.add("&eSoloSkyblock");
 
@@ -282,6 +296,57 @@ public class PlayerManager {
         return false;
     }
 
+    /**
+     * Shows a short XP notification in the action bar. Multiple gains during the
+     * same 1.4-second window are combined; the normal HP/Defense/Mana HUD then resumes.
+     */
+    public void showXpGain(Player player, String source, long amount) {
+        if (player == null || !player.isOnline() || amount <= 0L) {
+            return;
+        }
+        UUID uuid = player.getUniqueId();
+        long now = System.currentTimeMillis();
+        Long until = xpNoticeUntil.get(uuid);
+        Map<String, Long> amounts = xpNoticeAmounts.get(uuid);
+        if (amounts == null || until == null || now >= until) {
+            amounts = new LinkedHashMap<String, Long>();
+            xpNoticeAmounts.put(uuid, amounts);
+        }
+        String key = source == null || source.trim().isEmpty() ? "SkyBlock" : source;
+        Long previous = amounts.get(key);
+        amounts.put(key, (previous == null ? 0L : previous) + amount);
+        xpNoticeUntil.put(uuid, now + 1400L);
+    }
+
+    private String getXpNotice(UUID uuid, long now) {
+        Long until = xpNoticeUntil.get(uuid);
+        Map<String, Long> amounts = xpNoticeAmounts.get(uuid);
+        if (until == null || amounts == null || now >= until || amounts.isEmpty()) {
+            xpNoticeUntil.remove(uuid);
+            xpNoticeAmounts.remove(uuid);
+            return null;
+        }
+        if (amounts.size() == 1) {
+            Map.Entry<String, Long> entry = amounts.entrySet().iterator().next();
+            return "&a+" + ColorUtil.formatInt(entry.getValue()) + " " + entry.getKey() + " XP";
+        }
+        if (amounts.size() == 2) {
+            StringBuilder text = new StringBuilder();
+            int index = 0;
+            for (Map.Entry<String, Long> entry : amounts.entrySet()) {
+                if (index > 0) text.append(" &b");
+                else text.append("&a");
+                text.append("+").append(ColorUtil.formatInt(entry.getValue()))
+                        .append(" ").append(entry.getKey()).append(" XP");
+                index++;
+            }
+            return text.toString();
+        }
+        long total = 0L;
+        for (Long value : amounts.values()) total += value;
+        return "&a+" + ColorUtil.formatInt(total) + " XP Gained";
+    }
+
     public boolean consumeMana(Player player, int amount) {
         UUID uuid = player.getUniqueId();
         PlayerStats stats = getStats(player);
@@ -365,6 +430,8 @@ public class PlayerManager {
         cooldowns.remove(uuid);
         abilityOverride.remove(uuid);
         abilityOverrideUntil.remove(uuid);
+        xpNoticeAmounts.remove(uuid);
+        xpNoticeUntil.remove(uuid);
     }
 
     private String getSkyblockDate(Player player) {

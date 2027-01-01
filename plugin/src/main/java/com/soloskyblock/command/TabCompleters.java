@@ -57,6 +57,8 @@ public class TabCompleters implements TabCompleter {
             if (args.length == 2) {
                 return filter(Arrays.asList("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"), args[1]);
             }
+        } else if (name.equals("warp") && args.length == 1) {
+            return filter(Arrays.asList("is", "hub", "dungeon_hub", "barn", "park", "gold", "dwarven", "hollows", "spider", "deep", "end", "garden", "nether"), args[0]);
         } else if (name.equals("bank") && args.length == 1) {
             return filter(BANK_SUBS, args[0]);
         } else if (name.equals("sbcoins") && args.length == 1) {

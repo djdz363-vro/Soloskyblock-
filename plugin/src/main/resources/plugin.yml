@@ -25,6 +25,46 @@ commands:
   reforge:
     description: Open the Blacksmith Reforge menu.
     usage: /<command>
+  skills:
+    description: View skill levels and progression.
+    aliases: [skill]
+    usage: /<command> [skill]
+  collection:
+    description: View item collections and collection tiers.
+    aliases: [collections]
+    usage: /<command>
+  recipes:
+    description: View the categorized Recipe Book.
+    aliases: [recipebook]
+    usage: /<command>
+  warp:
+    description: Open Fast Travel or select a destination.
+    aliases: [warps]
+    usage: /<command> [destination]
+  storage:
+    description: Open your global Ender Chest storage.
+    aliases: [enderchest, ec]
+    usage: /<command>
+  bags:
+    description: View bag availability and unlock requirements.
+    aliases: [bag]
+    usage: /<command>
+  pets:
+    description: View pet menu and current phase limitations.
+    aliases: [pet]
+    usage: /<command>
+  profiles:
+    description: View profile management and availability.
+    aliases: [profile]
+    usage: /<command>
+  viewsettings:
+    description: Open SkyBlock and personal settings.
+    aliases: [settings, sbsettings]
+    usage: /<command>
+  quests:
+    description: View active quests and progress.
+    aliases: [quest, questlog]
+    usage: /<command>
   sbitem:
     description: Give a custom Skyblock item (admin).
     aliases: [giveitem]
