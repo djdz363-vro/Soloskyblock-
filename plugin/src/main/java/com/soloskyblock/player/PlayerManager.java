@@ -149,7 +149,6 @@ public class PlayerManager {
                 com.soloskyblock.progression.CalendarMath.dateAt(now);
         String dateStr = sbDate.formatDate();
         String timeStr = sbDate.formatTime();
-        com.soloskyblock.progression.SkyblockPlayerData pdata = plugin.getProgressionManager().getData(player);
         String objectiveText = plugin.getProgressionManager().getCurrentObjectiveText(pdata);
         int placed = plugin.getMinionManager().getMinionsByOwner(player.getUniqueId()).size();
         int maxSlots = plugin.getMinionManager().getMaxMinionSlots(player.getUniqueId());

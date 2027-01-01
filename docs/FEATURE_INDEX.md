@@ -250,3 +250,5 @@ Whenever a feature is changed:
 - A local `mvn clean package` on commit `fc158260e416c7893029689ce6370d62186c82a2` exposed an extra closing brace in `island/IslandManager.java` immediately after `isSpawnHazard()`. It prematurely closed the class and caused cascading compiler errors.
 - The extra brace was removed in a follow-up source commit. No island logic was changed by that syntax correction.
 - **Build status:** rerun `mvn clean package` from `plugin/` on the corrected branch head. A successful build has not yet been confirmed; do not install a JAR until Maven reports `BUILD SUCCESS`.
+
+- The next clean build then exposed a duplicate local `pdata` declaration in `PlayerManager.updateScoreboard(Player)`. The redundant declaration was removed; the method reuses the already loaded player data. Rebuild is pending.

@@ -729,3 +729,17 @@ Verification:
   Source-level correction committed. Maven build and runtime tests are still
   pending; do not install or test a JAR until "mvn clean package" reports
   BUILD SUCCESS.
+
+BUILD-ISSUE-002 — Duplicate pdata local in scoreboard updater
+Priority: BLOCKER
+Status: Source corrected on wabi-test; clean Maven build must be rerun.
+Finding:
+  The next local Maven build exposed a duplicate declaration of the local
+  variable `pdata` inside PlayerManager.updateScoreboard(Player). The method
+  already obtains the player's SkyblockPlayerData near its start; a second
+  declaration later in the same method prevented Java compilation.
+Change:
+  Removed the redundant second declaration and reused the existing pdata
+  variable. Scoreboard behavior is otherwise unchanged.
+Source:
+  plugin/src/main/java/com/soloskyblock/player/PlayerManager.java
