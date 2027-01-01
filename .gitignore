@@ -24,3 +24,12 @@
 /plugin/target/
 *.class
 *.log
+
+# Temporary GitHub Codespaces Paper 1.8.8 test instance
+/server/server.properties
+/server/ops.json
+/server/whitelist.json
+/server/usercache.json
+/server/banned-ips.json
+/server/banned-players.json
+/server/plugins/

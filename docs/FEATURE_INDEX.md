@@ -257,3 +257,14 @@ Whenever a feature is changed:
 - The next build exposed `STONE_BRICK_STAIRS`, which is not a Material constant in the targeted Spigot 1.8.8 API. That case was removed because the same legacy block is already covered by `SMOOTH_STAIRS`. Rebuild is pending.
 
 - A subsequent build compiled all main sources but failed while compiling the tests: `LevelingMathTest` expected fifteen PlayerStats fields that are not implemented by the current `PlayerStats` class/`StatType` enum, and several expected defaults were incorrect. The stale test was narrowed to the currently implemented stats and their declared defaults; no gameplay stats were added. Rerun `mvn clean package` to verify tests and packaging.
+
+
+## Temporary Paper 1.8.8 test server (GitHub Codespaces)
+
+- This is an optional, disposable test environment, not a production host and not part of the plugin JAR. It runs PaperSpigot 1.8.8 build 445 with the plugin built from the checked-out branch.
+- Files: `.devcontainer/devcontainer.json`, `scripts/setup-codespace-server.sh`, `scripts/start-codespace-server.sh`, `scripts/stop-codespace-server.sh`, and `server/README.md`.
+- Create a Codespace from the `wabi-test` branch. The post-create setup installs Java 8/Maven support and the Playit agent, runs `mvn clean package`, verifies the official Paper 1.8.8 build SHA-256, accepts the Minecraft EULA for this private test instance, and copies the resulting plugin JAR into the ignored `server/plugins/` directory.
+- The post-start command launches the server and Playit agent in separate tmux sessions. Server port: TCP 25565. The server uses online authentication and a whitelist; the operator must whitelist the intended Minecraft Java username before joining.
+- The Playit tunnel is created and claimed by the account owner through the Playit dashboard. Only the Minecraft Java preset/free endpoint is required; do not choose custom TCP or any paid add-on.
+- Server binaries, world data, plugin data, logs, whitelist and server configuration are ignored by Git and stay inside the Codespace. Do not commit them.
+- Build target: Java 8 bytecode; runtime: Java 8; test server: PaperSpigot 1.8.8 build 445. The Codespace must be stopped after the test session. See `server/README.md` for the startup, connection, whitelist, update and shutdown steps.
