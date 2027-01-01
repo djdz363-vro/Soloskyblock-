@@ -435,6 +435,9 @@ any result that cannot fit to the minion's storage list instead of discarding
 it. MinionGUI displays retained over-capacity stacks in otherwise locked
 display slots, reports the stored slot count, and Collect All/pickup continue
 to process the full storage list.
+Additional correction: addResource() now attempts compaction immediately when a
+new production item cannot be inserted, then retries that item before treating
+it as hopper overflow or stopping the batch. The final compaction pass remains.
 Retest: Fill minion storage, allow Compactor and Super Compactor conversion,
 then use Collect All and Pickup Minion. Verify all raw inputs are accounted
 for, all compacted outputs are visible/retrievable, storage reload preserves

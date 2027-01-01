@@ -597,7 +597,14 @@ public class MinionManager {
         MinionType type = data.getType();
         for (int i = 0; i < amount; i++) {
             ItemStack single = new ItemStack(type.getDropMaterial(), 1, (short) type.getDropData());
-            if (insertIntoStorage(data, single)) {
+            boolean inserted = insertIntoStorage(data, single);
+            if (!inserted) {
+                // A batch can fill storage before all offline production is
+                // processed. Compact now and retry before treating it as overflow.
+                applyCompactors(data);
+                inserted = insertIntoStorage(data, single);
+            }
+            if (inserted) {
                 added++;
                 data.incrementTotalResources(1);
             } else {

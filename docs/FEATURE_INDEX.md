@@ -115,6 +115,8 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 
 - A compiler scan identified an undefined `chunk` variable in MinionManager's intentional despawn load path; the source now calls `loc.getChunk().load()`. This is a source correction only. A full Maven build and runtime chunk lifecycle tests remain pending.
 
+- During multi-item offline production, `MinionManager.addResource()` now attempts the installed compactor immediately when storage insertion fails, retries the pending item, and retains the final end-of-batch compaction pass. This is source-updated only; verify long offline batches, compactor output merging, storage-full cases and Budget Hopper behavior on PaperSpigot 1.8.8.
+
 ### Skills, collections and progression
 
 - Per-player progression is stored in `plugins/SoloSkyblock/data/progression.yml`.
