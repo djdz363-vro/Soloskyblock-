@@ -142,22 +142,32 @@ public class IslandManager {
 
         Material feet = location.getBlock().getType();
         Material head = location.getBlock().getRelative(0, 1, 0).getType();
-        if (feet != Material.AIR || head != Material.AIR) {
+        if (isSpawnHazard(feet) || isSpawnHazard(head) || head.isSolid()) {
             return false;
+        }
+
+        // A solid block at the feet coordinate (for example, a slab surface)
+        // can itself provide support. Non-solid decorations such as flowers,
+        // torches and carpets do not invalidate the spawn; check below them.
+        if (feet.isSolid()) {
+            return true;
         }
 
         for (int depth = 1; depth <= 2; depth++) {
             Material support = location.getWorld().getBlockAt(
                     location.getBlockX(), location.getBlockY() - depth, location.getBlockZ()).getType();
-            if (support.isSolid()
-                    && support != Material.CACTUS
-                    && support != Material.FIRE
-                    && support != Material.LAVA
-                    && support != Material.STATIONARY_LAVA) {
+            if (support.isSolid() && !isSpawnHazard(support)) {
                 return true;
             }
         }
         return false;
+    }
+
+    private boolean isSpawnHazard(Material material) {
+        return material == Material.FIRE
+                || material == Material.LAVA
+                || material == Material.STATIONARY_LAVA;
+    }
     }
 
     public IslandData getOrCreateIsland(Player player) {

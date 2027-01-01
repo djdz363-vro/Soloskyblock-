@@ -494,9 +494,11 @@ registered custom recipe still crafts normally.
 FIX 13 — Invalid island spawn can cause repeated void penalties
 Priority: HIGH
 Status: Code updated on wabi-test; setspawn and void-rescue tests pending.
-Change: IslandManager.isSafeSpawnLocation() requires two clear blocks at the
-saved feet/head position and a safe solid support block within two blocks
-below, inside the island bounds. /is setspawn rejects invalid locations.
+Change: IslandManager.isSafeSpawnLocation() rejects solid blocks at head
+height and lava/fire at feet or head. A solid block at the feet coordinate can
+provide support; non-solid decorations such as flowers, torches and carpets
+are allowed when a safe solid support exists within two blocks below. The
+check remains inside the island bounds, and /is setspawn rejects unsafe spots.
 Void rescue resets an unsafe saved spawn to the known starter bedrock offsets
 (0.5, 1.0, 0.5), resets yaw/pitch and saves the corrected location before
 teleporting and applying the normal single void penalty.
