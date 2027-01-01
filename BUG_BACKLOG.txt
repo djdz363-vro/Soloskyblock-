@@ -580,7 +580,8 @@ Completed: PlayerListener tracks temporary floating damage ArmorStands and
 SoloSkyblockPlugin removes any remaining indicators during onDisable().
 Completed: Removed the unused private PlayerManager getSkyblockDate() and
 getSkyblockTime() methods; the sidebar uses CalendarMath directly.
-Remaining: Simplify the constant mob nameplate level expression.
+Completed: Simplified the constant mob nameplate level expression to `int level = 1`; no level-scaling behavior existed in either branch of the previous expression.
+No other low-priority polish items remain in this review.
 Retest: Observe the sidebar while purse, bank, minion count, date/time and
 objective text change. Confirm no flicker, stale lines or interference with
 the Tab list and personal/global scoreboard toggles.

@@ -183,6 +183,7 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 - When adding a new GUI, add its holder to the drag-protection logic and review click/shift-click/number-key paths too.
 
 - Removed unused private `PlayerManager.getSkyblockDate()` and `getSkyblockTime()` methods; the active sidebar already uses `CalendarMath`. This is dead-code cleanup only and should not change displayed date/time.
+- Mob nameplate level is explicitly set to `1`; the previous Monster/non-Monster ternary returned `1` in both branches. No gameplay behavior changed.
 ## Known limitations and test status
 
 - Floating damage ArmorStands are now tracked by PlayerListener, removed from the tracking set after their normal one-second lifetime, and force-removed on plugin shutdown. Source-reviewed only; stop/restart immediately after a mob hit and confirm no invisible stand remains.

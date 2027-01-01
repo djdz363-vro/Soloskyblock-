@@ -373,7 +373,7 @@ public class IslandListener implements Listener {
         String typeName = formatEntityName(mob.getType().name());
         int maxHp = (int) Math.ceil(mob.getMaxHealth());
         int curHp = Math.max(0, (int) Math.ceil(mob.getHealth()));
-        int level = (mob instanceof Monster) ? 1 : 1;
+        int level = 1;
         String color = curHp > maxHp / 2 ? "&a" : (curHp > maxHp / 4 ? "&e" : "&c");
         mob.setCustomName(ColorUtil.color("&8[&7Lv" + level + "&8] &c" + typeName + " " + color + curHp + "&f/&a" + maxHp + "&c\u2764"));
         mob.setCustomNameVisible(true);
