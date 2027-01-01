@@ -41,3 +41,8 @@ gradle --no-daemon clean build
 Output: `build/libs/blockscanner-1.0.0.jar`.
 
 The repository GitHub Actions workflow builds this project and uploads the JAR as the `BlockScanner-1.0.0` artifact. A successful CI build is not a substitute for an in-game Forge 1.8.9 test.
+
+
+## Build verification
+
+The `Build Block Scanner` GitHub Actions workflow is configured to run on changes to this tool on the `block-scanner` branch. It uploads the remapped Forge JAR as `BlockScanner-1.0.0` when the Gradle build completes successfully. A completed upload and a successful in-game Forge 1.8.9 test are separate verification steps.
