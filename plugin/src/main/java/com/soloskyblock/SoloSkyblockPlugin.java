@@ -1,5 +1,8 @@
 package com.soloskyblock;
 
+import org.bukkit.inventory.Inventory;
+import com.soloskyblock.gui.StorageGUI;
+import com.soloskyblock.gui.ProgressionHolder;
 import com.soloskyblock.command.AdminCommand;
 import com.soloskyblock.command.BankCommand;
 import com.soloskyblock.command.IslandCommand;
@@ -184,6 +187,18 @@ public class SoloSkyblockPlugin extends JavaPlugin {
                 progressionManager.save();
             }
             if (storageManager != null) {
+                // A page is normally persisted by InventoryCloseEvent. Server
+                // shutdown may happen while a page remains open, so flush it now.
+                for (Player online : Bukkit.getOnlinePlayers()) {
+                    Inventory top = online.getOpenInventory().getTopInventory();
+                    if (top.getHolder() instanceof ProgressionHolder) {
+                        ProgressionHolder holder = (ProgressionHolder) top.getHolder();
+                        if (holder.getScreen() == ProgressionHolder.Screen.STORAGE_PAGE) {
+                            StorageGUI.saveOpenPage(this, online, holder, top);
+                            online.closeInventory();
+                        }
+                    }
+                }
                 storageManager.save();
             }
         } else {

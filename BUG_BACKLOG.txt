@@ -371,9 +371,14 @@ Also verify normal saves rotate the prior file into .bak and survive restart.
 
 FIX 4 — Open Ender Chest page not saved on shutdown
 Priority: CRITICAL
-Status: Confirmed from close-only page saving; queued.
-Finding: Save every online player's open storage page before storageManager.save()
-during plugin shutdown. Verify no duplicate or missing items.
+Status: Code updated on wabi-test; shutdown regression test pending.
+Change: SoloSkyblockPlugin.onDisable() now scans online players before the
+final StorageManager.save(). Any open ProgressionHolder STORAGE_PAGE is flushed
+through StorageGUI.saveOpenPage() and then closed. This runs only after all
+persistent data stores loaded successfully.
+Retest: Put identifiable items into and remove items from a storage page, leave
+the page open, stop the server, restart and verify every item is present exactly
+once. Repeat with more than one player/page if possible.
 
 FIX 5 — Oak minion can overwrite or harvest player builds
 Priority: CRITICAL
