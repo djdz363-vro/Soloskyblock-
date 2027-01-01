@@ -45,27 +45,20 @@ Retest:
 
 BUFFY-BUG-002 — Shop drops the full purchase stack instead of only overflow
 Priority: HIGH
-Status: Confirmed in game on main commit 3885f5f; not yet rechecked on wabi-test.
+Status: Not present in current wabi-test source; runtime retest pending.
 Affected command: /shop
-Likely location:
-  plugin/src/main/java/com/soloskyblock/gui/ShopGUI.java
-Reported reproduction:
-  Fill all 36 inventory slots: 35 stacks of 64 dirt and one stack of 63
-  cobblestone. Buy the 64-cobblestone offer for 32 coins.
-Actual behavior:
-  One cobblestone fills the partial stack and the code drops the entire
-  64-item purchase stack, resulting in more than 64 items for one purchase.
-Cause reported by Buffy:
-  buy() calls player.getInventory().addItem(toGive), but when the returned
-  overflow map is non-empty it drops toGive rather than the leftover stack(s).
-Expected:
-  The player receives exactly the purchased quantity across inventory and
-  ground drops, and pays once.
-Suggested fix:
-  Drop only the ItemStack values returned in the overflow map.
+Current implementation:
+  `ShopGUI.buy()` calls `Inventory.addItem(toGive)` and drops only the
+  leftover ItemStacks returned in the overflow map. It does not drop the
+  original purchase stack after partially inserting it.
+Disposition:
+  No source change made. The current wabi-test implementation already matches
+  the expected quantity behavior; this finding appears to describe the older
+  main build.
 Retest:
-  Test a completely full inventory, a partial matching stack, and a purchase
-  that fits completely. Check total item count and purse balance.
+  Test the reported full-inventory setup, a partial matching stack, and a
+  purchase that fits completely. Confirm the total received count and purse
+  balance before marking this item closed.
 
 BUFFY-BUG-003 — Admin give commands may duplicate items on inventory overflow
 Priority: MEDIUM
