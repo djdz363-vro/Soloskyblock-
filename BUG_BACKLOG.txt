@@ -549,10 +549,14 @@ reach logs outside the island boundary.
 
 FIX 19 — Generic drop rarity lore prevents matching stacks
 Priority: MEDIUM
-Status: Confirmed by source review; queued.
-Finding: Review and remove the global ItemSpawnEvent lore mutation so otherwise
-identical vanilla items remain stack-compatible. Preserve explicit rarity on
-registered SkyBlock items.
+Status: Code updated on wabi-test; item-stack merge tests pending.
+Change: Removed PlayerListener's global ItemSpawnEvent handler that rewrote
+every generic vanilla drop with COMMON lore/tag data. Vanilla drops now retain
+their original stack metadata. Explicit rarity definitions on registered
+SkyBlock items and admin-generated display items remain unchanged.
+Retest: Drop/pick up or merge identical vanilla items from mining, shop and
+crafting. Confirm they stack normally. Also verify registered custom item
+rarity/lore and AdminGUI item-browser rarity remain intact.
 
 FIX 20 — Jerry protection task runs every tick
 Priority: MEDIUM

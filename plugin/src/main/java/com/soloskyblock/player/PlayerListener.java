@@ -1,12 +1,10 @@
 package com.soloskyblock.player;
 
 
-import com.soloskyblock.item.Rarity;
 import org.bukkit.Location;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
-import org.bukkit.event.entity.ItemSpawnEvent;
 import com.soloskyblock.SoloSkyblockPlugin;
 import com.soloskyblock.island.IslandData;
 import com.soloskyblock.island.IslandListener;
@@ -229,12 +227,6 @@ public class PlayerListener implements Listener {
 
     private boolean isMenuStar(ItemStack item) {
         return "skyblock_menu".equals(ItemTagUtil.getSkyblockId(item));
-    }
-
-    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
-    public void onVanillaItemSpawn(ItemSpawnEvent event) {
-        event.getEntity().setItemStack(
-                Rarity.applyDefaultCommon(event.getEntity().getItemStack()));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
