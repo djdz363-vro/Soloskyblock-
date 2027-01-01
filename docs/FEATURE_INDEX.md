@@ -252,3 +252,5 @@ Whenever a feature is changed:
 - **Build status:** rerun `mvn clean package` from `plugin/` on the corrected branch head. A successful build has not yet been confirmed; do not install a JAR until Maven reports `BUILD SUCCESS`.
 
 - The next clean build then exposed a duplicate local `pdata` declaration in `PlayerManager.updateScoreboard(Player)`. The redundant declaration was removed; the method reuses the already loaded player data. Rebuild is pending.
+
+- The next build exposed `STONE_BRICK_STAIRS`, which is not a Material constant in the targeted Spigot 1.8.8 API. That case was removed because the same legacy block is already covered by `SMOOTH_STAIRS`. Rebuild is pending.

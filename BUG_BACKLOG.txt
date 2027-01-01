@@ -743,3 +743,18 @@ Change:
   variable. Scoreboard behavior is otherwise unchanged.
 Source:
   plugin/src/main/java/com/soloskyblock/player/PlayerManager.java
+
+BUILD-ISSUE-003 — Unsupported Material enum constant in teleport floor switch
+Priority: BLOCKER
+Status: Source corrected on wabi-test; clean Maven build must be rerun.
+Finding:
+  The next local Maven compilation exposed STONE_BRICK_STAIRS in the
+  isSafeTeleportFloor(Material) switch. That is not a Material enum constant
+  in the project's Spigot 1.8.8 API. The same legacy block is represented by
+  the existing SMOOTH_STAIRS constant in this API.
+Change:
+  Removed the unsupported STONE_BRICK_STAIRS case. SMOOTH_STAIRS remains in
+  the switch, preserving the intended rejection of stone-brick stairs as an
+  unsafe teleport support surface.
+Source:
+  plugin/src/main/java/com/soloskyblock/item/ItemAbilityListener.java

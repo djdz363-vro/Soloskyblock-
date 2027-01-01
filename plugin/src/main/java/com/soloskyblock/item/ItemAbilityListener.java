@@ -611,7 +611,6 @@ public class ItemAbilityListener implements Listener {
             case COBBLESTONE_STAIRS:
             case WOOD_STAIRS:
             case BRICK_STAIRS:
-            case STONE_BRICK_STAIRS:
             case NETHER_BRICK_STAIRS:
             case SANDSTONE_STAIRS:
             case SPRUCE_WOOD_STAIRS:
