@@ -826,7 +826,9 @@ public class MinionManager {
         if (itemId == null || itemId.isEmpty()) {
             return;
         }
-        ItemStack item = plugin.getItemRegistry().createItem(itemId, 1);
+        ItemStack item = "coal".equals(itemId)
+                ? new ItemStack(Material.COAL, 1)
+                : plugin.getItemRegistry().createItem(itemId, 1);
         if (item == null) {
             return;
         }

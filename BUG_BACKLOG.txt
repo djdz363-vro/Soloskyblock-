@@ -394,9 +394,13 @@ complete tree columns can still be planted and harvested.
 
 FIX 6 — Normal coal is not returned when picking up a minion
 Priority: CRITICAL
-Status: Confirmed by source review; queued.
-Finding: Plain coal is not registered as a custom item. Return Material.COAL
-directly for the "coal" accessory ID.
+Status: Code updated on wabi-test; pickup regression test pending.
+Change: MinionManager.giveBackIfPresent() now creates a vanilla COAL ItemStack
+for the stored "coal" fuel ID; registered custom accessories continue through
+the custom item registry.
+Retest: Install one or more normal coal as minion fuel, pick up the minion and
+verify the exact coal count is returned once. Also retest enchanted coal,
+enchanted lava bucket, hopper and compactor return paths.
 
 FIX 7 — Minion chunk checks can force-load chunks
 Priority: HIGH
