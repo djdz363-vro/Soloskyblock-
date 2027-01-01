@@ -53,9 +53,16 @@
             <resource>
                 <directory>src/main/resources</directory>
                 <filtering>true</filtering>
-                <nonFilteredFileExtensions>
-                    <nonFilteredFileExtension>schematic</nonFilteredFileExtension>
-                </nonFilteredFileExtensions>
+                <excludes>
+                    <exclude>**/*.schematic</exclude>
+                </excludes>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>false</filtering>
+                <includes>
+                    <include>**/*.schematic</include>
+                </includes>
             </resource>
         </resources>
         <plugins>
