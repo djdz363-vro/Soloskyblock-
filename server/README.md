@@ -7,13 +7,20 @@ This directory is the runtime location for a disposable PaperSpigot 1.8.8 test s
 1. Open the repository's `wabi-test` branch and choose **Code → Codespaces → Create codespace on wabi-test**, or use the direct link:
    `https://github.com/codespaces/new?repo=1516879570&ref=wabi-test`
 2. Choose the 2-core machine (the default 2-core option is sufficient for this test). The repository's Dev Container configuration runs `scripts/setup-codespace-server.sh` on first creation.
-3. Wait for Maven's `BUILD SUCCESS` and the Paper checksum verification. The server starts automatically after Codespaces completes its setup.
+3. Wait for Maven's `BUILD SUCCESS` and the Paper checksum verification. Setup prepares the server but deliberately leaves the Minecraft EULA set to `false`; it does not accept the agreement for you.
 
 The Codespace must be created from the personal repository owner account to use that account's included free Codespaces quota. On GitHub Free personal accounts, the included allowance is 120 core-hours and 15 GB-month storage; a 2-core Codespace consumes 2 core-hours per active hour. A Codespace stops after its configured idle timeout and has a maximum 12-hour lifetime. Stop it when testing is finished.
 
 ## Claim the public Minecraft tunnel
 
-The server uses TCP 25565 and the Playit agent. GitHub's HTTP-style forwarded URL is not the address to enter into Minecraft.
+The server uses TCP 25565 and the Playit agent. First, read the [Minecraft EULA](https://aka.ms/MinecraftEULA). Only if you agree to it, enable the server and then claim the tunnel:
+
+```bash
+sed -i 's/^eula=false$/eula=true/' server/eula.txt
+bash scripts/start-codespace-server.sh
+```
+
+GitHub's HTTP-style forwarded URL is not the address to enter into Minecraft.
 
 1. In the Codespace terminal, run:
    `tmux attach -t playit-agent`

@@ -10,6 +10,15 @@ if [[ ! -s "$SERVER_DIR/$PAPER_NAME" || ! -s "$SERVER_DIR/plugins/SoloSkyblock-1
   exit 1
 fi
 
+if ! grep -qx 'eula=true' "$SERVER_DIR/eula.txt"; then
+  echo "Minecraft server is not starting because the EULA has not been accepted."
+  echo "Read https://aka.ms/MinecraftEULA."
+  echo "Only if you agree, run:"
+  echo "  sed -i 's/^eula=false$/eula=true/' server/eula.txt"
+  echo "  bash scripts/start-codespace-server.sh"
+  exit 0
+fi
+
 if ! tmux has-session -t solo-mc 2>/dev/null; then
   echo "Starting PaperSpigot 1.8.8..."
   tmux new-session -d -s solo-mc -c "$SERVER_DIR" \

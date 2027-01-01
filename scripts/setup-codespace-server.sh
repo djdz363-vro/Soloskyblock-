@@ -44,8 +44,9 @@ fi
 echo "$PAPER_SHA256  $SERVER_DIR/$PAPER_NAME" | sha256sum --check -
 
 cat > "$SERVER_DIR/eula.txt" <<'EULA'
-# Accepted for this temporary, private SoloSkyblock test instance.
-eula=true
+# Read https://aka.ms/MinecraftEULA before accepting.
+# Change eula=false to eula=true only if you agree to the Minecraft EULA.
+eula=false
 EULA
 
 cat > "$SERVER_DIR/server.properties" <<'PROPERTIES'
@@ -82,4 +83,6 @@ echo "Setup completed."
 echo "Paper: PaperSpigot 1.8.8 build 445 (SHA-256 verified)"
 echo "Plugin: $PLUGIN_JAR"
 echo "Server directory: $SERVER_DIR"
-echo "The server and Playit agent will start when the Codespace starts."
+echo "Minecraft EULA has NOT been accepted by this setup."
+echo "Read https://aka.ms/MinecraftEULA and set eula=true yourself only if you agree."
+echo "Then run: bash scripts/start-codespace-server.sh"
