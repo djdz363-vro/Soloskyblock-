@@ -1,5 +1,6 @@
 package com.soloskyblock.island;
 
+import org.bukkit.Material;
 import com.soloskyblock.util.SafeYaml;
 
 import java.util.ArrayList;
@@ -125,6 +126,37 @@ public class IslandManager {
             }
         }
         return null;
+    }
+
+    /**
+     * Verifies that an island spawn has clear player space and a solid support
+     * block no more than two blocks below the player's feet.
+     */
+    public boolean isSafeSpawnLocation(Location location) {
+        if (location == null || location.getWorld() == null
+                || islandWorld == null || !islandWorld.equals(location.getWorld())
+                || getIslandAt(location) == null) {
+            return false;
+        }
+
+        Material feet = location.getBlock().getType();
+        Material head = location.getBlock().getRelative(0, 1, 0).getType();
+        if (feet != Material.AIR || head != Material.AIR) {
+            return false;
+        }
+
+        for (int depth = 1; depth <= 2; depth++) {
+            Material support = location.getWorld().getBlockAt(
+                    location.getBlockX(), location.getBlockY() - depth, location.getBlockZ()).getType();
+            if (support.isSolid()
+                    && support != Material.CACTUS
+                    && support != Material.FIRE
+                    && support != Material.LAVA
+                    && support != Material.STATIONARY_LAVA) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public IslandData getOrCreateIsland(Player player) {

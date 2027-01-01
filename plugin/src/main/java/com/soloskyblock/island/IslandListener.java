@@ -353,7 +353,19 @@ public class IslandListener implements Listener {
 
     public void rescueFromVoid(Player player) {
         IslandData island = plugin.getIslandManager().getOrCreateIsland(player);
-        Location spawn = island.getSpawnLocation(plugin.getIslandManager().getIslandWorld());
+        World islandWorld = plugin.getIslandManager().getIslandWorld();
+        Location spawn = island.getSpawnLocation(islandWorld);
+        if (!plugin.getIslandManager().isSafeSpawnLocation(spawn)) {
+            // A saved spawn may become unsafe after its support block is broken.
+            // Restore the known starter bedrock spawn before applying any penalty.
+            island.setSpawnOffsetX(0.5);
+            island.setSpawnOffsetY(1.0);
+            island.setSpawnOffsetZ(0.5);
+            island.setSpawnYaw(0.0f);
+            island.setSpawnPitch(0.0f);
+            spawn = island.getSpawnLocation(islandWorld);
+            plugin.getIslandManager().save();
+        }
         player.setFallDistance(0.0f);
         player.teleport(spawn);
         NmsUtil.playSoundSafe(player, "ENDERMAN_TELEPORT", 0.8f, 0.7f);

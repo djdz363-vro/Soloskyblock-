@@ -52,6 +52,11 @@ public class IslandCommand implements CommandExecutor {
                 player.sendMessage(ColorUtil.color("&cYou must stand on your own Private Island to set spawn!"));
                 return true;
             }
+            if (!plugin.getIslandManager().isSafeSpawnLocation(loc)) {
+                player.sendMessage(ColorUtil.color(
+                        "&cYour spawn needs clear space and a solid floor within 2 blocks below."));
+                return true;
+            }
             island.setSpawnOffsetX(loc.getX() - island.getCenterX());
             island.setSpawnOffsetY(loc.getY() - island.getBaseY());
             island.setSpawnOffsetZ(loc.getZ() - island.getCenterZ());
