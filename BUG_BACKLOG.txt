@@ -536,9 +536,16 @@ are applied exactly once.
 
 FIX 18 — Timber Axe extra logs do not grant progression
 Priority: MEDIUM
-Status: Confirmed by source review; queued.
-Finding: Record progression for each additional eligible log before breaking it,
-and apply the placed-block provenance guard.
+Status: Code updated on wabi-test; Timber Axe progression tests pending.
+Change: ItemAbilityListener now records block-break progression for each
+additional eligible log before breakNaturally(), because those extra breaks
+do not pass through the normal BlockBreakEvent progression handler. It skips
+logs marked sb_placed and restricts the Timber Axe search to the player's
+current island bounds.
+Retest: Use Jungle Axe/Treecapitator on a natural tree and verify each extra
+natural log grants Foraging XP/quest progress exactly once. Place a log into
+the tree and verify it grants no progress when broken. Confirm the axe cannot
+reach logs outside the island boundary.
 
 FIX 19 — Generic drop rarity lore prevents matching stacks
 Priority: MEDIUM

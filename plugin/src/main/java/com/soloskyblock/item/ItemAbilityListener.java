@@ -183,8 +183,19 @@ public class ItemAbilityListener implements Listener {
         int broken = 0;
         while (!queue.isEmpty() && broken < maxLogs) {
             Block current = queue.poll();
+            if (island != null && !island.isWithinBounds(
+                    current.getLocation(), plugin.getIslandManager().getIslandRadius())) {
+                continue;
+            }
             if (current.getType() == Material.LOG || current.getType() == Material.LOG_2) {
                 if (!current.equals(start)) {
+                    // Extra Timber Axe breaks do not fire a normal BlockBreakEvent,
+                    // so record progression here before the block is removed.
+                    // Placed resource blocks remain excluded by the same metadata
+                    // guard used by ProgressionListener.
+                    if (!current.hasMetadata("sb_placed")) {
+                        plugin.getProgressionManager().recordBlockBreak(player, current);
+                    }
                     current.getWorld().playEffect(current.getLocation().add(0.5, 0.5, 0.5), Effect.STEP_SOUND, current.getTypeId());
                     current.breakNaturally(player.getItemInHand());
                 }
@@ -194,6 +205,10 @@ public class ItemAbilityListener implements Listener {
                         for (int dz = -1; dz <= 1; dz++) {
                             if (dx == 0 && dy == 0 && dz == 0) continue;
                             Block next = current.getRelative(dx, dy, dz);
+                            if (island != null && !island.isWithinBounds(
+                                    next.getLocation(), plugin.getIslandManager().getIslandRadius())) {
+                                continue;
+                            }
                             if (!visited.contains(next) && (next.getType() == Material.LOG || next.getType() == Material.LOG_2)) {
                                 visited.add(next);
                                 queue.add(next);
