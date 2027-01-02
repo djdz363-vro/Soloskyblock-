@@ -128,11 +128,10 @@ public class PlayerListener implements Listener {
             if (!plugin.getIslandManager().isJerry(event.getEntity())) {
                 // Simple Skyblock-inspired weapon scaling
                 PlayerStats stats = plugin.getPlayerManager().getStats(player);
-                double bonus = (stats.damage * 0.1) + (stats.strength * 0.05);
                 if (!Combat.isMagic()) {
-                    if (bonus > 1.0) {
-                        event.setDamage(Math.max(event.getDamage(), bonus));
-                    }
+                    // Hypixel-style: Strength multiplies the whole hit, +1% per point.
+                    double base = Math.max(event.getDamage(), stats.damage * 0.1);
+                    event.setDamage(base * CombatMath.strengthMultiplier(stats.strength));
                     if (CombatMath.isCrit(stats.critChance, Math.random() * 100.0)) {
                         event.setDamage(event.getDamage() * CombatMath.critMultiplier(stats.critDamage));
                         Combat.markCrit(event);
@@ -248,8 +247,34 @@ public class PlayerListener implements Listener {
         }
         double side = (Math.random() - 0.5) * 0.8;
         // A marker stand draws its name about half a block above itself.
-        double height = target.getEyeHeight() * 0.55 - 0.5 + (Math.random() - 0.5) * 0.4;
+        double height = target.getEyeHeight() * 0.55 + (Math.random() - 0.5) * 0.4;
         return location.add(dx * 0.7 - dz * side, height, dz * 0.7 + dx * side);
+    }
+
+    @EventHandler
+    public void onHunger(org.bukkit.event.entity.FoodLevelChangeEvent event) {
+        event.setCancelled(true);
+        if (event.getEntity() instanceof Player) ((Player) event.getEntity()).setFoodLevel(20);
+    }
+
+    /** Only the SkyBlock regeneration applies, not the vanilla food-based one. */
+    @EventHandler
+    public void onVanillaRegen(org.bukkit.event.entity.EntityRegainHealthEvent event) {
+        if (event.getEntity() instanceof Player && event.getRegainReason()
+                == org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.SATIATED) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** Hypixel-style rainbow digits for critical hits. */
+    private static String critText(String amount) {
+        String[] colors = {"&f", "&e", "&6", "&c"};
+        StringBuilder text = new StringBuilder("&f\u2727");
+        for (int i = 0; i < amount.length(); i++) {
+            text.append(colors[Math.min(colors.length - 1, i * colors.length / amount.length())])
+                    .append(amount.charAt(i));
+        }
+        return text.append("&c\u2727").toString();
     }
 
     private boolean isMenuStar(ItemStack item) {
@@ -281,7 +306,7 @@ public class PlayerListener implements Listener {
                 indicator.setSmall(true);
                 indicator.setMarker(true);
                 indicator.setBasePlate(false);
-                indicator.setCustomName(ColorUtil.color(crit ? "&f\u2727" + amount + "\u2727" : "&f" + amount));
+                indicator.setCustomName(ColorUtil.color(crit ? critText(String.valueOf(amount)) : "&7" + amount));
                 indicator.setCustomNameVisible(true);
                 indicator.setRemoveWhenFarAway(false);
                 damageIndicators.add(indicator);

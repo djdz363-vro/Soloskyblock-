@@ -367,16 +367,19 @@ public final class SkyblockMenuGUI {
                 ? Math.min(island.getCoins(), BankMath.remainingBankCapacity(island.getBankCoins()))
                 : island.getBankCoins();
         String source = deposit ? "Purse" : "Bank";
-        inv.setItem(11, new ItemBuilder(Material.GOLD_INGOT, 1).name("&e25%")
-                .lore("&7Transfer 25% of the available " + source + " coins.",
-                        "", "&7Amount: &6" + ColorUtil.formatCoins(BankMath.fractionAmount(available, 25.0))).build());
-        inv.setItem(13, new ItemBuilder(Material.GOLD_BLOCK, 1).name("&e50%")
-                .lore("&7Transfer 50% of the available " + source + " coins.",
-                        "", "&7Amount: &6" + ColorUtil.formatCoins(BankMath.fractionAmount(available, 50.0))).build());
-        inv.setItem(15, new ItemBuilder(deposit ? Material.CHEST : Material.HOPPER, 1)
+        inv.setItem(11, new ItemBuilder(deposit ? Material.CHEST : Material.HOPPER, 1)
                 .name(deposit ? "&aDeposit All" : "&aWithdraw All")
                 .lore("&7Transfer all available " + source + " coins.",
                         "", "&7Amount: &6" + ColorUtil.formatCoins(available)).build());
+        inv.setItem(13, new ItemBuilder(Material.GOLD_INGOT, 1).name("&e25%")
+                .lore("&7Transfer 25% of the available " + source + " coins.",
+                        "", "&7Amount: &6" + ColorUtil.formatCoins(BankMath.fractionAmount(available, 25.0))).build());
+        inv.setItem(15, new ItemBuilder(Material.GOLD_BLOCK, 1).name("&e50%")
+                .lore("&7Transfer 50% of the available " + source + " coins.",
+                        "", "&7Amount: &6" + ColorUtil.formatCoins(BankMath.fractionAmount(available, 50.0))).build());
+        inv.setItem(4, new ItemBuilder(Material.SIGN, 1)
+                .name(deposit ? "&aDeposit Custom Amount" : "&aWithdraw Custom Amount")
+                .lore("&7Type any amount, e.g. &f2500&7, &f10k&7, &f2.5m&7.", "", "&eClick to type!").build());
         inv.setItem(22, new ItemBuilder(Material.ARROW, 1).name("&aBack to Bank").build());
         inv.setItem(26, new ItemBuilder(Material.BARRIER, 1).name("&cClose").build());
         player.openInventory(inv);

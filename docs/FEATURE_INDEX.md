@@ -302,3 +302,34 @@ Whenever a feature is changed:
 - The Playit tunnel is created and claimed by the account owner through the Playit dashboard. Only the Minecraft Java preset/free endpoint is required; do not choose custom TCP or any paid add-on.
 - Server binaries, world data, plugin data, logs, whitelist and server configuration are ignored by Git and stay inside the Codespace. Do not commit them.
 - Build target: Java 8 bytecode; runtime: Java 8; test server: PaperSpigot 1.8.8 build 445. The Codespace must be stopped after the test session. See `server/README.md` for the startup, connection, whitelist, update and shutdown steps.
+
+
+## Admin input, bank, recipe, combat, grappling and minion update (2027-01-02)
+
+Source update from the supplied `notes-update.patch`, applied to `wabi-test`. This section records implementation; runtime verification is still pending.
+
+- **Temporary sign input:** added `util/SignInput.java`, registered and cleaned up by `SoloSkyblockPlugin`. It uses a temporary sign above the player to collect a line of text, supports commas and `k`/`m`/`b` suffixes, times out unanswered requests, and removes temporary signs on completion, quit, or plugin shutdown. Used by the admin stat editor and custom bank transfers.
+- **Admin tools:** redesigned the admin menu and categorized item browser. The browser now draws from registered custom SkyBlock item definitions and minion tiers I–XI; it no longer enumerates the entire vanilla Bukkit material list. Right-click gives the item's maximum stack size. The stat editor accepts typed numeric values (clamped to -10,000..10,000). The Damage Dummy is now a single-use custom item: right-click to place it, then right-click the dummy to open its pickup menu.
+- **Bank transfers:** the transfer menu now exposes Deposit All / Withdraw All, 25%, 50%, and custom amount input. Custom amounts are validated against purse balance, bank capacity, or bank balance before the transfer.
+- **Recipe navigation:** recipe categories in the Recipe Book open their corresponding recipe lists directly. The recipe list and preview screens have revised back/close controls and page labels. Recipe entries are now sourced from the registered recipe manager and catalog mapping; confirm in-game that all intended recipes remain visible, especially entries that previously appeared as locked definitions.
+- **Combat and player survival:** Strength now multiplies the full non-magic hit by `1 + max(0, Strength)/100`. Critical damage keeps the existing `1 + max(0, Crit Damage)/100` multiplier. Hunger is disabled, vanilla satiated regeneration is cancelled, and SkyBlock health regeneration is applied every four ticks (two seconds) using the current maximum-health-based formula in `PlayerManager`. Critical damage indicators use colored digits and revised positioning.
+- **Grappling hook / teleport:** grappling-hook velocity now scales with hook distance and height, and a fall event within the ten-second safe-landing window is cancelled. AOTE no longer sends the old “blocks in the way” message after its resolver returns. Hyperion's click gate was reduced from 500 ms to 50 ms; verify repeated activation and mana behavior in-game.
+- **Minion crops:** Wheat minions accept SOIL, DIRT, or GRASS under empty crop positions, till the block to SOIL, plant mature crops, and clear harvested crops to AIR. Minions fill empty crop positions before harvesting and avoid selecting the same last-broken position on consecutive harvest actions when alternatives exist.
+
+**Source entry points:**
+
+- `plugin/src/main/java/com/soloskyblock/SoloSkyblockPlugin.java`
+- `plugin/src/main/java/com/soloskyblock/util/SignInput.java`
+- `plugin/src/main/java/com/soloskyblock/gui/AdminGUI.java`
+- `plugin/src/main/java/com/soloskyblock/gui/MenuListener.java`
+- `plugin/src/main/java/com/soloskyblock/gui/RecipeBookGUI.java`
+- `plugin/src/main/java/com/soloskyblock/gui/RecipeViewerGUI.java`
+- `plugin/src/main/java/com/soloskyblock/gui/SkyblockMenuGUI.java`
+- `plugin/src/main/java/com/soloskyblock/combat/CombatMath.java`
+- `plugin/src/main/java/com/soloskyblock/player/PlayerListener.java`
+- `plugin/src/main/java/com/soloskyblock/player/PlayerManager.java`
+- `plugin/src/main/java/com/soloskyblock/item/ItemAbilityListener.java`
+- `plugin/src/main/java/com/soloskyblock/item/SkyblockItemRegistry.java`
+- `plugin/src/main/java/com/soloskyblock/minion/MinionManager.java`
+
+**Verification status:** source patch applied and blob hashes matched the supplied patch. Maven build, PaperSpigot 1.8.8 startup, and all listed in-game regressions remain pending for this update. Do not treat this entry as proof of runtime success.

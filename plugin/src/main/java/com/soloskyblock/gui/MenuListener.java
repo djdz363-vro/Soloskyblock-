@@ -229,29 +229,33 @@ public class MenuListener implements Listener {
 
             case BANK_DEPOSIT:
                 if (slot == 11) {
-                    depositToBank(player, island, BankMath.fractionAmount(island.getCoins(), 25.0));
-                    SkyblockMenuGUI.openBank(plugin, player, island);
-                } else if (slot == 13) {
-                    depositToBank(player, island, BankMath.fractionAmount(island.getCoins(), 50.0));
-                    SkyblockMenuGUI.openBank(plugin, player, island);
-                } else if (slot == 15) {
                     depositToBank(player, island, Math.min(island.getCoins(),
                             BankMath.remainingBankCapacity(island.getBankCoins())));
                     SkyblockMenuGUI.openBank(plugin, player, island);
+                } else if (slot == 13) {
+                    depositToBank(player, island, BankMath.fractionAmount(island.getCoins(), 25.0));
+                    SkyblockMenuGUI.openBank(plugin, player, island);
+                } else if (slot == 15) {
+                    depositToBank(player, island, BankMath.fractionAmount(island.getCoins(), 50.0));
+                    SkyblockMenuGUI.openBank(plugin, player, island);
+                } else if (slot == 4) {
+                    askBankAmount(player, island, true);
                 } else if (slot == 22) SkyblockMenuGUI.openBank(plugin, player, island);
                 else if (slot == 26) player.closeInventory();
                 break;
 
             case BANK_WITHDRAW:
                 if (slot == 11) {
-                    withdrawFromBank(player, island, BankMath.fractionAmount(island.getBankCoins(), 25.0));
-                    SkyblockMenuGUI.openBank(plugin, player, island);
-                } else if (slot == 13) {
-                    withdrawFromBank(player, island, BankMath.fractionAmount(island.getBankCoins(), 50.0));
-                    SkyblockMenuGUI.openBank(plugin, player, island);
-                } else if (slot == 15) {
                     withdrawFromBank(player, island, island.getBankCoins());
                     SkyblockMenuGUI.openBank(plugin, player, island);
+                } else if (slot == 13) {
+                    withdrawFromBank(player, island, BankMath.fractionAmount(island.getBankCoins(), 25.0));
+                    SkyblockMenuGUI.openBank(plugin, player, island);
+                } else if (slot == 15) {
+                    withdrawFromBank(player, island, BankMath.fractionAmount(island.getBankCoins(), 50.0));
+                    SkyblockMenuGUI.openBank(plugin, player, island);
+                } else if (slot == 4) {
+                    askBankAmount(player, island, false);
                 } else if (slot == 22) SkyblockMenuGUI.openBank(plugin, player, island);
                 else if (slot == 26) player.closeInventory();
                 break;
@@ -391,13 +395,34 @@ public class MenuListener implements Listener {
         }
     }
 
+    private void askBankAmount(final Player player, final IslandData island, final boolean deposit) {
+        plugin.getSignInput().ask(player, deposit ? "Deposit amount" : "Withdraw amount",
+                new com.soloskyblock.util.SignInput.Callback() {
+                    @Override
+                    public void accept(String text) {
+                        plugin.applyPendingBankInterest(player, island);
+                        double amount = com.soloskyblock.util.SignInput.parseNumber(text);
+                        double available = deposit
+                                ? Math.min(island.getCoins(), BankMath.remainingBankCapacity(island.getBankCoins()))
+                                : island.getBankCoins();
+                        if (Double.isNaN(amount) || amount <= 0.0) {
+                            player.sendMessage(ColorUtil.color("&cEnter a number above zero."));
+                        } else if (amount > available) {
+                            player.sendMessage(ColorUtil.color("&cYou can only transfer up to &6"
+                                    + ColorUtil.formatCoins(available) + " &ccoins."));
+                        } else if (deposit) {
+                            depositToBank(player, island, amount);
+                        } else {
+                            withdrawFromBank(player, island, amount);
+                        }
+                        SkyblockMenuGUI.openBank(plugin, player, island);
+                    }
+                });
+    }
+
     private void handleRecipeViewer(Player player, RecipeViewerGUI.RecipeHolder holder, int slot) {
-        if (holder.getView() == RecipeViewerGUI.View.CATEGORIES) {
-            String category = RecipeViewerGUI.categoryForSlot(slot);
-            if (category != null) RecipeViewerGUI.openCategory(plugin, player, category, 0);
-            else if (slot == RecipeViewerGUI.SLOT_CATEGORIES_BACK) {
-                SkyblockMenuGUI.open(plugin, player, plugin.getIslandManager().getOrCreateIsland(player));
-            }
+        if (slot == RecipeViewerGUI.SLOT_CLOSE) {
+            player.closeInventory();
             return;
         }
         if (holder.getView() == RecipeViewerGUI.View.LIST) {
@@ -406,7 +431,7 @@ public class MenuListener implements Listener {
             } else if (slot == RecipeViewerGUI.SLOT_NEXT) {
                 RecipeViewerGUI.openCategory(plugin, player, holder.getCategory(), holder.getPage() + 1);
             } else if (slot == RecipeViewerGUI.SLOT_BACK) {
-                RecipeViewerGUI.openCategories(plugin, player);
+                RecipeBookGUI.open(plugin, player);
             } else {
                 RecipeViewerGUI.RecipeEntry entry = holder.getEntryAtSlot(slot);
                 if (entry != null && entry.isLocked()) {

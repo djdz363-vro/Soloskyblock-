@@ -452,6 +452,8 @@ public class MinionManager {
     }
 
     @SuppressWarnings("deprecation")
+    private final java.util.Map<MinionData, Location> lastBroken = new java.util.WeakHashMap<MinionData, Location>();
+
     private void performAction(MinionData data, ArmorStand stand) {
         Location center = data.getLocation();
         MinionType type = data.getType();
@@ -494,10 +496,11 @@ public class MinionManager {
                         if (crop.getData() >= 7) {
                             harvestTargets.add(crop);
                         } else {
-                            // Grow crop faster in minion cycle
+                            // Young crops (e.g. planted by the player) keep growing.
                             crop.setData((byte) Math.min(7, crop.getData() + 2), false);
                         }
-                    } else if (soil.getType() == Material.SOIL && crop.getType() == Material.AIR) {
+                    } else if ((soil.getType() == Material.SOIL || soil.getType() == Material.DIRT
+                            || soil.getType() == Material.GRASS) && crop.getType() == Material.AIR) {
                         placeTargets.add(crop);
                     }
                 } else {
@@ -520,7 +523,9 @@ public class MinionManager {
         }
 
         // Alternate nicely: place if there are empty spots, otherwise harvest
-        if (!placeTargets.isEmpty() && (harvestTargets.isEmpty() || random.nextBoolean())) {
+        // Fill every empty spot first. Only a full layout gets broken, one block at
+        // a time, and that spot is refilled on the next action (also if a player broke it).
+        if (!placeTargets.isEmpty()) {
             Block target = placeTargets.get(random.nextInt(placeTargets.size()));
             faceAndSwing(stand, center, target.getLocation());
             if (type == MinionType.OAK) {
@@ -529,7 +534,8 @@ public class MinionManager {
                 world.getBlockAt(target.getX(), target.getY() + 2, target.getZ()).setType(Material.LEAVES, false);
                 NmsUtil.playSoundSafe(target.getLocation(), "DIG_WOOD", 0.35f, 1.0f);
             } else if (type == MinionType.WHEAT) {
-                target.setTypeIdAndData(Material.CROPS.getId(), (byte) 3, false);
+                world.getBlockAt(target.getX(), target.getY() - 1, target.getZ()).setType(Material.SOIL, false);
+                target.setTypeIdAndData(Material.CROPS.getId(), (byte) 7, false);
                 NmsUtil.playSoundSafe(target.getLocation(), "DIG_GRASS", 0.35f, 1.2f);
             } else {
                 target.setType(type.getPlacedBlock(), false);
@@ -538,7 +544,15 @@ public class MinionManager {
             data.setStatusText("&aWorking!");
             updateHolograms(data);
         } else if (!harvestTargets.isEmpty()) {
+            // Choose a different block from the one broken last time.
+            Location previous = lastBroken.get(data);
+            if (harvestTargets.size() > 1 && previous != null) {
+                for (int i = harvestTargets.size() - 1; i >= 0; i--) {
+                    if (harvestTargets.get(i).getLocation().equals(previous)) harvestTargets.remove(i);
+                }
+            }
             Block target = harvestTargets.get(random.nextInt(harvestTargets.size()));
+            lastBroken.put(data, target.getLocation());
             faceAndSwing(stand, center, target.getLocation());
 
             // Visual break effect
@@ -553,7 +567,7 @@ public class MinionManager {
                 if (leaf.getType() == Material.LEAVES) leaf.setType(Material.AIR, false);
                 NmsUtil.playSoundSafe(target.getLocation(), "DIG_WOOD", 0.45f, 0.9f);
             } else if (type == MinionType.WHEAT) {
-                target.setTypeIdAndData(Material.CROPS.getId(), (byte) 0, false);
+                target.setType(Material.AIR, false);
                 NmsUtil.playSoundSafe(target.getLocation(), "DIG_GRASS", 0.45f, 1.0f);
             } else {
                 target.setType(Material.AIR, false);

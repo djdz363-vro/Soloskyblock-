@@ -1,0 +1,20 @@
+SoloSkyblock — Changelog
+
+2027-01-02 — GUI, bank, combat, movement and minion update
+
+Added
+- Temporary sign-editor numeric input for the admin stat editor and custom bank transfers.
+- A placeable, single-use Damage Dummy item with an in-game pickup menu.
+- Categorized admin item browsing for registered custom items and minion tiers.
+
+Changed
+- Bank transfer screens now offer all, 25%, 50%, and custom amount transfers.
+- Recipe Book categories open recipe lists directly; recipe list/preview navigation was revised.
+- Non-magic Strength now scales the full hit by 1% per Strength point.
+- Hunger is disabled and periodic SkyBlock health regeneration is applied; vanilla satiated regeneration is suppressed.
+- Critical damage indicators, grappling-hook pull behavior, and the AOTE/Hyperion activation behavior were adjusted.
+- Wheat minions now plant/harvest mature crops, fill empty crop positions before harvesting, and avoid immediately reselecting the previous harvest position where alternatives exist.
+
+Source files: see the matching update section in docs/FEATURE_INDEX.md.
+Tracking: see PATCH-UPDATE-2027-01-02-B in BUG_BACKLOG.txt.
+Verification: source patch applied; clean Maven build and PaperSpigot 1.8.8 in-game regression tests are still pending. This changelog does not claim those tests have passed.

@@ -147,16 +147,9 @@ public class ItemAbilityListener implements Listener {
             if (!checkAndSetCooldown(player, "grappling_hook", 2000L, true)) {
                 return;
             }
-            Location hookLoc = event.getHook().getLocation();
-            Location playerLoc = player.getLocation();
-            Vector direction = hookLoc.toVector().subtract(playerLoc.toVector());
-            direction.multiply(0.32);
-            direction.setY(Math.max(0.45, Math.min(1.15, direction.getY() + 0.55)));
-            if (direction.length() > 2.4) {
-                direction.normalize().multiply(2.4);
-            }
-            player.setVelocity(direction);
+            player.setVelocity(grappleVelocity(player, event.getHook().getLocation()));
             player.setFallDistance(0.0f);
+            safeLanding.put(player.getUniqueId(), System.currentTimeMillis() + 10000L);
             NmsUtil.playSoundSafe(player, "BAT_TAKEOFF", 0.8f, 1.4f);
         }
     }
@@ -241,6 +234,31 @@ public class ItemAbilityListener implements Listener {
     }
 
 
+    private final java.util.Map<java.util.UUID, Long> safeLanding = new java.util.HashMap<java.util.UUID, Long>();
+
+    /** Arcs the player to the bobber: farther and higher hooks pull harder. */
+    private Vector grappleVelocity(Player player, Location hook) {
+        Vector offset = hook.toVector().subtract(player.getLocation().toVector());
+        double distance = Math.max(1.0, offset.length());
+        double x = offset.getX() / distance * (1.0 + 0.07 * distance);
+        double z = offset.getZ() / distance * (1.0 + 0.07 * distance);
+        double y = offset.getY() / distance * (1.0 + 0.03 * distance) + 0.04 * distance;
+        double flat = Math.sqrt(x * x + z * z);
+        if (flat > 3.0) {
+            x *= 3.0 / flat;
+            z *= 3.0 / flat;
+        }
+        // At least a hop, so ground friction does not eat the pull.
+        return new Vector(x, Math.max(0.55, Math.min(2.2, y)), z);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onGrappleFall(org.bukkit.event.entity.EntityDamageEvent event) {
+        if (event.getCause() != org.bukkit.event.entity.EntityDamageEvent.DamageCause.FALL) return;
+        Long until = safeLanding.remove(event.getEntity().getUniqueId());
+        if (until != null && System.currentTimeMillis() < until) event.setCancelled(true);
+    }
+
     private void useAote(Player player) {
         useInstantTransmission(player, 8, 50, "Instant Transmission");
     }
@@ -278,9 +296,6 @@ public class ItemAbilityListener implements Listener {
             return;
         }
 
-        if (spot.blocked) {
-            player.sendMessage(ColorUtil.color("&cThere are blocks in the way!"));
-        }
         plugin.getPlayerManager().addSpeedBuff(player.getUniqueId(), "aote", 50, 3000L);
         NmsUtil.playSoundSafe(player, "ENDERMAN_TELEPORT", 0.85f, 1.0f);
         player.getWorld().playEffect(player.getLocation(), Effect.ENDER_SIGNAL, 0);
@@ -333,7 +348,7 @@ public class ItemAbilityListener implements Listener {
      * In that case the implosion is centred on the player's current position.
      */
     private void useHyperion(Player player) {
-        if (!isCooldownReady(player, "hyperion", 500L, false)) {
+        if (!isCooldownReady(player, "hyperion", 50L, false) /* no cooldown; only stops a double click */) {
             return;
         }
         if (!plugin.getPlayerManager().consumeMana(player, 150)) {
@@ -350,9 +365,6 @@ public class ItemAbilityListener implements Listener {
                 player.sendMessage(ColorUtil.color("&cThat landing spot is on a private island."));
             } else if (teleportToSpot(player, spot)) {
                 center = player.getLocation().clone();
-                if (spot.blocked) {
-                    player.sendMessage(ColorUtil.color("&cThere are blocks in the way!"));
-                }
             }
         }
 

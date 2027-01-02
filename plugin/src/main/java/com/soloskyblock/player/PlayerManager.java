@@ -85,6 +85,17 @@ public class PlayerManager {
             mana = Math.min(maxMana, mana + Math.max(1.0, maxMana * 0.01));
             manaMap.put(uuid, mana);
 
+            // Nobody gets hungry.
+            if (player.getFoodLevel() < 20) player.setFoodLevel(20);
+            player.setSaturation(5.0f);
+
+            // Natural regeneration every 2 s: 1.5 + 1% of maximum SkyBlock Health.
+            if (tickCounter % 4 == 0 && !player.isDead() && player.getHealth() < player.getMaxHealth()) {
+                double skyblock = 1.5 + stats.health / 100.0;
+                double hearts = skyblock * player.getMaxHealth() / Math.max(1.0, stats.health);
+                player.setHealth(Math.min(player.getMaxHealth(), player.getHealth() + hearts));
+            }
+
             if (doActionBar && pdata.isActionBarEnabled()) {
                 String xpNotice = getXpNotice(uuid, now);
                 if (xpNotice != null) {

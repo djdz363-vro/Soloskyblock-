@@ -55,8 +55,16 @@ public class SoloSkyblockPlugin extends JavaPlugin {
     private BukkitTask jerryProtectionTask;
     private boolean dataLoaded;
 
+    private com.soloskyblock.util.SignInput signInput;
+
+    public com.soloskyblock.util.SignInput getSignInput() {
+        return signInput;
+    }
+
     @Override
     public void onEnable() {
+        signInput = new com.soloskyblock.util.SignInput(this);
+        getServer().getPluginManager().registerEvents(signInput, this);
         instance = this;
         saveDefaultConfig();
         migrateBankInterestConfig();
@@ -163,6 +171,7 @@ public class SoloSkyblockPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (signInput != null) signInput.removeAll();
         if (autoSaveTask != null) {
             autoSaveTask.cancel();
             autoSaveTask = null;

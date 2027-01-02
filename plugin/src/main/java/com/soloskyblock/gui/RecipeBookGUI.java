@@ -102,20 +102,8 @@ public final class RecipeBookGUI {
         player.openInventory(inv);
     }
 
-    /**
-     * Wabi's live recipe viewer has its own working categories. The Fakepixel
-     * progression categories remain the unlock/progress overview; opening one enters
-     * the actual Wabi viewer rather than relying on Buffy-only CustomRecipe.key fields.
-     */
+    /** Opens the recipe list for one category, in the same style as the book. */
     public static void openCategory(SoloSkyblockPlugin plugin, Player player, RecipeCategory category) {
-        List<RecipeCatalog.RecipeDef> defs = RecipeCatalog.getByCategory(category);
-        if (defs.isEmpty()) {
-            player.sendMessage(ColorUtil.color("&cNo SoloSkyblock recipes are tracked in &e" + category.getDisplayName()
-                    + " &cyet. &7(Fakepixel reference target: 0/" + category.getReferenceTargetCount() + ")"));
-            return;
-        }
-        player.sendMessage(ColorUtil.color("&7Opening available SoloSkyblock recipes. "
-                + "&8Some Fakepixel categories are grouped differently on this server."));
-        RecipeViewerGUI.openCategories(plugin, player);
+        RecipeViewerGUI.openCategory(plugin, player, category.name(), 0);
     }
 }

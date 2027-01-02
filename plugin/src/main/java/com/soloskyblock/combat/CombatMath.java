@@ -17,6 +17,10 @@ public final class CombatMath {
         return 1.0 + Math.max(0, critDamage) / 100.0;
     }
 
+    public static double strengthMultiplier(int strength) {
+        return 1.0 + Math.max(0, strength) / 100.0;
+    }
+
     public static double magic(double baseDamage, int intelligence) {
         return baseDamage * (1.0 + Math.max(0, intelligence) / 100.0 * INTELLIGENCE_SCALING);
     }

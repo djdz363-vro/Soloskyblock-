@@ -33,6 +33,10 @@ public class SkyblockItemRegistry {
                 .lore("&7View all of your Skyblock", "&7progress, minions, settings,", "&7recipes, and island tools!", "", "&eClick to open!")
                 .unbreakable(false));
 
+        register(new SkyblockItem("damage_dummy", "Damage Dummy", Material.ARMOR_STAND, 0, Rarity.SPECIAL, "")
+                .lore("&7Right click to place a target", "&7for testing your damage.",
+                        "", "&7Single use. Right click the", "&7dummy to pick it up again."));
+
         register(new SkyblockItem("move_jerry", "Move Jerry", Material.MONSTER_EGG, 120, Rarity.COMMON, "")
                 .lore("&7Place this egg on your island", "&7to move &aJerry &7to that spot!")
                 .unbreakable(false));

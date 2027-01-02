@@ -1,5 +1,8 @@
 package com.soloskyblock.gui;
 
+import com.soloskyblock.progression.RecipeCatalog;
+import com.soloskyblock.progression.RecipeCategory;
+
 import com.soloskyblock.SoloSkyblockPlugin;
 import com.soloskyblock.item.RecipeManager;
 import com.soloskyblock.item.SkyblockItem;
@@ -24,45 +27,21 @@ import java.util.Set;
 
 /** Categorized Recipe Book with craftable previews and non-craftable locked entries. */
 public final class RecipeViewerGUI {
-    public static final int SLOT_PREV=45, SLOT_BACK=49, SLOT_NEXT=53, SLOT_PREVIEW_BACK=40, SLOT_CATEGORIES_BACK=31;
+    public static final int SLOT_PREV=45, SLOT_BACK=48, SLOT_CLOSE=49, SLOT_NEXT=53, SLOT_PREVIEW_BACK=48;
     private static final int[] ITEM_SLOTS={10,11,12,13,14,15,16,19,20,21,22,23,24,25,28,29,30,31,32,33,34,37,38,39,40,41,42,43};
     private RecipeViewerGUI(){}
-
-    public static void openCategories(SoloSkyblockPlugin plugin, Player player) {
-        RecipeHolder holder=new RecipeHolder(View.CATEGORIES,null,0);
-        Inventory inv=Bukkit.createInventory(holder,36,ColorUtil.color("&8Recipe Book"));
-        holder.setInventory(inv);
-        ItemStack bg=ItemBuilder.glassPane(7);
-        for(int i=0;i<36;i++)inv.setItem(i,bg);
-        setCategory(plugin,inv,11,"MATERIALS",Material.EMERALD,"&aEnchanted Materials");
-        setCategory(plugin,inv,13,"MINIONS",Material.COBBLESTONE,"&9Minions");
-        setCategory(plugin,inv,15,"UPGRADES",Material.HOPPER,"&eMinion Upgrades");
-        setCategory(plugin,inv,20,"WEAPONS_ARMOR",Material.DIAMOND_SWORD,"&dWeapons & Armor");
-        setCategory(plugin,inv,22,"TOOLS",Material.DIAMOND_PICKAXE,"&bTools & Utility");
-        inv.setItem(SLOT_CATEGORIES_BACK,new ItemBuilder(Material.ARROW,1).name("&aBack").build());
-        player.openInventory(inv);
-    }
-
-    private static void setCategory(SoloSkyblockPlugin plugin,Inventory inv,int slot,String category,Material icon,String name){
-        List<RecipeEntry> entries=getEntries(plugin,category);
-        int locked=0; for(RecipeEntry e:entries)if(e.isLocked())locked++;
-        inv.setItem(slot,new ItemBuilder(icon,1).name(name)
-                .lore("&7Browse recipes in this category.","","&7Entries: &e"+entries.size(),"&7Locked: &c"+locked,"","&eClick to browse!").build());
-    }
-
-    public static String categoryForSlot(int slot){
-        switch(slot){case 11:return "MATERIALS";case 13:return "MINIONS";case 15:return "UPGRADES";case 20:return "WEAPONS_ARMOR";case 22:return "TOOLS";default:return null;}
-    }
 
     public static void openCategory(SoloSkyblockPlugin plugin,Player player,String category,int page){
         List<RecipeEntry> entries=getEntries(plugin,category);
         int pages=Math.max(1,(entries.size()+ITEM_SLOTS.length-1)/ITEM_SLOTS.length);
         int safePage=Math.max(0,Math.min(page,pages-1));
         RecipeHolder holder=new RecipeHolder(View.LIST,category,safePage);
-        Inventory inv=Bukkit.createInventory(holder,54,ColorUtil.color("&8"+categoryName(category)+" &7("+(safePage+1)+"/"+pages+")"));
+        Inventory inv=Bukkit.createInventory(holder,54,ColorUtil.color("&8"+categoryName(category)+" Recipes"));
         holder.setInventory(inv);
-        ItemStack bg=ItemBuilder.glassPane(7);
+        ItemStack bg=ItemBuilder.glassPane(15);
         for(int i=0;i<54;i++)inv.setItem(i,bg);
+        inv.setItem(4,new ItemBuilder(RecipeCategory.valueOf(category).getIcon(),1).name("&a"+categoryName(category)+" Recipes")
+                .lore("&7Recipes: &f"+entries.size(),"&7Page &f"+(safePage+1)+"&7/&f"+pages).build());
         int start=safePage*ITEM_SLOTS.length;
         for(int i=0;i<ITEM_SLOTS.length&&start+i<entries.size();i++){
             RecipeEntry entry=entries.get(start+i);
@@ -81,9 +60,10 @@ public final class RecipeViewerGUI {
             }
             int slot=ITEM_SLOTS[i];inv.setItem(slot,display);holder.getEntrySlots().put(slot,entry);
         }
-        inv.setItem(SLOT_PREV,new ItemBuilder(Material.ARROW,1).name("&ePrevious Page").build());
-        inv.setItem(SLOT_BACK,new ItemBuilder(Material.BARRIER,1).name("&cCategories").build());
-        inv.setItem(SLOT_NEXT,new ItemBuilder(Material.ARROW,1).name("&eNext Page").build());
+        if(safePage>0)inv.setItem(SLOT_PREV,new ItemBuilder(Material.ARROW,1).name("&ePrevious Page").build());
+        inv.setItem(SLOT_BACK,new ItemBuilder(Material.ARROW,1).name("&aGo Back").lore("&7To Recipe Book").build());
+        inv.setItem(SLOT_CLOSE,new ItemBuilder(Material.BARRIER,1).name("&cClose").build());
+        if(safePage<pages-1)inv.setItem(SLOT_NEXT,new ItemBuilder(Material.ARROW,1).name("&eNext Page").build());
         player.openInventory(inv);
     }
 
@@ -94,9 +74,9 @@ public final class RecipeViewerGUI {
         if(entry.isLocked()||entry.getRecipe()==null){player.sendMessage(ColorUtil.color("&cThat recipe is locked and is not craftable yet."));return;}
         RecipeManager.CustomRecipe recipe=entry.getRecipe();
         RecipeHolder holder=new RecipeHolder(View.PREVIEW,category,page);
-        Inventory inv=Bukkit.createInventory(holder,45,ColorUtil.color("&8Recipe: "+entry.getName()));
+        Inventory inv=Bukkit.createInventory(holder,54,ColorUtil.color("&8"+entry.getName()+" Recipe"));
         holder.setInventory(inv);
-        ItemStack bg=ItemBuilder.glassPane(7);for(int i=0;i<45;i++)inv.setItem(i,bg);
+        ItemStack bg=ItemBuilder.glassPane(15);for(int i=0;i<54;i++)inv.setItem(i,bg);
         int[] gridSlots={10,11,12,19,20,21,28,29,30};
         for(int i=0;i<9;i++){
             RecipeManager.Ingredient ingredient=recipe.grid[i];
@@ -108,55 +88,41 @@ public final class RecipeViewerGUI {
                 inv.setItem(gridSlots[i],new ItemStack(ingredient.material,Math.min(64,ingredient.amount),(short)ingredient.data));
             }
         }
-        inv.setItem(22,new ItemBuilder(Material.WORKBENCH,1).name("&eCrafting Pattern").build());
-        inv.setItem(24,recipe.result.clone());
-        inv.setItem(SLOT_PREVIEW_BACK,new ItemBuilder(Material.ARROW,1).name("&aBack to "+categoryName(category)).build());
+        inv.setItem(23,new ItemBuilder(Material.WORKBENCH,1).name("&aCrafting Table").lore("&7Place the items as shown.").build());
+        inv.setItem(25,recipe.result.clone());
+        inv.setItem(SLOT_CLOSE,new ItemBuilder(Material.BARRIER,1).name("&cClose").build());
+        inv.setItem(SLOT_PREVIEW_BACK,new ItemBuilder(Material.ARROW,1).name("&aGo Back").lore("&7To "+categoryName(category)+" Recipes").build());
         player.openInventory(inv);
     }
 
     private static List<RecipeEntry> getEntries(SoloSkyblockPlugin plugin,String category){
         List<RecipeEntry> entries=new ArrayList<RecipeEntry>();
-        Set<String> craftableIds=new HashSet<String>();
         for(RecipeManager.CustomRecipe recipe:plugin.getRecipeManager().getRecipes()){
             String id=ItemTagUtil.getSkyblockId(recipe.result);
             String minionType=ItemTagUtil.getTag(recipe.result,"minion_type");
             if(minionType!=null)id="minion_"+minionType.toLowerCase(java.util.Locale.US);
-            if(id!=null)craftableIds.add(id);
-            if(category.equals(categoryForItem(id)))entries.add(new RecipeEntry(id,recipe.name,recipe.result.clone(),recipe,false,entries.size()));
-        }
-        for(SkyblockItem def:plugin.getItemRegistry().getAllDefinitions()){
-            String id=def.getId();
-            if("skyblock_menu".equals(id)||craftableIds.contains(id))continue;
-            if(category.equals(categoryForItem(id)))entries.add(new RecipeEntry(id,def.getDisplayName(),def.build(1),null,true,entries.size()));
-        }
-        if("MINIONS".equals(category)){
-            for(MinionType type:MinionType.values()){
-                String id="minion_"+type.name().toLowerCase(java.util.Locale.US);
-                if(!craftableIds.contains(id))entries.add(new RecipeEntry(id,type.getDisplayName()+" Minion I",
-                        plugin.getMinionManager().createMinionItem(type,1),null,true,entries.size()));
-            }
+            RecipeCatalog.RecipeDef listed=null;
+            for(RecipeCatalog.RecipeDef def:RecipeCatalog.getByCategory(RecipeCategory.valueOf(category)))
+                if(def.getKey().equals(id))listed=def;
+            if(listed==null&&!(isUncatalogued(id)&&category.equals("COMBAT")))continue;
+            entries.add(new RecipeEntry(id,recipe.name,recipe.result.clone(),recipe,false,entries.size()));
         }
         return Collections.unmodifiableList(entries);
     }
 
-    private static String categoryForItem(String id){
-        String v=id==null?"":id.toLowerCase(java.util.Locale.US);
-        if(v.startsWith("enchanted_"))return "MATERIALS";
-        if(v.startsWith("minion_"))return "MINIONS";
-        if("compactor".equals(v)||"super_compactor_3000".equals(v)||"budget_hopper".equals(v)||"enchanted_lava_bucket".equals(v))return "UPGRADES";
-        if("aote".equals(v)||"hyperion".equals(v)||"rogue_sword".equals(v)||"asotj".equals(v)||v.startsWith("farm_suit_")||v.startsWith("lapis_"))return "WEAPONS_ARMOR";
-        return "TOOLS";
+    /** A custom recipe that the catalog does not list still has to show up somewhere. */
+    private static boolean isUncatalogued(String id){
+        for(RecipeCategory category:RecipeCategory.values())
+            for(RecipeCatalog.RecipeDef def:RecipeCatalog.getByCategory(category))
+                if(def.getKey().equals(id))return false;
+        return true;
     }
 
     private static String categoryName(String category){
-        if("MATERIALS".equals(category))return "Enchanted Materials";
-        if("MINIONS".equals(category))return "Minions";
-        if("UPGRADES".equals(category))return "Minion Upgrades";
-        if("WEAPONS_ARMOR".equals(category))return "Weapons & Armor";
-        return "Tools & Utility";
+        return RecipeCategory.valueOf(category).getDisplayName();
     }
 
-    public enum View{CATEGORIES,LIST,PREVIEW}
+    public enum View{LIST,PREVIEW}
     public static class RecipeEntry{
         private final String id,name;
         private final ItemStack icon;

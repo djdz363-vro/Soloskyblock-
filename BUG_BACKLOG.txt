@@ -834,3 +834,57 @@ Retest:
   registered lore and rarity; left-click gives one and right-click gives 64
   (split by material stack size). Verify custom IDs survive, inventory
   overflow is dropped exactly once, and vanilla browser entries still work.
+
+
+PATCH-UPDATE-2027-01-02-B — Supplied GUI, bank, combat, movement, and minion update
+Priority: HIGH
+Status: Source applied to wabi-test; clean Maven build and PaperSpigot 1.8.8 runtime verification pending.
+Scope:
+  This is an implementation/update record for the supplied notes-update.patch,
+  not a claim that every related behavior has already passed testing.
+
+Changes recorded:
+  - Added temporary sign-based numeric input for the admin stat editor and
+    custom bank deposit/withdraw amounts. The parser supports comma separators
+    and k/m/b suffixes; editor and transfer bounds must be retested.
+  - Changed the admin item browser to categorized registered custom items and
+    minion tiers, and changed the damage dummy to a placeable/pickup item flow.
+  - Reworked Recipe Book category navigation and recipe list/preview controls.
+    Check for missing or unexpectedly hidden recipes, including previously
+    locked catalogue-only entries.
+  - Changed non-magic Strength scaling to 1% per Strength point, disabled
+    hunger, added periodic SkyBlock health regeneration, and restyled critical
+    damage indicators.
+  - Changed grappling-hook pull velocity and temporary fall cancellation;
+    removed the old AOTE blocked-target message and reduced Hyperion's click
+    gate to 50 ms.
+  - Changed Wheat minion planting/harvesting and prioritization of empty crop
+    positions; added avoidance of the previously harvested position when
+    multiple targets exist.
+
+Required retest before closing this update:
+  1. Admin item browser: all categories, custom item IDs/lore, minion tiers,
+     left-click amount, right-click stack amount, inventory overflow, and
+     vanilla item availability expectations.
+  2. Damage dummy: place on a block and in air, reject unsafe placement,
+     pickup exactly once, permissions, repeated clicks, and cleanup/restart.
+  3. Sign input: positive/negative values, commas, k/m/b suffixes, decimals,
+     invalid input, timeout, player quit, and plugin shutdown cleanup.
+  4. Bank: deposit/withdraw all, 25%, 50%, custom valid amounts, zero/negative,
+     over-balance, over-capacity, pending interest, and persistence after restart.
+  5. Recipe Book: every category, pagination, back/close, previews, craftable
+     recipes, locked entries, and no unintended disappearance of catalog items.
+  6. Combat: zero/positive Strength, crit chance/damage, magic unaffected by
+     Strength, damage display, no hunger, no vanilla satiated regen, and the
+     configured SkyBlock regeneration cadence.
+  7. Grappling hook: short/long/high hooks, fall damage cancellation within
+     and outside the ten-second window, and normal fall damage afterward.
+  8. AOTE/Hyperion: blocked/open-air targets, failed-target mana handling,
+     repeated Hyperion clicks, and cooldown/mana behavior.
+  9. Wheat/Oak minions: empty positions, SOIL/DIRT/GRASS, mature growth,
+     harvest/refill cycles, repeated target selection, player-built blocks,
+     chunk unload/reload, and persistence after restart.
+
+The supplied JAR has not yet been installed or runtime-tested as part of this
+source update. Keep every affected item marked pending until the corresponding
+local build and in-game test has passed.
