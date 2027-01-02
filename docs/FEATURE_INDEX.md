@@ -56,6 +56,7 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 
 - `IslandBuilder` places the functional starter chest inside the cave at `(centerX + 3, baseY - 6, centerZ + 31)` and sets it to face west.
 - Jerry's saved relative location moves from the spawn island to `(2.5, 1.0, 27.5)` relative to the island anchor.
+- The starter minion location is `(centerX - 3.5, baseY + 1.0, centerZ + 29.5)`.
 - Four oak-log blocks are added above the grass at `(centerX - 3, baseY + 1..4, centerZ + 3)` to connect the grass to the scanned tree trunk.
 - This affects islands created or rebuilt after this source update. Existing saved island blocks/locations are not automatically migrated; use a controlled new-island/reset test and confirm reset preservation before relying on the change.
 - **Verification status:** source update only; fresh build and in-game checks of chest contents/orientation/location, Jerry location, tree connection, minion pad and portal alignment remain pending.
