@@ -94,17 +94,22 @@ public final class IslandBuilder {
         }
 
         // Preserve the existing functional starter chest and item kit.
-        // This plugin-managed chest is beside the spawn on the grassy island.
-        buildStarterChest(plugin, world, cx - 2, cy + 1, cz - 2);
+        // It goes into the chest spot inside the cave, facing west.
+        buildStarterChest(plugin, world, cx + 3, cy - 6, cz + 31);
+
+        // Oak logs that join the grass to the tree trunk above it.
+        for (int y = cy + 1; y <= cy + 4; y++) {
+            setBlock(world, cx - 3, y, cz + 3, Material.LOG, 0);
+        }
 
         data.setSpawnOffsetX(0.5);
         data.setSpawnOffsetY(1.0);
         data.setSpawnOffsetZ(0.5);
         data.setSpawnYaw(0.0f);
         data.setSpawnPitch(5.0f);
-        data.setJerryOffsetX(-2.5);
+        data.setJerryOffsetX(2.5);
         data.setJerryOffsetY(1.0);
-        data.setJerryOffsetZ(2.5);
+        data.setJerryOffsetZ(27.5);
 
         // The captured portal is at source center (13.5, 103, 50.5),
         // relative to the spawn-island surface anchor (14, 100, 14).
@@ -117,7 +122,7 @@ public final class IslandBuilder {
     private static void buildStarterChest(SoloSkyblockPlugin plugin, World world, int x, int y, int z) {
         Block block = world.getBlockAt(x, y, z);
         block.setType(Material.CHEST, false);
-        block.setData((byte) 3, false); // Facing South (+Z, toward player spawn)
+        block.setData((byte) 4, false); // Facing West
 
         BlockState state = block.getState();
         if (state instanceof Chest) {
