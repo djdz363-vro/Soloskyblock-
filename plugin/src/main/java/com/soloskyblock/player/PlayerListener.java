@@ -255,7 +255,7 @@ public class PlayerListener implements Listener {
                 indicator.setSmall(true);
                 indicator.setMarker(true);
                 indicator.setBasePlate(false);
-                indicator.setCustomName(ColorUtil.color("&c-"+amount));
+                indicator.setCustomName(ColorUtil.color("&c"+amount));
                 indicator.setCustomNameVisible(true);
                 indicator.setRemoveWhenFarAway(false);
                 damageIndicators.add(indicator);
