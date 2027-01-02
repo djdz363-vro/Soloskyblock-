@@ -2,7 +2,7 @@
 
 > **Branch:** `wabi-test`  
 > **Purpose:** Fast lookup of implemented features, their source files, configuration, commands, and known limitations.  
-> **Last reviewed:** 2027-01-01  
+> **Last reviewed:** 2027-01-02  
 > **Important:** This document describes `wabi-test`, not necessarily `main`. Update it whenever a feature is added, changed, removed, or its status changes.
 
 This is a navigation index, not a replacement for source code. If a detail here conflicts with the implementation, the source code is authoritative.
@@ -23,10 +23,10 @@ This is a navigation index, not a replacement for source code. If a detail here 
 |---|---|---|---|
 | Private Islands, creation, teleport, reset, spawn and biome | `island/IslandManager.java`, `island/IslandData.java`, `island/IslandListener.java`, `island/IslandBuilder.java`, `command/IslandCommand.java` | `/is`, `/island` | `world.*`, `gameplay.auto-create-on-join`, `gameplay.default-biome`; reset closes island viewers, clears container inventories and removes island-area dropped items |
 | Starter island and portal island generation | `island/IslandManager.java` and island generation helpers | Created with a player's island | `world.island-y`, `world.grid-spacing`, `world.island-radius` |
-| Jerry NPC, menu, move egg and protection | `island/IslandManager.java`, `island/IslandListener.java`, `gui/JerryGUI.java`, `gui/MenuListener.java`, `SoloSkyblockPlugin.java` | Right-click Jerry; Jerry options from the GUI | Jerry recovery/protection scan runs once per second (20 ticks) |
+| Jerry NPC, menu, move egg and protection | `island/IslandManager.java`, `island/IslandListener.java`, `gui/JerryGUI.java`, `gui/MenuListener.java`, `util/NoAi.java`, `SoloSkyblockPlugin.java` | Right-click Jerry; Jerry options from the GUI | Jerry AI is disabled and the saved-position recovery/protection scan runs once per second (20 ticks) |
 | Minion placement, tiers, production and offline progress | `minion/MinionManager.java`, `minion/MinionData.java`, `minion/MinionListener.java`, `minion/MinionMath.java` | Place a minion; `/minion <type> [tier] [player]` for admin give | `gameplay.base-minion-slots`, `gameplay.max-minion-slots`, `gameplay.max-offline-hours`; loaded state is checked by chunk coordinates without loading inactive chunks |
 | Minion GUI, fuel, upgrades, shipping and collection | `minion/MinionGUI.java`, `minion/MinionListener.java`, `minion/MinionManager.java`, `gui/MenuListener.java` | Interact with a placed minion; use Collect All to retrieve all stored stacks | Item and minion settings; accessory installation consumes the clicked slot before replacing; compactors retain overflow output beyond nominal slots and expose it for collection |
-| Admin testing tools, item browser, coins and stat equipment | `gui/AdminGUI.java`, `player/PlayerStats.java`, `player/PlayerManager.java`, `command/AdminCommand.java`, `item/Rarity.java`, `item/SkyblockItemRegistry.java` | `/sbadmin`: categorized browser includes vanilla materials and registered custom SkyBlock items; stat-item editor, coin presets/custom amount, flight, health/mana refill | `soloskyblock.admin` permission |
+| Admin testing tools, item browser, coins and stat equipment | `gui/AdminGUI.java`, `util/NoAi.java`, `player/PlayerStats.java`, `player/PlayerManager.java`, `command/AdminCommand.java`, `item/Rarity.java`, `item/SkyblockItemRegistry.java` | `/sbadmin`: custom-item-only categorized browser; stat-item editor, coin presets/custom amount, flight, health/mana refill | `soloskyblock.admin` permission |
 | Custom items and item metadata | `item/ItemRegistry.java`, `util/ItemTagUtil.java`, `item/RecipeManager.java`, item ability/listener classes | Craft, obtain from menus, or `/sbitem <id> [amount] [player]` | Custom items are guarded from unintended vanilla placement, bucket use, furnace use and recipes; minion placement/custom recipes remain allowed (runtime verification pending) |
 | Timber Axe / Jungle Axe / Treecapitator progression | `item/ItemAbilityListener.java`, `progression/ProgressionManager.java` | Break a connected log tree with a Jungle Axe or Treecapitator | Extra natural logs grant Foraging progression; player-placed logs are excluded; search stays within island bounds (runtime verification pending) |
 | AOTE, AOTV and Hyperion teleport | `item/ItemAbilityListener.java`, `item/Transmission.java`, `item/SmoothTeleport.java`, `item/SkyblockItemRegistry.java`, `player/PlayerManager.java`, `item/TransmissionTest.java` | Right-click `aote`, `aotv` or `hyperion`; sneak + right-click AOTV for Etherwarp | Player-sized ray traversal: AOTE 8 blocks, AOTV 9 blocks, Hyperion 10 blocks; supports airborne movement, stops at collisions and preserves camera rotation; AOTV Etherwarp targets a safe block up to 57 blocks with 2-block headroom; Hyperion still implodes at the player's position if no new teleport position is available. Unit tests added; PaperSpigot 1.8.8 runtime verification pending |
@@ -34,12 +34,12 @@ This is a navigation index, not a replacement for source code. If a detail here 
 | Merchant shop and selling | `gui/ShopGUI.java`, `gui/MenuListener.java` | `/shop` or menu shortcut | Current cobblestone and oak-log buy prices exceed their Sell All value; verify all offers after price changes |
 | Reforge | `gui/ReforgeGUI.java`, `gui/MenuListener.java` | `/reforge` or menu shortcut | Reforge definitions in code |
 | Personal Bank, balance, deposits, withdrawals, transaction history and interest | `command/BankCommand.java`, `economy/BankMath.java`, `island/IslandData.java`, `island/IslandManager.java`, `gui/SkyblockMenuGUI.java`, `gui/MenuListener.java`, `SoloSkyblockPlugin.java` | `/bank`, `/bank balance`, `/bank deposit`, `/bank withdraw`; three-option GUI with read-only history lore | `gameplay.bank-*`, `gameplay.bank-starter-*` |
-| Skyblock Menu and locked Nether Star | `gui/SkyblockMenuGUI.java`, `gui/MenuListener.java`, `player/PlayerManager.java`, `player/PlayerListener.java` | `/sb`, `/sbmenu`, `/menu`, or click slot 9 star | `gameplay.give-skyblock-menu-star` |
+| Skyblock Menu and locked Nether Star | `gui/SkyblockMenuGUI.java`, `gui/MenuListener.java`, `player/PlayerManager.java`, `player/PlayerListener.java` | `/sb`, `/sbmenu`, `/menu`, or click slot 9 star; slot 45 opens Your Private Island submenu | `gameplay.give-skyblock-menu-star` |
 | Nether Star movement/drop protection | `player/PlayerListener.java`, `player/PlayerManager.java` | Automatic | No separate setting |
 | Keep Inventory and instant respawn | `player/PlayerListener.java` | Automatic on death | `gameplay.keep-inventory`, `gameplay.instant-respawn` |
 | Void rescue and void purse penalty | `island/IslandManager.java`, `island/IslandListener.java`, `player/PlayerListener.java`, `command/IslandCommand.java` | Automatic below the void threshold; `/is setspawn` rejects head-level solids and lava/fire while allowing non-solid feet decorations over safe support | `world.void-y`, `gameplay.void-coin-loss`; unsafe saved spawns revert to the starter bedrock location |
 | Action bar, sidebar scoreboard and Tab player stats | `player/PlayerManager.java`, `player/PlayerStats.java`, `player/PlayerListener.java` | Automatic; Tab lists online players with health, defense, mana and strength | `gameplay.enable-action-bar`, `gameplay.enable-scoreboard` (sidebar only) |
-| Floating damage indicators and item rarity | `player/PlayerListener.java`, `item/Rarity.java` | Floating damage text appears above mobs hit by players; registered SkyBlock/admin items retain explicit rarity | Generic vanilla item drops keep their native metadata so identical stacks remain compatible |
+| Floating damage indicators and item rarity | `player/PlayerListener.java`, `item/Rarity.java` | Floating damage text displays the damage amount without a leading minus sign; registered SkyBlock/admin items retain explicit rarity | Generic vanilla item drops keep their native metadata so identical stacks remain compatible |
 | Island, minion, progression and storage persistence | `island/IslandManager.java`, `minion/MinionManager.java`, `progression/ProgressionManager.java`, `progression/StorageManager.java`, `util/SafeYaml.java`, `SoloSkyblockPlugin.java` | Automatic; malformed data disables the plugin without saving partial/empty state | `gameplay.auto-save-minutes`; each data file uses a `.tmp` write, `.bak` backup and replace move |
 | Skills and skill XP | `progression/SkillType.java`, `progression/SkillMath.java`, `progression/ProgressionManager.java`, `progression/ProgressionListener.java`, `gui/SkillsGUI.java` | Main menu slot 19; `/skills [skill]` | `progression.skill-xp-base`, `progression.skill-max-level`, per-action XP values |
 | Collections and tiers | `progression/CollectionCatalog.java`, `progression/CollectionMath.java`, `progression/ProgressionManager.java`, `gui/CollectionGUI.java` | Main menu slot 20; `/collection` | `progression.skyblock-xp-per-collection-tier` |
@@ -47,15 +47,25 @@ This is a navigation index, not a replacement for source code. If a detail here 
 | Recipe unlock tracking | `progression/RecipeCatalog.java`, `progression/ProgressionManager.java`, `gui/RecipeBookGUI.java`, existing `item/RecipeManager.java` and `gui/RecipeViewerGUI.java` | Main menu slot 21; `/recipes` | Recipe definitions in code; reference counts are not implemented recipes |
 | Calendar and recurring event schedule | `progression/CalendarMath.java`, `gui/ProgressionMenuGUI.java`, `player/PlayerManager.java` | Main menu slot 24 | Deterministic 20-minute SkyBlock day and recurring informational schedule |
 | Global Ender Chest storage | `progression/StorageManager.java`, `gui/StorageGUI.java`, `gui/ProgressionHolder.java`, `SoloSkyblockPlugin.java` | Main menu slot 25; `/storage` | Three pages currently unlocked; open pages are flushed on shutdown; data in `plugins/SoloSkyblock/data/storage.yml` |
-| Fakepixel-style main menu integration | `gui/SkyblockMenuGUI.java`, `gui/MenuListener.java`, `gui/ProgressionHolder.java` | Nether Star, `/sb`, `/menu` | Wabi's Bank, Minions, Merchant, Reforge, Jerry, island teleport/reset and Island Settings remain available in their remapped slots |
+| Fakepixel-style main menu integration | `gui/SkyblockMenuGUI.java`, `gui/MenuListener.java`, `gui/ProgressionHolder.java` | Nether Star, `/sb`, `/menu` | Wabi's Bank remains in the main menu; Minions, Merchant, Reforge, Jerry, island teleport/reset and Island Settings are grouped under Your Private Island (slot 45) |
 
 Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless otherwise stated.
 
-## Admin Item Browser update (2027-01-01)
+## Private Island submenu (2027-01-02)
 
-- `AdminGUI` now combines vanilla materials with registered `SkyblockItemRegistry` definitions in the existing five categories. Custom entries are rendered from their definitions and granted with `createItem()` so custom IDs and item metadata are preserved.
-- Left-click grants one item; right-click grants 64, split into valid material stack sizes. Overflow is dropped exactly once.
-- **Verification status:** source change only; run `mvn clean package` and test every category, custom item metadata, both click amounts, and full-inventory overflow on PaperSpigot 1.8.8.
+- The main SkyBlock menu now places `Your Private Island` in slot 45. It opens a 36-slot submenu containing Minions (10), Merchant (11), Reforge (12), Jerry (13), island teleport (14), Island Settings (15), and Reset (16); slot 31 returns to the main SkyBlock menu.
+- `MenuListener` routes Settings and Minions back to the Private Island submenu. The Merchant Back button and Reset confirmation's cancel button still return to the main SkyBlock menu; Jerry and Reforge screens retain their Close buttons.
+- Main entry points: `gui/SkyblockMenuGUI.java` and `gui/MenuListener.java`. No new configuration keys.
+- **Verification status:** Maven clean package passed (55 tests, no failures); user reports in-game testing on the test server. The exact click-by-click test scope was not recorded.
+
+## Admin Item Browser and damage dummy update (2027-01-02)
+
+- The five admin browser categories now list registered custom SkyBlock items only; vanilla-material entries are excluded, so some categories can be empty. Custom entries are rendered from their definitions and granted with `createItem()` so IDs and item metadata are preserved.
+- Left-click grants one item; right-click grants 64. Overflow is dropped exactly once.
+- Damage Dummy spawns with 2,048 health and AI disabled. The existing repeating task continues to reset velocity and fall distance every tick; damage is capped at 1,000 and the dummy is restored to maximum health after a hit. Its name identifies it after a restart so cleanup can recognize it after metadata is lost.
+- `NoAi.freeze(Entity)` is implemented in `util/NoAi.java` using the 1.8.8 NMS `NoAI` tag. Jerry AI is also disabled; its existing periodic anchor and protection scan remains active.
+- **Verification status:** Maven clean package passed (55 tests, no failures), the JAR was installed on the local PaperSpigot 1.8.8 test server, and the user reports in-game testing. This does not replace testing on other server forks.
+
 
 ## Commands\n
 | Command | Purpose | Permission |
@@ -158,7 +168,7 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 ### Tab list and damage feedback
 
 - The Tab list retains all online players and adds current health, defense, mana, and strength around each player name.
-- A short-lived invisible marker ArmorStand displays the final damage above a mob hit by a player.
+- A short-lived invisible marker ArmorStand displays the damage amount above a mob hit by a player; the displayed amount has no leading minus sign.
 - Dropped generic vanilla items default to COMMON; registered SkyBlock items retain their configured rarity.
 
 ### AOTE / AOTV / Hyperion teleport
@@ -235,7 +245,7 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 - The Bank is a simplified Starter-tier implementation, not a complete reproduction of every Hypixel Bank feature.
 - The portal frame currently provides a local interaction/notice rather than a real Hub server transfer.
 - Nether portal travel for hostile mobs into/out of the private-island world and Nether-portal mob spawns there are cancelled.
-- Jerry is pinned to the saved Move-Jerry location by a one-tick safety task; test moving him repeatedly and verify exactly one Jerry remains. A legacy duplicate whose nameplate has already changed from `Move Jerry` to a generic villager name cannot be identified safely from its name alone.
+- Jerry has AI disabled through `util/NoAi.java` and is pinned to the saved Move-Jerry location by the periodic safety scan; test moving him repeatedly and verify exactly one Jerry remains. A legacy duplicate whose nameplate has already changed from `Move Jerry` to a generic villager name cannot be identified safely from its name alone.
 - AOTE/Hyperion path checks need in-game testing against walls, ceilings, diagonal corners, and different viewing angles.
 - Verify Tab prefix/suffix rendering with multiple players on PaperSpigot 1.8.8; the legacy 1.8 scoreboard limit is 16 characters for each prefix and suffix.
 - Floating damage indicators and COMMON rarity on generic drops require in-game verification.
