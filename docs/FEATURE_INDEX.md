@@ -21,20 +21,20 @@ This is a navigation index, not a replacement for source code. If a detail here 
 
 | Feature | Main implementation locations | Entry point / how to access | Configuration |
 |---|---|---|---|
-| Private Islands, creation, teleport, reset, spawn and biome | `island/IslandManager.java`, `island/IslandData.java`, `island/IslandListener.java`, `island/IslandBuilder.java`, `command/IslandCommand.java` | `/is`, `/island` | `world.*`, `gameplay.auto-create-on-join`, `gameplay.default-biome`; reset closes island viewers, clears container inventories and removes island-area dropped items; scanned starter chest, Jerry anchor and tree trunk positions are defined in `IslandBuilder` |
+| Private Islands, creation, teleport, reset, spawn and biome | `island/IslandManager.java`, `island/IslandData.java`, `island/IslandListener.java`, `island/IslandBuilder.java`, `command/IslandCommand.java` | `/is`, `/island` | `world.*`, `gameplay.auto-create-on-join`, `gameplay.default-biome`; reset relocates the owner's island record to a new grid position instead of clearing the old build volume. Old blocks/containers remain at the former coordinates and normal-player access is denied; user observed no ground item ejection during a filled-chest reset test on 2027-01-02. Visitor and old-area permission checks remain untested. |
 | Starter island and portal island generation | `island/IslandManager.java` and island generation helpers | Created with a player's island | `world.island-y`, `world.grid-spacing`, `world.island-radius` |
 | Jerry NPC, menu, move egg and protection | `island/IslandManager.java`, `island/IslandListener.java`, `gui/JerryGUI.java`, `gui/MenuListener.java`, `util/NoAi.java`, `SoloSkyblockPlugin.java` | Right-click Jerry; Jerry options from the GUI | Jerry AI is disabled and the saved-position recovery/protection scan runs once per second (20 ticks) |
-| Minion placement, tiers, production and offline progress | `minion/MinionManager.java`, `minion/MinionData.java`, `minion/MinionListener.java`, `minion/MinionMath.java` | Place a minion; `/minion <type> [tier] [player]` for admin give | `gameplay.base-minion-slots`, `gameplay.max-minion-slots`, `gameplay.max-offline-hours`; loaded state is checked by chunk coordinates without loading inactive chunks |
+| Minion placement, tiers, production and offline progress | `minion/MinionManager.java`, `minion/MinionData.java`, `minion/MinionListener.java`, `minion/MinionMath.java` | Place a minion; `/minion <type> [tier] [player]` for admin give | `gameplay.base-minion-slots`, `gameplay.max-minion-slots`, `gameplay.max-offline-hours`; loaded state is checked by chunk coordinates without loading inactive chunks. Wheat planting/harvesting and blocked-position handling, plus Oak blocked-position handling, were smoke-tested on 2027-01-02. Important: Oak/Wheat explicitly add one resource per action when no valid place/harvest targets exist; design decision pending. Offline/chunk/storage persistence is not verified.
 | Minion GUI, fuel, upgrades, shipping and collection | `minion/MinionGUI.java`, `minion/MinionListener.java`, `minion/MinionManager.java`, `gui/MenuListener.java` | Interact with a placed minion; use Collect All to retrieve all stored stacks | Item and minion settings; accessory installation consumes the clicked slot before replacing; compactors retain overflow output beyond nominal slots and expose it for collection |
-| Admin testing tools, item browser, coins and stat equipment | `gui/AdminGUI.java`, `util/NoAi.java`, `combat/Combat.java`, `player/PlayerStats.java`, `player/PlayerManager.java`, `command/AdminCommand.java`, `item/Rarity.java`, `item/SkyblockItemRegistry.java` | `/sbadmin`: custom-item-only categorized browser; stat-item editor, coin presets/custom amount, flight, health/mana refill | `soloskyblock.admin` permission; damage dummy is restored on chunk load and protected from fire |
-| Combat scaling, critical hits and magic damage | `combat/Combat.java`, `combat/CombatMath.java`, `player/PlayerListener.java`, `item/ItemAbilityListener.java`, `gui/AdminGUI.java` | Automatic for player melee hits; Hyperion uses the magic-damage path | Melee adds the stat-derived damage bonus, rolls `critChance` against 0-100, and multiplies critical damage by `1 + critDamage/100`; magic ability damage is not melee-scaled or critically hit; Intelligence increases magic damage by 0.3% per point |
+| Admin testing tools, item browser, coins and stat equipment | `gui/AdminGUI.java`, `util/NoAi.java`, `combat/Combat.java`, `player/PlayerStats.java`, `player/PlayerManager.java`, `command/AdminCommand.java`, `item/Rarity.java`, `item/SkyblockItemRegistry.java` | `/sbadmin`: custom-item-only categorized browser and minion tiers; stat-item editor, coin presets/custom amount, flight, health/mana refill | `soloskyblock.admin` permission; Damage Dummy is a placeable custom item with a pickup menu. User reports the Admin GUI layout/basic operation matched expectations on 2027-01-02; detailed dummy/overflow cases are not fully verified |
+| Combat scaling, critical hits and magic damage | `combat/Combat.java`, `combat/CombatMath.java`, `player/PlayerListener.java`, `item/ItemAbilityListener.java`, `gui/AdminGUI.java` | Automatic for player melee hits; Hyperion uses the magic-damage path | Non-magic hits use the greater of vanilla event damage and `Damage × 0.1`, then apply Strength as `1 + max(0, Strength)/100`; critical hits apply `1 + max(0, Crit Damage)/100`. Magic damage is exempt from the Strength multiplier. General combat was smoke-tested on 2027-01-02, but available stats were too low to validate high-stat scaling quantitatively |
 | Custom items and item metadata | `item/ItemRegistry.java`, `util/ItemTagUtil.java`, `item/RecipeManager.java`, item ability/listener classes | Craft, obtain from menus, or `/sbitem <id> [amount] [player]` | Custom items are guarded from unintended vanilla placement, bucket use, furnace use and recipes; minion placement/custom recipes remain allowed (runtime verification pending) |
 | Timber Axe / Jungle Axe / Treecapitator progression | `item/ItemAbilityListener.java`, `progression/ProgressionManager.java` | Break a connected log tree with a Jungle Axe or Treecapitator | Extra natural logs grant Foraging progression; player-placed logs are excluded; search stays within island bounds (runtime verification pending) |
-| AOTE, AOTV and Hyperion teleport | `item/ItemAbilityListener.java`, `item/Transmission.java`, `item/SmoothTeleport.java`, `item/SkyblockItemRegistry.java`, `player/PlayerManager.java`, `combat/Combat.java`, `combat/CombatMath.java`, `item/TransmissionTest.java` | Right-click `aote`, `aotv` or `hyperion`; sneak + right-click AOTV for Etherwarp | Player-sized ray traversal: AOTE 8 blocks, AOTV 9 blocks, Hyperion 10 blocks; supports airborne movement, stops at collisions and preserves camera rotation; Hyperion uses 40 base magic damage scaled by Intelligence and bypasses melee scaling/critical hits. Unit tests added for teleport geometry; combat runtime verification pending |
+| AOTE, AOTV and Hyperion teleport | `item/ItemAbilityListener.java`, `item/Transmission.java`, `item/SmoothTeleport.java`, `item/SkyblockItemRegistry.java`, `player/PlayerManager.java`, `combat/Combat.java`, `combat/CombatMath.java`, `item/TransmissionTest.java` | Right-click `aote`, `aotv` or `hyperion`; sneak + right-click AOTV for Etherwarp | Player-sized ray traversal: AOTE 8 blocks, AOTV 9 blocks, Hyperion 10 blocks; supports airborne movement, stops at collisions and preserves camera rotation; Hyperion uses 40 base magic damage scaled by Intelligence and bypasses melee scaling/critical hits. User smoke-tested smooth movement, reduced repeated failure messaging and repeated Hyperion casts on 2027-01-02. Full obstacle/landing/permission and failed-use mana matrix remains open |
 | Crafting recipes and categorized Recipe Book | `item/RecipeManager.java`, `gui/RecipeViewerGUI.java`, `gui/MenuListener.java`, `item/SkyblockItemRegistry.java` | Browse categories; items without recipes appear as locked display entries | Recipe definitions in code |
 | Merchant shop and selling | `gui/ShopGUI.java`, `gui/MenuListener.java` | `/shop` or menu shortcut | Current cobblestone and oak-log buy prices exceed their Sell All value; verify all offers after price changes |
 | Reforge | `gui/ReforgeGUI.java`, `gui/MenuListener.java` | `/reforge` or menu shortcut | Reforge definitions in code |
-| Personal Bank, balance, deposits, withdrawals, transaction history and interest | `command/BankCommand.java`, `economy/BankMath.java`, `island/IslandData.java`, `island/IslandManager.java`, `gui/SkyblockMenuGUI.java`, `gui/MenuListener.java`, `SoloSkyblockPlugin.java` | `/bank`, `/bank balance`, `/bank deposit`, `/bank withdraw`; three-option GUI with read-only history lore | `gameplay.bank-*`, `gameplay.bank-starter-*` |
+| Personal Bank, balance, deposits, withdrawals, transaction history and interest | `command/BankCommand.java`, `economy/BankMath.java`, `island/IslandData.java`, `island/IslandManager.java`, `gui/SkyblockMenuGUI.java`, `gui/MenuListener.java`, `SoloSkyblockPlugin.java`, `util/SignInput.java` | `/bank`, `/bank balance`, `/bank deposit`, `/bank withdraw`; GUI supports all/25%/50%/custom transfers, with temporary sign input for custom amounts | `gameplay.bank-*`, `gameplay.bank-starter-*`; user reported sign editor and Bank custom input working as expected on 2027-01-02. Full capacity/interest/restart matrix remains open |
 | Skyblock Menu and locked Nether Star | `gui/SkyblockMenuGUI.java`, `gui/MenuListener.java`, `player/PlayerManager.java`, `player/PlayerListener.java` | `/sb`, `/sbmenu`, `/menu`, or click slot 9 star; slot 45 opens Your Private Island submenu | `gameplay.give-skyblock-menu-star` |
 | Nether Star movement/drop protection | `player/PlayerListener.java`, `player/PlayerManager.java` | Automatic | No separate setting |
 | Keep Inventory and instant respawn | `player/PlayerListener.java` | Automatic on death | `gameplay.keep-inventory`, `gameplay.instant-respawn` |
@@ -211,7 +211,7 @@ Paths above are relative to `plugin/src/main/java/com/soloskyblock/`, unless oth
 - `/sbadmin` opens the admin-only test menu.
 - Damage Dummy spawns a high-health zombie; its nameplate reflects remaining HP, knockback velocity is reset every tick, and it drops no items or experience.
 - Stat Item Studio creates tagged test equipment with a default COMMON rarity. Supported stats are Health, Defense, Strength, Damage, Crit Chance, Crit Damage, Speed, and Intelligence (maximum Mana). Left/right clicks adjust by 10; shift-click adjusts by 100.
-- All Item Browser is divided into Building Blocks, Food, Tools & Combat, Brewing, and Materials & Miscellaneous. Left-click gives one item; right-click gives 64, split into valid stack sizes. Browser items default to COMMON.
+- The Admin Item Browser is divided into categories and now lists registered custom SkyBlock items plus minion tiers rather than enumerating all vanilla Bukkit materials. Items are created from their registered definitions so custom IDs and metadata are retained. User reports the overall Admin GUI works as expected; item-by-item category coverage, exact grant amounts and overflow remain individually unverified.
 - Give Coins offers 1K, 10K, 100K, and 1M presets, plus a custom chat amount accepting K/M/B suffixes. Coins are added to the player's Purse.
 - Admin Flight toggles flight in Survival or Creative. Refill Health & Mana restores health and current maximum mana.
 - Damage dummies are runtime-only entities and can be removed from the admin menu.
@@ -333,3 +333,39 @@ Source update from the supplied `notes-update.patch`, applied to `wabi-test`. Th
 - `plugin/src/main/java/com/soloskyblock/minion/MinionManager.java`
 
 **Verification status:** source patch applied and blob hashes matched the supplied patch. Maven build, PaperSpigot 1.8.8 startup, and all listed in-game regressions remain pending for this update. Do not treat this entry as proof of runtime success.
+
+
+## Runtime regression results — 2027-01-02
+
+Local environment: PaperSpigot 1.8.8 build 445, Java 21, plugin built from
+`wabi-test` commit `31a2d6b`. Maven `clean package` completed successfully:
+55 tests, 0 failures, 0 errors, 0 skipped. The installed plugin enabled and
+reported 2 islands, 2 minions and 37 custom items loaded.
+
+User-reported smoke-test results:
+- Admin GUI layout/basic operation: passed.
+- Temporary sign input and Bank custom input: passed.
+- General combat: passed at the available stat levels; higher-stat Strength/
+  critical scaling has not been quantitatively tested.
+- Teleport: smooth movement, less repetitive failure messaging, and repeated
+  Hyperion casts: passed. The full obstacle, failed-use mana, and permission
+  matrix remains untested.
+- Wheat minion: tilling SOIL/DIRT/GRASS, planting mature crops, harvesting,
+  and not breaking occupied crop positions: passed.
+- Oak minion: blocked planting columns are not overwritten; available positions
+  are used. When no valid positions remain, the minion still generates logs.
+- Island reset with filled chests: no ground item ejection observed.
+- Jerry reset/recovery: reported working.
+- Ender Chest shutdown/recovery, minion storage, and offline compactor tests:
+  not performed; do not mark them verified.
+- Visitor access and old-island protection: deferred / not tested.
+
+### Oak/Wheat no-target fallback
+
+`MinionManager.performAction()` explicitly calls `addResource(data, 1)` for
+Oak and Wheat minions when both place-target and harvest-target lists are empty.
+This explains resource generation while every planting position is blocked or
+otherwise invalid. Treat this as current designed fallback behavior pending a
+product decision; do not classify it as an unintended block placement or
+harvesting regression.
+

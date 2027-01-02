@@ -18,3 +18,23 @@ Changed
 Source files: see the matching update section in docs/FEATURE_INDEX.md.
 Tracking: see PATCH-UPDATE-2027-01-02-B in BUG_BACKLOG.txt.
 Verification: source patch applied; clean Maven build and PaperSpigot 1.8.8 in-game regression tests are still pending. This changelog does not claim those tests have passed.
+
+2027-01-02 — Local PaperSpigot regression session
+
+- Built commit 31a2d6b with `mvn clean package`: 55 tests passed, 0 failures,
+  0 errors, 0 skipped.
+- Installed the new JAR after preserving the previous installed JAR as a
+  timestamped backup. PaperSpigot 1.8.8 build 445 started successfully and
+  SoloSkyblock reported 2 islands, 2 minions and 37 custom items loaded.
+- User-tested: Admin GUI layout/basic operation; sign editor and Bank custom
+  input; general combat behavior; smooth teleport and repeated Hyperion casts;
+  Wheat minion planting/harvesting; Oak/Wheat blocked-position handling;
+  island reset with filled chests (no ground item ejection observed); Jerry
+  reset behavior.
+- Limitations: high-stat combat scaling, complete teleport edge cases, full
+  admin-browser/Damage Dummy test matrix, island visitor/old-area permissions,
+  Ender Chest shutdown/recovery, minion storage persistence and offline
+  compactor behavior remain unverified.
+- Oak/Wheat minions currently generate resources when no valid planting or
+  harvesting target exists. This is an explicit fallback in
+  `MinionManager.performAction()`; its intended design remains to be decided.

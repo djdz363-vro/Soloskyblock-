@@ -1,7 +1,7 @@
 SOLOSKYBLOCK — UNFIXED BUG BACKLOG
 =================================
 
-Last updated: 2027-01-01
+Last updated: 2027-01-02
 Repository: https://github.com/djdz363-vro/Soloskyblock-
 Tracking branch: wabi-test
 Scope: Open bugs and unresolved gameplay issues known from Buffy testing and direct playtesting.
@@ -24,7 +24,7 @@ A. BUFFY TEST FINDINGS
 
 BUFFY-BUG-001 — Failed AOTE / Hyperion teleport still consumes mana and applies effects
 Priority: HIGH
-Status: Teleport resolver replaced on wabi-test; PaperSpigot 1.8.8 runtime verification pending.
+Status: Partial runtime verification passed on PaperSpigot 1.8.8 (2027-01-02): user reports smooth teleport movement, less repetitive failure messaging, and repeated Hyperion casts working. Failed-use mana/effect accounting and the full obstacle/permission matrix remain unverified.
 Affected abilities: AOTE, AOTV and Hyperion.
 Original behavior:
   On the older tested build, failed/blocked targets could consume mana and
@@ -112,7 +112,7 @@ B. DIRECT PLAYTEST FINDINGS
 
 PLAYTEST-BUG-001 — Island reset ejects chest contents onto the ground
 Priority: HIGH
-Status: Reset strategy updated on wabi-test; runtime verification pending.
+Status: Partial runtime verification passed on PaperSpigot 1.8.8 (2027-01-02): reset with filled chests did not eject items onto the ground. Old-area access, visitor handling, and full chest-content persistence were not separately verified.
 Affected system: Island reset / container block cleanup.
 Sources:
   plugin/src/main/java/com/soloskyblock/island/IslandManager.java
@@ -174,7 +174,7 @@ C. PRE-EXISTING ISSUE REQUIRING A BETTER REPRODUCTION
 
 OPEN-ISSUE-001 — Teleport target selection / through-block behavior
 Priority: HIGH
-Status: Shared ray resolver replaced on wabi-test; runtime verification pending.
+Status: Partial runtime verification passed on PaperSpigot 1.8.8 (2027-01-02): smooth teleport and repeated Hyperion activation were reported working. The complete through-block, landing-clearance, mana/cooldown, and Etherwarp matrix remains open.
 Finding:
   The old vertical landing resolver could not teleport into open air and made
   destination selection depend on finding a safe block beneath the eye-ray
@@ -214,6 +214,51 @@ Retest:
 
 D. TEST NOTES THAT ARE NOT OPEN BUGS
 ------------------------------------
+
+2027-01-02 — User's in-game regression results on the locally installed
+wabi-test build (commit 31a2d6b; PaperSpigot 1.8.8 build 445; Java 21):
+
+- Admin GUI: the user reports the redesigned GUI is now the expected
+  implementation and works as intended. Do not infer that every individual
+  item-browser entry, overflow quantity, or Damage Dummy edge case was tested.
+- Sign input and Bank: the temporary sign editor and Bank custom-amount input
+  were reported working as expected. The full invalid-input, capacity, interest,
+  and persistence matrix was not reported.
+- Combat: general combat behavior was reported working. The user noted that
+  available stats were too low to validate high-Strength / high-critical
+  scaling quantitatively; formula-boundary testing remains open.
+- Teleport: movement was reported smooth; failed-teleport messaging is less
+  repetitive; repeated Hyperion casts worked without observed issues. Mana
+  accounting on failed targets and the full collision/landing/permission matrix
+  remain unverified.
+- Wheat minion: planting on SOIL/DIRT/GRASS, tilling to farmland, mature-crop
+  harvesting, and ignoring occupied crop positions were reported working.
+  The user also observed resource generation when the minion had no valid crop
+  position. This corresponds to the explicit Oak/Wheat fallback in
+  MinionManager.performAction(), which calls addResource(data, 1) when both
+  target lists are empty.
+- Oak minion: blocked planting columns were left untouched and the minion used
+  other available positions. When no valid tree position remained, it still
+  generated logs through the same fallback branch. This is implemented behavior,
+  not evidence of a block-placement or block-breaking defect.
+- Island reset: resetting with filled chests produced no ground item ejection.
+  The old island's access restrictions, visitor handling, and whether all old
+  container contents remain intact were not separately checked.
+- Jerry: the user reports Jerry returns/restarts as expected after island reset.
+- Ender Chest shutdown/recovery, minion storage retrieval/persistence, and
+  offline compactor behavior were explicitly not tested. The absence of an
+  observed disappearance is not a verification result; keep these checks open.
+- Visitors and old-island protection were deferred because multiplayer visitor
+  testing is not part of the current test phase.
+
+Design decision to retain for later:
+  The current Oak/Wheat no-target fallback intentionally generates one resource
+  per action even when no valid planting or harvesting target exists. Decide
+  whether this is desired abstract minion production or whether these minions
+  should instead show a blocked/no-valid-layout state and pause production.
+  Do not change source until this behavior is explicitly decided.
+
+Earlier test notes:
 
 - Minion interaction initially failed because an old minion overlapped the
   newly placed minion. Removing the old minion restored interaction and the
@@ -818,8 +863,8 @@ Verification:
 
 PLAYTEST-BUG-005 — Admin Item Browser omits registered custom SkyBlock items
 Priority: MEDIUM
-Status: Source updated on wabi-test; Maven build and PaperSpigot 1.8.8 runtime verification pending.
-Affected system: /sbadmin → All Item Browser.
+Status: Partial runtime verification passed on PaperSpigot 1.8.8 (2027-01-02): user reports the redesigned Admin GUI matches the intended layout and works as expected. Per-category item IDs/lore, exact click amounts, overflow, and Damage Dummy placement/pickup were not individually reported.
+Affected system: /sbadmin → custom item browser.
 Reported behavior:
   The browser displayed vanilla Bukkit materials but omitted custom items
   registered by SoloSkyblock.
@@ -838,7 +883,7 @@ Retest:
 
 PATCH-UPDATE-2027-01-02-B — Supplied GUI, bank, combat, movement, and minion update
 Priority: HIGH
-Status: Source applied to wabi-test; clean Maven build and PaperSpigot 1.8.8 runtime verification pending.
+Status: Local clean Maven package passed on 2027-01-02 (55 tests, 0 failures/errors/skips); the JAR was installed with a pre-install backup and loaded successfully on PaperSpigot 1.8.8 build 445. Partial in-game regression results are recorded in section D; only the untested portions remain pending.
 Scope:
   This is an implementation/update record for the supplied notes-update.patch,
   not a claim that every related behavior has already passed testing.
@@ -885,6 +930,6 @@ Required retest before closing this update:
      harvest/refill cycles, repeated target selection, player-built blocks,
      chunk unload/reload, and persistence after restart.
 
-The supplied JAR has not yet been installed or runtime-tested as part of this
-source update. Keep every affected item marked pending until the corresponding
-local build and in-game test has passed.
+The supplied update is now built, installed, and started successfully on the
+local PaperSpigot 1.8.8 server. Record each test at its actual scope: partial
+smoke-test success does not close untested edge cases or persistence checks.
