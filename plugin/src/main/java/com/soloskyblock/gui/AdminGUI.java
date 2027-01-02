@@ -1,5 +1,7 @@
 package com.soloskyblock.gui;
 
+import com.soloskyblock.util.NoAi;
+
 
 import com.soloskyblock.item.Rarity;
 import com.soloskyblock.item.SkyblockItem;
@@ -126,7 +128,7 @@ public class AdminGUI implements Listener {
     }
 
     private void openItemBrowserPage(Player player,String category,int page){
-        List<Material> materials=getMaterialsForCategory(category);
+        List<Material> materials=new ArrayList<Material>(); // custom items only
         List<SkyblockItem> customItems=getCustomItemsForCategory(category);
         int totalItems=materials.size()+customItems.size();
         int pageCount=Math.max(1,(totalItems+44)/45);
@@ -421,6 +423,7 @@ public class AdminGUI implements Listener {
         dummy.addPotionEffect(new PotionEffect(PotionEffectType.SLOW,Integer.MAX_VALUE,255),true);
         dummy.addPotionEffect(new PotionEffect(PotionEffectType.JUMP,Integer.MAX_VALUE,200),true);
         dummy.setMetadata(DUMMY_META,new org.bukkit.metadata.FixedMetadataValue(plugin,true));
+        NoAi.freeze(dummy);
         final Zombie protectedDummy=dummy;
         final BukkitTask[] velocityTask=new BukkitTask[1];
         velocityTask[0]=Bukkit.getScheduler().runTaskTimer(plugin,new Runnable(){@Override public void run(){
@@ -438,7 +441,7 @@ public class AdminGUI implements Listener {
     private int removeDummies(){
         int removed=0;
         for(org.bukkit.World world:Bukkit.getWorlds())for(Entity entity:new ArrayList<Entity>(world.getEntities()))
-            if(entity.hasMetadata(DUMMY_META)){entity.remove();removed++;}
+            if(isDummy(entity)){entity.remove();removed++;}
         return removed;
     }
 
@@ -465,16 +468,27 @@ public class AdminGUI implements Listener {
                 ||holder instanceof BrowserHolder||holder instanceof CoinHolder)event.setCancelled(true);
     }
 
-    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    /** The name also counts, because metadata is lost when the server restarts. */
+    private boolean isDummy(Entity entity){
+        if(entity.hasMetadata(DUMMY_META))return true;
+        if(!(entity instanceof Zombie)||((Zombie)entity).getCustomName()==null)return false;
+        return org.bukkit.ChatColor.stripColor(((Zombie)entity).getCustomName()).startsWith("Damage Dummy");
+    }
+
+    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void onDummyDamage(EntityDamageEvent event){
-        final Entity entity=event.getEntity();if(!entity.hasMetadata(DUMMY_META))return;
-        Bukkit.getScheduler().runTaskLater(plugin,new Runnable(){@Override public void run(){
-            if(entity.isValid()&&!entity.isDead()){
-                entity.setVelocity(new Vector(0.0,0.0,0.0));
-                entity.setFallDistance(0.0f);
-                if(entity instanceof Zombie)entity.setCustomName(dummyName(((Zombie)entity).getHealth()));
+        if(!isDummy(event.getEntity()))return;
+        final Zombie dummy=(Zombie)event.getEntity();
+        dummy.setMetadata(DUMMY_META,new org.bukkit.metadata.FixedMetadataValue(plugin,true));
+        NoAi.freeze(dummy);
+        dummy.setHealth(dummy.getMaxHealth());                       // full before the hit
+        if(event.getDamage()>1000.0)event.setDamage(1000.0);         // never a one-shot
+        Bukkit.getScheduler().runTask(plugin,new Runnable(){@Override public void run(){
+            if(dummy.isValid()&&!dummy.isDead()){
+                dummy.setHealth(dummy.getMaxHealth());               // and full after it
+                dummy.setCustomName(dummyName(dummy.getMaxHealth()));
             }
-        }},1L);
+        }});
     }
 
     @EventHandler(priority=EventPriority.HIGHEST)
