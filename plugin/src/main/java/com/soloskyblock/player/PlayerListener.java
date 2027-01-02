@@ -8,6 +8,8 @@ import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 import com.soloskyblock.SoloSkyblockPlugin;
+import com.soloskyblock.combat.Combat;
+import com.soloskyblock.combat.CombatMath;
 import com.soloskyblock.island.IslandData;
 import com.soloskyblock.island.IslandListener;
 import com.soloskyblock.util.ColorUtil;
@@ -127,8 +129,14 @@ public class PlayerListener implements Listener {
                 // Simple Skyblock-inspired weapon scaling
                 PlayerStats stats = plugin.getPlayerManager().getStats(player);
                 double bonus = (stats.damage * 0.1) + (stats.strength * 0.05);
-                if (bonus > 1.0) {
-                    event.setDamage(Math.max(event.getDamage(), bonus));
+                if (!Combat.isMagic()) {
+                    if (bonus > 1.0) {
+                        event.setDamage(Math.max(event.getDamage(), bonus));
+                    }
+                    if (CombatMath.isCrit(stats.critChance, Math.random() * 100.0)) {
+                        event.setDamage(event.getDamage() * CombatMath.critMultiplier(stats.critDamage));
+                        Combat.markCrit(event);
+                    }
                 }
                 final Creature target = (Creature) event.getEntity();
                 Bukkit.getScheduler().runTask(plugin, new Runnable() {
@@ -232,15 +240,33 @@ public class PlayerListener implements Listener {
         return "skyblock_menu".equals(ItemTagUtil.getSkyblockId(item));
     }
 
+    /** Middle of the mob, on the side facing the player, scattered so hits do not overlap. */
+    private Location indicatorLocation(LivingEntity target, Player player) {
+        Location location = target.getLocation().clone();
+        double dx = player.getLocation().getX() - location.getX();
+        double dz = player.getLocation().getZ() - location.getZ();
+        double length = Math.sqrt(dx * dx + dz * dz);
+        if (length > 0.001) {
+            dx /= length;
+            dz /= length;
+        }
+        double side = (Math.random() - 0.5) * 0.8;
+        // A marker stand draws its name about half a block above itself.
+        double height = target.getEyeHeight() * 0.55 - 0.5 + (Math.random() - 0.5) * 0.4;
+        return location.add(dx * 0.7 - dz * side, height, dz * 0.7 + dx * side);
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerMobDamage(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Player)) return;
         if (!(event.getEntity() instanceof LivingEntity)
                 || event.getEntity() instanceof Player
                 || event.getEntity() instanceof ArmorStand) return;
-        final double damage = event.getFinalDamage();
+        final double damage = Combat.shownDamage(event);
+        final boolean crit = Combat.isCrit(event);
         if (damage <= 0.0) return;
-        final Location displayLocation = event.getEntity().getLocation().clone().add(0.0,1.15,0.0);
+        final Location displayLocation = indicatorLocation(
+                (LivingEntity) event.getEntity(), (Player) event.getDamager());
         final String amount;
         double rounded = Math.round(damage * 10.0) / 10.0;
         if (Math.abs(rounded - Math.rint(rounded)) < 0.001) amount = String.valueOf((long)Math.rint(rounded));
@@ -255,7 +281,7 @@ public class PlayerListener implements Listener {
                 indicator.setSmall(true);
                 indicator.setMarker(true);
                 indicator.setBasePlate(false);
-                indicator.setCustomName(ColorUtil.color("&c"+amount));
+                indicator.setCustomName(ColorUtil.color(crit ? "&f✧" + amount + "✧" : "&f" + amount));
                 indicator.setCustomNameVisible(true);
                 indicator.setRemoveWhenFarAway(false);
                 damageIndicators.add(indicator);
