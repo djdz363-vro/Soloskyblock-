@@ -1,5 +1,8 @@
 package com.soloskyblock.item;
 
+import com.soloskyblock.combat.Combat;
+import com.soloskyblock.combat.CombatMath;
+
 import com.soloskyblock.SoloSkyblockPlugin;
 import com.soloskyblock.gui.SkyblockMenuGUI;
 import com.soloskyblock.island.IslandData;
@@ -360,10 +363,11 @@ public class ItemAbilityListener implements Listener {
         double heal = Math.min(player.getMaxHealth(), player.getHealth() + 4.0);
         player.setHealth(heal);
 
+        double magic = CombatMath.magic(40.0, plugin.getPlayerManager().getStats(player).intelligence);
         int hits = 0;
         for (Entity entity : center.getWorld().getNearbyEntities(center, 6.0, 5.0, 6.0)) {
             if (entity instanceof Monster && !plugin.getIslandManager().isJerry(entity)) {
-                ((LivingEntity) entity).damage(40.0, player);
+                Combat.magicDamage((LivingEntity) entity, player, magic);
                 hits++;
             }
         }
