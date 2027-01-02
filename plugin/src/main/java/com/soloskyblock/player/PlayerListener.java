@@ -236,10 +236,6 @@ public class PlayerListener implements Listener {
         }
     }
 
-    private boolean isMenuStar(ItemStack item) {
-        return "skyblock_menu".equals(ItemTagUtil.getSkyblockId(item));
-    }
-
     /** Middle of the mob, on the side facing the player, scattered so hits do not overlap. */
     private Location indicatorLocation(LivingEntity target, Player player) {
         Location location = target.getLocation().clone();
@@ -254,6 +250,10 @@ public class PlayerListener implements Listener {
         // A marker stand draws its name about half a block above itself.
         double height = target.getEyeHeight() * 0.55 - 0.5 + (Math.random() - 0.5) * 0.4;
         return location.add(dx * 0.7 - dz * side, height, dz * 0.7 + dx * side);
+    }
+
+    private boolean isMenuStar(ItemStack item) {
+        return "skyblock_menu".equals(ItemTagUtil.getSkyblockId(item));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
