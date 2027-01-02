@@ -933,3 +933,76 @@ Required retest before closing this update:
 The supplied update is now built, installed, and started successfully on the
 local PaperSpigot 1.8.8 server. Record each test at its actual scope: partial
 smoke-test success does not close untested edge cases or persistence checks.
+
+I. USER-REQUESTED BUILDER'S WAND AND MINION FUEL FOLLOW-UP
+----------------------------------------------------------
+
+I1 — Increase Builder's Wand placement cap from 64 to 400 blocks per click
+Priority: MEDIUM
+Status: REQUESTED / DEFERRED BY USER — do not implement in the current patch.
+Requested behavior:
+  Increase the current per-click placement cap to 400 matching blocks. The
+  user explicitly deferred this change for later work.
+Current implementation:
+  ItemAbilityListener.useBuildersWand() has a hard-coded maxPlace = 64.
+  SkyblockItemRegistry describes the item with the lore text
+  "Max 64 blocks per click."
+  The current breadth-first search only extends connected blocks of the same
+  material/data across the clicked face. It consumes matching materials from
+  the player's inventory and checks island bounds before placement.
+Required change when authorized:
+  - Change the per-click placement cap to 400.
+  - Update the Builder's Wand lore to say 400 blocks per click.
+  - Preserve connected-block matching, inventory consumption, island bounds,
+    protection checks, and the existing face direction behavior.
+  - Do not interpret this as permission to place blocks without inventory
+    materials or outside the owner's island.
+Sources:
+  plugin/src/main/java/com/soloskyblock/item/ItemAbilityListener.java
+  plugin/src/main/java/com/soloskyblock/item/SkyblockItemRegistry.java
+Tests:
+  Test structures with more than 64 connected matching blocks. Confirm one
+  click places no more than 400, consumes exactly the blocks placed, stops
+  earlier when inventory is insufficient, does not cross island bounds, and
+  updates the item lore. This request is deferred; no source change has been
+  made.
+
+I2 — Coal and Enchanted Coal minion fuel never expire
+Priority: MEDIUM
+Status: USER-REPORTED; source confirms no fuel-duration implementation.
+Reported behavior:
+  Coal and Enchanted Coal remain active in the minion like an Enchanted Lava
+  Bucket. The user expects Coal and Enchanted Coal to be consumed over time,
+  rather than providing a permanent speed bonus.
+Current implementation findings:
+  MinionListener.tryInstallAccessory() consumes one item from the player's
+  inventory when Coal / Enchanted Coal is installed. It stores only the fuel
+  item ID in MinionData. MinionManager persists only that fuel ID as the
+  minion's "fuel" value. MinionMath.getFuelSpeedBonus() returns a constant
+  +5% for Coal and +10% for Enchanted Coal with no remaining-duration state
+  or expiry. Enchanted Lava Bucket is also permanent at +25%, as expected.
+Required change when authorized:
+  - Add a remaining-duration / expiry mechanism for Coal and Enchanted Coal.
+  - Expire the installed fuel and remove its speed bonus when its duration is
+    exhausted; do not change Enchanted Lava Bucket's unlimited duration.
+  - Persist the remaining fuel time safely across relog and server restart.
+  - Define whether fuel time advances during offline/chunk-unloaded periods
+    and choose durations for Coal and Enchanted Coal before implementation.
+  - Ensure replacing or removing fuel returns only fuel that still exists;
+    exhausted fuel must not be returned as a fresh item.
+Sources:
+  plugin/src/main/java/com/soloskyblock/minion/MinionListener.java
+  plugin/src/main/java/com/soloskyblock/minion/MinionData.java
+  plugin/src/main/java/com/soloskyblock/minion/MinionManager.java
+  plugin/src/main/java/com/soloskyblock/minion/MinionMath.java
+  plugin/src/main/java/com/soloskyblock/minion/MinionGUI.java
+Tests:
+  Verify normal Coal and Enchanted Coal are consumed from the player's
+  inventory on installation, provide their intended speed bonuses only for
+  their configured durations, expire exactly once, and do not reappear after
+  restart. Test online production, offline/chunk-unloaded time, fuel removal,
+  replacement, pickup, and Enchanted Lava Bucket remaining unlimited.
+  Exact durations and offline-timer policy remain to be specified.
+
+No source code was changed for I1 or I2 in this documentation update.
+

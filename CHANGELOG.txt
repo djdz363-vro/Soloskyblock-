@@ -38,3 +38,13 @@ Verification: source patch applied; clean Maven build and PaperSpigot 1.8.8 in-g
 - Oak/Wheat minions currently generate resources when no valid planting or
   harvesting target exists. This is an explicit fallback in
   `MinionManager.performAction()`; its intended design remains to be decided.
+
+2027-01-02 — Deferred follow-up requests recorded (no source changes)
+
+- Builder's Wand: user requested increasing the per-click placement cap from
+  64 to 400 blocks and updating its lore. Explicitly deferred; do not implement
+  in the current patch.
+- Minion fuel: user reported Coal and Enchanted Coal behave like unlimited
+  Enchanted Lava Bucket fuel. Source review confirms these two fuels currently
+  have no duration/expiry timer. Record as a separate follow-up; exact durations
+  and offline/chunk-unloaded countdown policy need to be decided.
