@@ -204,51 +204,45 @@ public final class SkyblockMenuGUI {
                 .lore("&7View and edit your SkyBlock settings.", "", "&eClick to view!")
                 .build());
 
-        // Existing Wabi systems remain available in their dedicated slots.
-        inv.setItem(10, new ItemBuilder(Material.COBBLESTONE, 1)
-                .name("&aIsland Minions")
-                .lore(
-                        "&7View and track all minions placed",
-                        "&7on your Private Island.",
-                        "",
-                        "&7Placed: &e" + placed + "&7/&e" + maxSlots,
+                // Everything about the private island now lives behind one button.
+        inv.setItem(45, new ItemBuilder(Material.GRASS, 1)
+                .name("&aYour Private Island")
+                .lore("&7Minions, merchant, reforging, Jerry,",
+                        "&7teleport, settings and reset.", "", "&eClick to open!")
+                .build());
+
+        player.openInventory(inv);
+    }
+
+    public static void openIslandMenu(SoloSkyblockPlugin plugin, Player player, IslandData island) {
+        MenuHolder holder = new MenuHolder(MenuType.ISLAND, island);
+        Inventory inv = Bukkit.createInventory(holder, 36, ColorUtil.color("&8Your Private Island"));
+        holder.setInventory(inv);
+        ItemStack bg = ItemBuilder.glassPane(15);
+        for (int i = 0; i < 36; i++) inv.setItem(i, bg);
+
+        int placed = plugin.getMinionManager().getMinionsByOwner(player.getUniqueId()).size();
+        int maxSlots = plugin.getMinionManager().getMaxMinionSlots(player.getUniqueId());
+
+        inv.setItem(10, new ItemBuilder(Material.COBBLESTONE, 1).name("&aIsland Minions")
+                .lore("&7Placed: &e" + placed + "&7/&e" + maxSlots,
                         "&7Unique Crafts: &b" + island.getCraftedMinions().size(),
-                        "",
-                        "&eClick to view!"
-                )
-                .glow(true)
+                        "", "&eClick to view!")
                 .build());
-
-        inv.setItem(11, new ItemBuilder(Material.EMERALD, 1)
-                .name("&aIsland Merchant")
-                .lore("&7Buy starter blocks, tools, upgrades,", "&7and sell harvested resources.", "", "&eClick to open!")
+        inv.setItem(11, new ItemBuilder(Material.EMERALD, 1).name("&aIsland Merchant")
+                .lore("&7Buy supplies and sell resources.", "", "&eClick to open!").build());
+        inv.setItem(12, new ItemBuilder(Material.ANVIL, 1).name("&bBlacksmith Reforge")
+                .lore("&7Reforge swords and armor.", "", "&eClick to open!").build());
+        inv.setItem(13, new ItemBuilder(Material.MONSTER_EGG, 1, 120).name("&aJerry's Island Guide")
+                .lore("&7Biomes and the Move Jerry egg.", "", "&eClick to open!").build());
+        inv.setItem(14, new ItemBuilder(Material.BED, 1).name("&aTeleport to Island Spawn")
+                .lore("&eClick to teleport!").build());
+        inv.setItem(15, new ItemBuilder(Material.REDSTONE_COMPARATOR, 1).name("&aIsland Settings")
+                .lore("&7Time, mobs, void protection, PvP", "&7and biome.", "", "&eClick to configure!")
                 .build());
-
-        inv.setItem(12, new ItemBuilder(Material.ANVIL, 1)
-                .name("&bBlacksmith Reforge")
-                .lore("&7Reforge your SkyBlock swords and", "&7armor for bonus stats.", "", "&eClick to open!")
-                .build());
-
-        inv.setItem(15, new ItemBuilder(Material.MONSTER_EGG, 1, 120)
-                .name("&aJerry's Island Guide")
-                .lore("&7Talk to Jerry, change biomes,", "&7or get a Move Jerry egg.", "", "&eClick to open!")
-                .build());
-
-        inv.setItem(16, new ItemBuilder(Material.BED, 1)
-                .name("&aTeleport to Island Spawn")
-                .lore("&7Return to your Private Island spawn.", "", "&eClick to teleport!")
-                .build());
-
-        inv.setItem(26, new ItemBuilder(Material.TNT, 1)
-                .name("&cReset Private Island")
-                .lore("&7Clear and rebuild your Private Island.", "", "&cClick to confirm!")
-                .build());
-
-        inv.setItem(45, new ItemBuilder(Material.REDSTONE_COMPARATOR, 1)
-                .name("&aIsland Settings")
-                .lore("&7Time, mobs, void protection, PvP", "&7and biome settings.", "", "&eClick to configure!")
-                .build());
-
+        inv.setItem(16, new ItemBuilder(Material.TNT, 1).name("&cReset Private Island")
+                .lore("&7Start again on a fresh island.", "", "&cClick to confirm!").build());
+        inv.setItem(31, new ItemBuilder(Material.ARROW, 1).name("&aGo Back").build());
         player.openInventory(inv);
     }
 
@@ -461,7 +455,7 @@ public final class SkyblockMenuGUI {
     }
 
     public enum MenuType {
-        MAIN, SETTINGS, BANK, BANK_DEPOSIT, BANK_WITHDRAW, MINIONS, RESET_CONFIRM
+        MAIN, SETTINGS, BANK, BANK_DEPOSIT, BANK_WITHDRAW, MINIONS, RESET_CONFIRM, ISLAND
     }
 
     public static class MenuHolder implements InventoryHolder {
