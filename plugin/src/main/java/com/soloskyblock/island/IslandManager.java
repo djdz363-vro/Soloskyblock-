@@ -349,6 +349,7 @@ public class IslandManager {
         jerry.setCustomNameVisible(true);
         jerry.setRemoveWhenFarAway(false);
         jerry.setCanPickupItems(false);
+        com.soloskyblock.util.NoAi.freeze(jerry);
         jerry.setVelocity(new org.bukkit.util.Vector(0.0, 0.0, 0.0));
         jerry.setFallDistance(0.0f);
         data.setJerryUuid(jerry.getUniqueId());
@@ -495,6 +496,7 @@ public class IslandManager {
             }
             if (ownerIsland == null) ownerIsland = getIslandAt(entity.getLocation());
             if (ownerIsland == null) continue;
+            com.soloskyblock.util.NoAi.freeze(entity);
             entity.setFireTicks(0);
             entity.setFallDistance(0.0f);
             Location anchor = ownerIsland.getJerryLocation(islandWorld);
