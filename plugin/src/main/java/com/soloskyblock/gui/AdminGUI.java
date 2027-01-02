@@ -418,7 +418,7 @@ public class AdminGUI implements Listener {
         if(!safe)return false;
         Entity entity=player.getWorld().spawnEntity(spawn,EntityType.ZOMBIE);
         if(!(entity instanceof Zombie)){entity.remove();return false;}
-        Zombie dummy=(Zombie)entity;dummy.setBaby(false);dummy.setCustomName(dummyName(DUMMY_HEALTH));dummy.setCustomNameVisible(true);
+        Zombie dummy=(Zombie)entity;dummy.setBaby(false);dummy.setVillager(false);dummy.setCustomName(dummyName(DUMMY_HEALTH));dummy.setCustomNameVisible(true);
         dummy.setRemoveWhenFarAway(false);dummy.setCanPickupItems(false);dummy.setMaxHealth(DUMMY_HEALTH);dummy.setHealth(DUMMY_HEALTH);
         dummy.addPotionEffect(new PotionEffect(PotionEffectType.SLOW,Integer.MAX_VALUE,255),true);
         dummy.addPotionEffect(new PotionEffect(PotionEffectType.JUMP,Integer.MAX_VALUE,200),true);
@@ -475,17 +475,42 @@ public class AdminGUI implements Listener {
         return org.bukkit.ChatColor.stripColor(((Zombie)entity).getCustomName()).startsWith("Damage Dummy");
     }
 
+    /** Puts a dummy back into a clean state, including ones saved before a restart. */
+    private void prepareDummy(Zombie dummy){
+        dummy.setMetadata(DUMMY_META,new org.bukkit.metadata.FixedMetadataValue(plugin,true));
+        dummy.setBaby(false);
+        dummy.setVillager(false);
+        dummy.setFireTicks(0);
+        NoAi.freeze(dummy);
+    }
+
+    @EventHandler(priority=EventPriority.HIGHEST)
+    public void onDummyCombust(org.bukkit.event.entity.EntityCombustEvent event){
+        if(isDummy(event.getEntity()))event.setCancelled(true);       // sunlight, lava, fire aspect
+    }
+
+    @EventHandler
+    public void onDummyChunkLoad(org.bukkit.event.world.ChunkLoadEvent event){
+        for(Entity entity:event.getChunk().getEntities())if(isDummy(entity))prepareDummy((Zombie)entity);
+    }
+
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void onDummyDamage(EntityDamageEvent event){
         if(!isDummy(event.getEntity()))return;
         final Zombie dummy=(Zombie)event.getEntity();
-        dummy.setMetadata(DUMMY_META,new org.bukkit.metadata.FixedMetadataValue(plugin,true));
-        NoAi.freeze(dummy);
+        prepareDummy(dummy);
+        EntityDamageEvent.DamageCause cause=event.getCause();
+        if(cause==EntityDamageEvent.DamageCause.FIRE||cause==EntityDamageEvent.DamageCause.FIRE_TICK
+                ||cause==EntityDamageEvent.DamageCause.LAVA){event.setCancelled(true);return;}
         dummy.setHealth(dummy.getMaxHealth());                       // full before the hit
-        if(event.getDamage()>1000.0)event.setDamage(1000.0);         // never a one-shot
+        if(event.getDamage()>1000.0){                                // never a one-shot
+            com.soloskyblock.combat.Combat.rememberUncapped(event,event.getFinalDamage());
+            event.setDamage(1000.0);
+        }
         Bukkit.getScheduler().runTask(plugin,new Runnable(){@Override public void run(){
             if(dummy.isValid()&&!dummy.isDead()){
                 dummy.setHealth(dummy.getMaxHealth());               // and full after it
+                dummy.setFireTicks(0);
                 dummy.setCustomName(dummyName(dummy.getMaxHealth()));
             }
         }});
