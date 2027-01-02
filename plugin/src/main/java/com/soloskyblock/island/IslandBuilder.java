@@ -187,7 +187,7 @@ public final class IslandBuilder {
     }
 
     public static Location getStarterMinionLocation(IslandData data, World world) {
-        return new Location(world, data.getCenterX() + 8.5, data.getBaseY() + 1.0, data.getCenterZ() + 2.5);
+        return new Location(world, data.getCenterX() - 3.5, data.getBaseY() + 1.0, data.getCenterZ() + 29.5);
     }
 
     public static BlockFace getFacing(float yaw) {
