@@ -122,17 +122,8 @@ public class MenuListener implements Listener {
         }
         switch (holder.getType()) {
             case MAIN:
-                if (slot == 10) {
-                    SkyblockMenuGUI.openMinionList(plugin, player, island);
-                } else if (slot == 11) {
-                    ShopGUI.open(plugin, player);
-                } else if (slot == 12) {
-                    ReforgeGUI.open(plugin, player);
-                } else if (slot == 15) {
-                    JerryGUI.open(plugin, player, island);
-                } else if (slot == 16) {
-                    player.closeInventory();
-                    plugin.getIslandManager().teleportHome(player);
+                if (slot == 45) {
+                    SkyblockMenuGUI.openIslandMenu(plugin, player, island);
                 } else if (slot == 13) {
                     player.sendMessage(ColorUtil.color("&eYour SkyBlock Profile &7- use your profile item to review the stats shown in this menu."));
                 } else if (slot == 19) {
@@ -149,8 +140,6 @@ public class MenuListener implements Listener {
                     ProgressionMenuGUI.openCalendar(plugin, player);
                 } else if (slot == 25) {
                     StorageGUI.openMenu(plugin, player);
-                } else if (slot == 26) {
-                    SkyblockMenuGUI.openResetConfirm(player, island);
                 } else if (slot == 29) {
                     ProgressionMenuGUI.openBags(plugin, player);
                 } else if (slot == 30) {
@@ -174,6 +163,27 @@ public class MenuListener implements Listener {
                     player.closeInventory();
                 } else if (slot == 50) {
                     ProgressionMenuGUI.openSettings(plugin, player);
+                }
+                break;
+
+            case ISLAND:
+                if (slot == 10) {
+                    SkyblockMenuGUI.openMinionList(plugin, player, island);
+                } else if (slot == 11) {
+                    ShopGUI.open(plugin, player);
+                } else if (slot == 12) {
+                    ReforgeGUI.open(plugin, player);
+                } else if (slot == 13) {
+                    JerryGUI.open(plugin, player, island);
+                } else if (slot == 14) {
+                    player.closeInventory();
+                    plugin.getIslandManager().teleportHome(player);
+                } else if (slot == 15) {
+                    SkyblockMenuGUI.openSettings(plugin, player, island);
+                } else if (slot == 16) {
+                    SkyblockMenuGUI.openResetConfirm(player, island);
+                } else if (slot == 31) {
+                    SkyblockMenuGUI.open(plugin, player, island);
                 }
                 break;
 
@@ -205,7 +215,7 @@ public class MenuListener implements Listener {
                 } else if (slot == 22) {
                     JerryGUI.openBiomes(player, island);
                 } else if (slot == 31) {
-                    SkyblockMenuGUI.open(plugin, player, island);
+                    SkyblockMenuGUI.openIslandMenu(plugin, player, island);
                 }
                 break;
 
@@ -248,7 +258,7 @@ public class MenuListener implements Listener {
 
             case MINIONS:
                 if (slot == 49) {
-                    SkyblockMenuGUI.open(plugin, player, island);
+                    SkyblockMenuGUI.openIslandMenu(plugin, player, island);
                 } else if (holder.getMinionSlots().containsKey(slot)) {
                     MinionData m = holder.getMinionSlots().get(slot);
                     if (plugin.getMinionManager().getMinion(m.getId()) != null) {
